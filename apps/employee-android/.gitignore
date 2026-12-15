@@ -1,0 +1,17 @@
+*.iml
+.gradle/
+build/
+/local.properties
+local.properties
+/.idea/
+.DS_Store
+/captures
+.externalNativeBuild
+.cxx
+.kotlin/
+# Firebase config and signing material never go into git
+app/google-services.json
+google-services.json
+*.jks
+*.keystore
+keystore.properties

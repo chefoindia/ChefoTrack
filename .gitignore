@@ -1,0 +1,25 @@
+node_modules/
+dist/
+.next/
+out/
+coverage/
+*.log
+.env
+.env.local
+.env.*.local
+!.env.example
+
+# Android
+apps/employee-android/.gradle/
+apps/employee-android/build/
+apps/employee-android/app/build/
+apps/employee-android/local.properties
+apps/employee-android/app/google-services.json
+apps/employee-android/*.keystore
+apps/employee-android/.idea/
+*.iml
+.DS_Store
+*.jks
+*.tsbuildinfo
+.kotlin/
+apps/employee-android/.kotlin/

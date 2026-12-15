@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="96dp" android:height="96dp"
+    android:viewportWidth="108" android:viewportHeight="108">
+    <path android:strokeColor="#1F5FAF" android:strokeWidth="4" android:strokeLineCap="round" android:strokeLineJoin="round" android:pathData="M54.00,10.00 L15.89,32.00 M15.89,32.00 L15.89,76.00 M15.89,76.00 L54.00,98.00 M15.89,32.00 L54.00,34.20 M15.89,76.00 L54.00,73.80 M15.89,32.00 L92.11,76.00 M54.00,10.00 L15.89,76.00" />
+    <path android:fillColor="#1F5FAF" android:pathData="M10.39,32.00 a5.50,5.50 0 1,0 11.00,0 a5.50,5.50 0 1,0 -11.00,0 Z M10.39,76.00 a5.50,5.50 0 1,0 11.00,0 a5.50,5.50 0 1,0 -11.00,0 Z M48.50,10.00 a5.50,5.50 0 1,0 11.00,0 a5.50,5.50 0 1,0 -11.00,0 Z" />
+    <path android:strokeColor="#F2B705" android:strokeWidth="4" android:strokeLineCap="round" android:strokeLineJoin="round" android:pathData="M54.00,10.00 L92.11,32.00 M54.00,34.20 L74.96,41.90 M74.96,41.90 L54.00,54.00 M54.00,10.00 L54.00,34.20 M92.11,32.00 L54.00,54.00" />
+    <path android:fillColor="#F2B705" android:pathData="M48.50,34.20 a5.50,5.50 0 1,0 11.00,0 a5.50,5.50 0 1,0 -11.00,0 Z M69.46,41.90 a5.50,5.50 0 1,0 11.00,0 a5.50,5.50 0 1,0 -11.00,0 Z M48.50,54.00 a5.50,5.50 0 1,0 11.00,0 a5.50,5.50 0 1,0 -11.00,0 Z" />
+    <path android:strokeColor="#D7263D" android:strokeWidth="4" android:strokeLineCap="round" android:strokeLineJoin="round" android:pathData="M92.11,32.00 L92.11,76.00 M92.11,76.00 L54.00,98.00 M54.00,54.00 L74.96,66.10 M74.96,66.10 L54.00,73.80 M54.00,98.00 L54.00,73.80 M92.11,32.00 L54.00,98.00" />
+    <path android:fillColor="#D7263D" android:pathData="M86.61,32.00 a5.50,5.50 0 1,0 11.00,0 a5.50,5.50 0 1,0 -11.00,0 Z M86.61,76.00 a5.50,5.50 0 1,0 11.00,0 a5.50,5.50 0 1,0 -11.00,0 Z M48.50,98.00 a5.50,5.50 0 1,0 11.00,0 a5.50,5.50 0 1,0 -11.00,0 Z M69.46,66.10 a5.50,5.50 0 1,0 11.00,0 a5.50,5.50 0 1,0 -11.00,0 Z M48.50,73.80 a5.50,5.50 0 1,0 11.00,0 a5.50,5.50 0 1,0 -11.00,0 Z" />
+</vector>

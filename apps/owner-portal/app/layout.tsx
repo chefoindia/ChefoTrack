@@ -1,0 +1,25 @@
+import type { Metadata, Viewport } from "next";
+import { Inter } from "next/font/google";
+import { Providers } from "./providers";
+import "./globals.css";
+
+const inter = Inter({ subsets: ["latin"], variable: "--font-inter", display: "swap" });
+
+export const metadata: Metadata = {
+  title: { default: "ChefoTrack — attendance and field tracking for real teams", template: "%s · ChefoTrack" },
+  description:
+    "ChefoTrack by ChefoTech: geofenced attendance, honest live tracking during working hours, breaks, leaves and reports — with an Android app for your field team.",
+  icons: { icon: "/chefotech-logo.png", apple: "/chefotech-logo.png" },
+};
+
+export const viewport: Viewport = { themeColor: "#1F5FAF", width: "device-width", initialScale: 1 };
+
+export default function RootLayout({ children }: { children: React.ReactNode }) {
+  return (
+    <html lang="en" className={inter.variable}>
+      <body className="min-h-dvh font-sans">
+        <Providers>{children}</Providers>
+      </body>
+    </html>
+  );
+}

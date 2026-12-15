@@ -1,0 +1,21 @@
+{
+  "name": "chefo-track",
+  "private": true,
+  "description": "ChefoTrack by ChefoTech — employee tracking and workforce management SaaS (owner portal, Android field app, core API)",
+  "workspaces": [
+    "packages/shared-types",
+    "backend",
+    "apps/owner-portal"
+  ],
+  "scripts": {
+    "build:types": "npm run build -w @chefotrack/shared-types",
+    "dev:backend": "npm run dev -w @chefotrack/backend",
+    "dev:portal": "npm run dev -w @chefotrack/owner-portal",
+    "build": "npm run build:types && npm run build -w @chefotrack/backend && npm run build -w @chefotrack/owner-portal",
+    "test": "npm run test -w @chefotrack/backend",
+    "seed": "npm run seed -w @chefotrack/backend"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

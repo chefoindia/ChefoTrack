@@ -1,0 +1,101 @@
+import { Router } from "express";
+import { z } from "zod";
+import { authenticate, requireEmployee } from "../../middleware/auth";
+import { validate } from "../../middleware/validate";
+import { Employee, EmployeeDevice, SupportRequest, User } from "../../models";
+import { ah, badRequest } from "../../utils/errors";
+import { audit } from "../../utils/audit";
+import { employeeView } from "../employees/employees.service";
+import { requireRole, cid } from "../../middleware/auth";
+
+/* The signed-in person's own things. */
+const r = Router();
+r.use(authenticate);
+
+r.get(
+  "/profile",
+  requireEmployee,
+  ah(async (req, res) => {
+    const employee = await employeeView(req.auth!.companyId!, req.auth!.employeeId!);
+    res.json({ employee });
+  }),
+);
+
+/** The employee accepted the in-app notice explaining when and why location is collected. */
+r.post(
+  "/consent",
+  requireEmployee,
+  validate(z.object({ accepted: z.literal(true), noticeVersion: z.string().max(20).default("1") })),
+  ah(async (req, res) => {
+    await Employee.updateOne({ _id: req.auth!.employeeId }, { $set: { trackingConsentAt: new Date() } });
+    await audit(req, { action: "tracking.consent", entity: "Employee", entityId: req.auth!.employeeId, meta: { noticeVersion: req.body.noticeVersion } });
+    res.json({ ok: true, acceptedAt: new Date() });
+  }),
+);
+
+/** Register the phone and its FCM token. */
+r.put(
+  "/device",
+  requireEmployee,
+  validate(
+    z.object({
+      deviceId: z.string().min(4).max(128),
+      fcmToken: z.string().max(4096).nullable().optional(),
+      manufacturer: z.string().max(60).optional(),
+      model: z.string().max(60).optional(),
+      osVersion: z.string().max(30).optional(),
+      appVersion: z.string().max(30).optional(),
+    }),
+  ),
+  ah(async (req, res) => {
+    const { deviceId, ...rest } = req.body;
+    if (rest.fcmToken) await EmployeeDevice.updateMany({ fcmToken: rest.fcmToken, deviceId: { $ne: deviceId } }, { $set: { fcmToken: null } });
+    const d = await EmployeeDevice.findOneAndUpdate(
+      { employeeId: req.auth!.employeeId, deviceId },
+      { $set: { ...rest, companyId: req.auth!.companyId, userId: req.auth!.userId, lastSeenAt: new Date(), revokedAt: null } },
+      { upsert: true, new: true, projection: { fcmToken: 0 } },
+    ).lean();
+    res.json({ device: d });
+  }),
+);
+
+r.patch(
+  "/preferences",
+  validate(z.object({ email: z.boolean().optional(), browser: z.boolean().optional() })),
+  ah(async (req, res) => {
+    const set: Record<string, boolean> = {};
+    for (const [k, v] of Object.entries(req.body)) set[`notificationPrefs.${k}`] = v as boolean;
+    if (!Object.keys(set).length) throw badRequest("Nothing to change.");
+    const u = await User.findByIdAndUpdate(req.auth!.userId, { $set: set }, { new: true, projection: { passwordHash: 0 } }).lean();
+    res.json({ user: u });
+  }),
+);
+
+r.patch(
+  "/name",
+  requireRole("company_owner", "company_admin", "supervisor"),
+  validate(z.object({ name: z.string().trim().min(2).max(80) })),
+  ah(async (req, res) => {
+    await User.updateOne({ _id: req.auth!.userId }, { $set: { name: req.body.name } });
+    res.json({ ok: true });
+  }),
+);
+
+/** Contact ChefoTech support from the portal. */
+r.post(
+  "/support",
+  requireRole("company_owner", "company_admin", "supervisor"),
+  validate(z.object({ subject: z.string().trim().min(3).max(120), message: z.string().trim().min(5).max(4000) })),
+  ah(async (req, res) => {
+    const s = await SupportRequest.create({ ...req.body, companyId: cid(req), userId: req.auth!.userId });
+    res.status(201).json({ request: s });
+  }),
+);
+
+r.get(
+  "/support",
+  requireRole("company_owner", "company_admin", "supervisor"),
+  ah(async (req, res) => res.json({ items: await SupportRequest.find({ companyId: cid(req) }).sort({ createdAt: -1 }).limit(50).lean() })),
+);
+
+export default r;

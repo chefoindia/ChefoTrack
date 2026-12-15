@@ -1,0 +1,18 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "chefotrack-core",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": ["run", "dev", "-w", "@chefotrack/backend"],
+      "port": 5070,
+      "url": "http://localhost:5070"
+    },
+    {
+      "name": "chefotrack-owner",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": ["run", "dev", "-w", "@chefotrack/owner-portal"],
+      "port": 3060
+    }
+  ]
+}
