@@ -317,7 +317,15 @@ export async function me(userId: Types.ObjectId) {
   if (!user) throw unauthorized();
   const company = user.companyId ? await Company.findById(user.companyId).lean() : null;
   const employee = user.employeeId
-    ? await Employee.findById(user.employeeId).populate("departmentId", "name").populate("designationId", "name").lean()
+    ? await Employee.findById(user.employeeId)
+        // Same shape as GET /me/profile: the Android app reads every reference as {_id, name, …};
+        // a bare id string here made sign-in fail for employees with a supervisor, shift or zone.
+        .populate("departmentId", "name")
+        .populate("designationId", "name")
+        .populate("supervisorUserId", "name email role")
+        .populate("zoneIds", "name type active")
+        .populate("shiftId", "name start end")
+        .lean()
     : null;
   return { user, company, employee };
 }

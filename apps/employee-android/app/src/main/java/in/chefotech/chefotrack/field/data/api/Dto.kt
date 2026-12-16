@@ -4,6 +4,8 @@ import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.JsonTransformingSerializer
 
 /*
  * Wire shapes for the endpoints this app uses (documentation/API.md). Every field the server may
@@ -70,6 +72,15 @@ data class CompanyDto(
     val address: CompanyAddress? = null,
 )
 
+/**
+ * A reference the server may send populated (`{_id, name}`) or as a bare id string.
+ * A bare id once made sign-in fail outright, so both shapes are accepted.
+ */
+object NamedRefSerializer : JsonTransformingSerializer<NamedRef>(NamedRef.serializer()) {
+    override fun transformDeserialize(element: JsonElement): JsonElement =
+        if (element is JsonPrimitive && element.isString) JsonObject(mapOf("_id" to element)) else element
+}
+
 /** A populated reference (`departmentId: {_id, name}`). */
 @Serializable
 data class NamedRef(
@@ -92,11 +103,11 @@ data class EmployeeDto(
     val status: String? = null,
     val joiningDate: String? = null,
     val trackingConsentAt: String? = null,
-    val departmentId: NamedRef? = null,
-    val designationId: NamedRef? = null,
-    val supervisorUserId: NamedRef? = null,
-    val shiftId: NamedRef? = null,
-    val zoneIds: List<NamedRef> = emptyList(),
+    val departmentId: @Serializable(with = NamedRefSerializer::class) NamedRef? = null,
+    val designationId: @Serializable(with = NamedRefSerializer::class) NamedRef? = null,
+    val supervisorUserId: @Serializable(with = NamedRefSerializer::class) NamedRef? = null,
+    val shiftId: @Serializable(with = NamedRefSerializer::class) NamedRef? = null,
+    val zoneIds: List<@Serializable(with = NamedRefSerializer::class) NamedRef> = emptyList(),
 )
 
 @Serializable
