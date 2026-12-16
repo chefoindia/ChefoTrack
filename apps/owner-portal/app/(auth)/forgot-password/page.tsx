@@ -266,7 +266,7 @@ function Flow() {
           </>
         ) : (
           <>
-            <b className="text-ink">First time? Set your password</b> — if you were invited to ChefoTrack, this same code sets up your account.
+            <b className="text-ink">Invited to ChefoTrack?</b> This same code also sets up your new account.
           </>
         )}
       </div>

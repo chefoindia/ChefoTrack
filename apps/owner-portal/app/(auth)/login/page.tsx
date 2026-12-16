@@ -91,10 +91,7 @@ function LoginForm() {
         <Field label="Password" htmlFor="password" error={form.formState.errors.password?.message}>
           <PasswordInput id="password" autoComplete="current-password" aria-invalid={!!form.formState.errors.password} {...form.register("password")} />
         </Field>
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <Link href="/forgot-password?first=1" className="text-sm font-medium text-brand-600 hover:underline">
-            First time? Set your password
-          </Link>
+        <div className="flex items-center justify-end">
           <Link href="/forgot-password" className="text-sm font-medium text-brand-600 hover:underline">
             Forgot password?
           </Link>

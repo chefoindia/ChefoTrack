@@ -22,7 +22,6 @@ import androidx.compose.material.icons.filled.Person
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -169,13 +168,13 @@ class LoginViewModel @Inject constructor(
         return when (e?.code) {
             Contract.ErrorCode.BAD_CREDENTIALS -> LoginError(
                 msg,
-                if (employeeIdMode) "Check the company code, employee ID and password." else "Check the e-mail or mobile number and the password. First time here? Set your password first.",
-                LoginFix.SET_PASSWORD,
+                if (employeeIdMode) "Check the company code, employee ID and password." else "Check the e-mail or mobile number and the password.",
+                LoginFix.RESET_PASSWORD,
             )
             Contract.ErrorCode.ACCOUNT_LOCKED -> LoginError(msg, "This protects your account. Wait, then try again, or reset your password.", LoginFix.RESET_PASSWORD)
             Contract.ErrorCode.NOT_ACTIVATED -> LoginError(
                 "Your account is not activated yet",
-                "First time? Set your password: we e-mail you a 4-digit code.",
+                "Activate it with a 4-digit code we e-mail you.",
                 LoginFix.SET_PASSWORD,
             )
             Contract.ErrorCode.USE_OWNER_PORTAL -> LoginError(msg, "Owners, admins and supervisors use the ChefoTrack Owner portal in a browser: ${BuildConfig.PORTAL_URL}")
@@ -245,7 +244,7 @@ fun LoginScreen(
             ui.successMessage?.let { Banner(BannerKind.SUCCESS, it) }
             ui.error?.let { err ->
                 val fix: Pair<String, () -> Unit>? = when (err.fix) {
-                    LoginFix.SET_PASSWORD -> "Set your password" to { onSetPassword(emailForFlow) }
+                    LoginFix.SET_PASSWORD -> "Activate my account" to { onSetPassword(emailForFlow) }
                     LoginFix.RESET_PASSWORD -> "Reset password" to { onForgotPassword(emailForFlow) }
                     LoginFix.USE_EMPLOYEE_ID -> "Sign in with employee ID" to { vm.toggleEmployeeId() }
                     null -> null
@@ -311,9 +310,6 @@ fun LoginScreen(
             LoadingButton("Sign in", ui.loading, onClick = submit)
             TextButton(onClick = { onForgotPassword(emailForFlow) }) {
                 Text("Forgot password?", fontWeight = FontWeight.SemiBold)
-            }
-            OutlinedButton(onClick = { onSetPassword(emailForFlow) }, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(14.dp)) {
-                Text("First time? Set your password")
             }
             HorizontalDivider(Modifier.padding(vertical = 4.dp))
             TextButton(onClick = vm::toggleEmployeeId) {
