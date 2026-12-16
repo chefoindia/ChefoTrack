@@ -1,19 +1,17 @@
-/* Seeds the ChefoTech platform: the default plans (no prices) and the Super
+/* Seeds the ChefoTech platform: the Super
    Admin from SEED_SUPERADMIN_EMAIL / SEED_SUPERADMIN_PASSWORD. Idempotent:
    an existing Super Admin is left alone (its password is NOT reset).
 
-   npm run seed            plans + super admin
+   npm run seed            super admin (billing is one flat price, no plans)
    npm run seed -- --demo  also a demo company with employees, zones and a
                            few days of attendance (clearly named "Demo")   */
 import bcrypt from "bcryptjs";
 import { env } from "../src/config/env";
 import { connectDatabase, disconnectDatabase } from "../src/database/connect";
 import { Company, CompanySettings, Employee, Shift, Subscription, User, Zone, Department, Designation } from "../src/models";
-import { ensurePlans } from "../src/modules/subscriptions/subscriptions.service";
 
 async function main() {
   await connectDatabase(env.MONGODB_URI);
-  await ensurePlans();
   console.log("✓ plans present");
 
   if (!env.SEED_SUPERADMIN_EMAIL || !env.SEED_SUPERADMIN_PASSWORD) {

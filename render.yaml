@@ -1,0 +1,52 @@
+# ChefoTrack Core (the API) on Render. Apply from the Render dashboard: New → Blueprint → this repo.
+# Values marked `sync: false` are asked for once in the dashboard and never stored in git.
+services:
+  - type: web
+    name: chefotrack-api
+    runtime: node
+    plan: free # sleeps after 15 min idle; move to starter for always-on jobs and tracking
+    region: singapore
+    branch: main
+    # npm workspaces: install at the root (dev deps too: TypeScript compiles the API), then build
+    # the shared types before the backend that imports them.
+    buildCommand: npm ci --include=dev && npm run build:types && npm run build -w @chefotrack/backend
+    startCommand: npm run start -w @chefotrack/backend
+    healthCheckPath: /health
+    autoDeploy: true
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: NODE_ENV
+        value: production
+      # Login tokens: Render generates long random values; nobody has to type or see them.
+      - key: JWT_ACCESS_SECRET
+        generateValue: true
+      - key: JWT_REFRESH_SECRET
+        generateValue: true
+      - key: MONGODB_URI
+        sync: false
+      # The owner portal's address on Vercel (https://…vercel.app), also allowed for CORS.
+      - key: OWNER_PORTAL_URL
+        sync: false
+      - key: CLIENT_URL
+        sync: false
+      - key: ALLOWED_ORIGINS
+        sync: false
+      - key: MAIL_ENABLED
+        value: "true"
+      - key: MAIL_FROM
+        value: "ChefoTrack <no-reply@chefo.in>"
+      - key: BREVO_API_KEY
+        sync: false
+      - key: CLOUDINARY_CLOUD_NAME
+        sync: false
+      - key: CLOUDINARY_API_KEY
+        sync: false
+      - key: CLOUDINARY_API_SECRET
+        sync: false
+      - key: CLOUDINARY_FOLDER
+        value: chefotrack
+      - key: GOOGLE_MAPS_API_KEY
+        sync: false
+      - key: JOBS_ENABLED
+        value: "true"
