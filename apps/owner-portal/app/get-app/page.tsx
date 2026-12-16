@@ -69,6 +69,12 @@ export default async function GetAppPage({ searchParams }: { searchParams: Promi
             Your location is shared with your company only between check-in and check-out, and the app shows you when it is on.
           </p>
           <p className="mt-4 text-xs text-muted">Needs {FIELD_APP.minAndroid} or newer.</p>
+          <p className="mt-2 text-xs text-muted">
+            Trouble installing? Ask your manager, or ChefoTech support:{" "}
+            <a href="tel:+919938179834" className="font-medium text-brand-600 hover:underline">+91 99381 79834</a> /{" "}
+            <a href="tel:+919777705759" className="font-medium text-brand-600 hover:underline">+91 97777 05759</a> ·{" "}
+            <a href="mailto:chefoindia25@gmail.com" className="font-medium text-brand-600 hover:underline">chefoindia25@gmail.com</a>
+          </p>
         </div>
         <p className="mt-6 text-center text-xs text-muted">
           <Link href="/privacy" className="hover:text-ink">

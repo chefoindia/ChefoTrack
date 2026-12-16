@@ -6,7 +6,6 @@ import Link from "next/link";
 import {
   AlarmClock,
   ArrowRight,
-  Download,
   BadgeCheck,
   Building2,
   CalendarCheck2,
@@ -15,11 +14,14 @@ import {
   ClipboardCheck,
   ClipboardList,
   Coins,
+  Download,
   FileSpreadsheet,
   HardHat,
   HeartPulse,
   Languages,
   Loader2,
+  LogIn,
+  Mail,
   MapPin,
   MapPinned,
   MessageCircle,
@@ -46,7 +48,7 @@ import { GuidedShot } from "./guided-shot";
 import { TOURS, type LaptopFeature, type Tour } from "./tours";
 import { AppPhone, type PhoneFeature } from "./app-phone";
 import { TasksSpotlight } from "./tasks-spotlight";
-import { ADDRESS, COPY, LANGS, PHONE_DISPLAY, PHONE_TEL, WHATSAPP, type Copy, type FeatureKey, type Lang } from "./copy";
+import { ADDRESS, COPY, LANGS, PHONE2_DISPLAY, PHONE2_TEL, PHONE_DISPLAY, PHONE_TEL, SUPPORT_EMAIL, WHATSAPP, type Copy, type FeatureKey, type Lang } from "./copy";
 
 const SHOT = "/marketing/screens";
 
@@ -90,7 +92,7 @@ export function Landing() {
     <div className={cn("overflow-x-clip bg-white pb-20 text-ink md:pb-0", FONT[lang])}>
       {/* ---------- top bar ---------- */}
       <header className="sticky top-0 z-40 border-b border-line/70 bg-white/90 backdrop-blur">
-        <div className="mx-auto flex h-16 max-w-7xl items-center gap-4 px-4 sm:px-6">
+        <div className="mx-auto flex h-16 max-w-7xl items-center gap-2 px-3 sm:gap-4 sm:px-6">
           <Logo subtitle="by ChefoTech" className="shrink-0" />
           <nav className="ml-4 hidden items-center gap-4 whitespace-nowrap text-[15px] text-muted xl:flex" aria-label="Sections">
             <a href="#tasks" className="inline-flex items-center gap-1.5 font-semibold text-ink hover:text-brand-700">
@@ -103,7 +105,7 @@ export function Landing() {
             <a href="#price" className="hover:text-ink">{t.nav.price}</a>
             <a href="#faq" className="hidden hover:text-ink 2xl:inline">{t.nav.faq}</a>
           </nav>
-          <div className="ml-auto flex items-center gap-2">
+          <div className="ml-auto flex items-center gap-1.5 sm:gap-2">
             <LangSwitch lang={lang} onChange={setLang} />
             <a href={`tel:${PHONE_TEL}`} className="hidden items-center gap-2 whitespace-nowrap rounded-full px-3 py-2 text-sm font-semibold text-brand-700 hover:bg-brand-50 lg:flex xl:hidden 2xl:flex">
               <Phone className="size-4" /> {PHONE_DISPLAY}
@@ -112,20 +114,30 @@ export function Landing() {
               href="/get-app"
               aria-label={t.download.nav}
               title={t.download.nav}
-              className="grid size-9 shrink-0 place-items-center rounded-full border border-brand-200 bg-brand-50 text-brand-700 hover:bg-brand-100 md:hidden"
+              className="grid size-8 shrink-0 place-items-center rounded-full border border-brand-200 bg-brand-50 text-brand-700 hover:bg-brand-100 sm:size-9 lg:hidden"
             >
               <Download className="size-4" />
             </Link>
             <Link
               href="/get-app"
-              className="hidden items-center gap-1.5 whitespace-nowrap rounded-full border border-brand-200 bg-brand-50 px-3 py-2 text-sm font-semibold text-brand-700 hover:bg-brand-100 md:flex"
+              className="hidden items-center gap-1.5 whitespace-nowrap rounded-full border border-brand-200 bg-brand-50 px-3 py-2 text-sm font-semibold text-brand-700 hover:bg-brand-100 lg:flex"
             >
               <Download className="size-4" /> {t.download.nav}
             </Link>
-            <Link href="/login" className="hidden whitespace-nowrap rounded-full px-3 py-2 text-sm text-muted hover:text-ink md:block">
-              {t.nav.signIn}
+            <Link
+              href="/login"
+              aria-label={t.nav.signIn}
+              className="grid size-8 shrink-0 place-items-center rounded-full border border-line bg-white text-ink shadow-xs hover:border-brand-300 hover:text-brand-700 sm:hidden"
+            >
+              <LogIn className="size-4" />
             </Link>
-            <a href="#quote" className="hidden whitespace-nowrap rounded-full bg-accent-500 px-4 py-2 text-sm font-semibold text-ink shadow-sm hover:bg-accent-400 sm:block">
+            <Link
+              href="/login"
+              className="hidden items-center gap-1.5 whitespace-nowrap rounded-full border border-line bg-white px-4 py-2 text-sm font-semibold text-ink shadow-xs hover:border-brand-300 hover:text-brand-700 sm:flex"
+            >
+              <LogIn className="size-4" /> {t.nav.signIn}
+            </Link>
+            <a href="#quote" className="hidden whitespace-nowrap rounded-full bg-accent-500 px-4 py-2 text-sm font-semibold text-ink shadow-sm hover:bg-accent-400 md:block">
               {t.quote}
             </a>
           </div>
@@ -276,7 +288,7 @@ export function Landing() {
                 <Phone className="size-5" /> {t.call} · {PHONE_DISPLAY}
               </a>
               <Link href="/register" className="inline-flex items-center gap-2 rounded-xl border border-white/25 px-6 py-3.5 font-semibold hover:bg-white/10">
-                {t.nav.signIn === "Owner sign in" ? "Start free trial" : t.quote} <ArrowRight className="size-5" />
+                {lang === "en" ? "Start free trial" : t.quote} <ArrowRight className="size-5" />
               </Link>
             </div>
           </div>
@@ -370,7 +382,9 @@ export function Landing() {
               <p className="mt-3 text-lg text-muted">{t.form.sub}</p>
               <div className="mt-8 space-y-4">
                 <ContactRow icon={Phone} label={t.call} value={PHONE_DISPLAY} href={`tel:${PHONE_TEL}`} />
+                <ContactRow icon={Phone} label={t.callAlt} value={PHONE2_DISPLAY} href={`tel:${PHONE2_TEL}`} />
                 <ContactRow icon={MessageCircle} label={t.whatsapp} value={PHONE_DISPLAY} href={`https://wa.me/${WHATSAPP}`} external />
+                <ContactRow icon={Mail} label={t.email} value={SUPPORT_EMAIL} href={`mailto:${SUPPORT_EMAIL}`} />
                 <ContactRow icon={MapPin} label={t.footer.office} value={ADDRESS} href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent("Kanan Vihar Phase 2, KIIT Square, Bhubaneswar")}`} external />
               </div>
             </div>
@@ -408,6 +422,12 @@ export function Landing() {
             </p>
             <a href={`tel:${PHONE_TEL}`} className="mt-2 flex items-center gap-2 text-[15px] hover:text-white">
               <Phone className="size-4 text-accent-400" /> {PHONE_DISPLAY}
+            </a>
+            <a href={`tel:${PHONE2_TEL}`} className="mt-2 flex items-center gap-2 text-[15px] hover:text-white">
+              <Phone className="size-4 text-accent-400" /> {PHONE2_DISPLAY}
+            </a>
+            <a href={`mailto:${SUPPORT_EMAIL}`} className="mt-2 flex items-center gap-2 text-[15px] hover:text-white">
+              <Mail className="size-4 text-accent-400" /> {SUPPORT_EMAIL}
             </a>
           </div>
           <div>

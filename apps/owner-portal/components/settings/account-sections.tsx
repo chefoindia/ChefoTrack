@@ -241,7 +241,7 @@ export function Support() {
   const { errors } = form.formState;
   return (
     <div className="grid gap-6 lg:grid-cols-2">
-      <Section title="Contact support" description="ChefoTech · +91 99381 79834 · Bhubaneswar, Odisha">
+      <Section title="Contact support" description="ChefoTech · +91 99381 79834 / +91 97777 05759 · chefoindia25@gmail.com">
         <form onSubmit={form.handleSubmit((v) => send.mutate(v))} noValidate className="space-y-4">
           <Field label="Subject" htmlFor="sup-subject" error={errors.subject?.message}>
             <Input id="sup-subject" aria-invalid={!!errors.subject} {...form.register("subject")} />

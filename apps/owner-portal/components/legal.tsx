@@ -9,8 +9,11 @@ export const LEGAL_UPDATED = "15 December 2026";
 export const CONTACT = {
   company: "ChefoTech",
   person: "Rakesh Biswal",
-  phone: "+91 9938179834",
+  phone: "+91 99381 79834",
   phoneHref: "tel:+919938179834",
+  phone2: "+91 97777 05759",
+  phone2Href: "tel:+919777705759",
+  email: "chefoindia25@gmail.com",
   address: "Kanan Vihar Phase 2, KIIT Square, Bhubaneswar, Odisha, India",
 };
 
@@ -52,7 +55,9 @@ export function ContactBlock() {
     <address className="not-italic">
       <b>{CONTACT.company}</b> — {CONTACT.person}
       <br />
-      Phone: <a href={CONTACT.phoneHref}>{CONTACT.phone}</a>
+      Phone: <a href={CONTACT.phoneHref}>{CONTACT.phone}</a> / <a href={CONTACT.phone2Href}>{CONTACT.phone2}</a>
+      <br />
+      E-mail: <a href={`mailto:${CONTACT.email}`}>{CONTACT.email}</a>
       <br />
       {CONTACT.address}
     </address>

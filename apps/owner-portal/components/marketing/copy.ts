@@ -12,6 +12,11 @@ export const LANGS: { code: Lang; label: string; short: string }[] = [
 export const PHONE_DISPLAY = "+91 99381 79834";
 export const PHONE_TEL = "+919938179834";
 export const WHATSAPP = "919938179834";
+/** Second number for calls. */
+export const PHONE2_DISPLAY = "+91 97777 05759";
+export const PHONE2_TEL = "+919777705759";
+/** Support e-mail. */
+export const SUPPORT_EMAIL = "chefoindia25@gmail.com";
 export const ADDRESS = "Kanan Vihar Phase 2, KIIT Square, Bhubaneswar, Odisha";
 
 export type FeatureKey =
@@ -39,6 +44,9 @@ export interface Copy {
   nav: { features: string; tasks: string; how: string; app: string; price: string; faq: string; contact: string; signIn: string };
   call: string;
   whatsapp: string;
+  /** Labels for the support e-mail and the second phone number. */
+  email: string;
+  callAlt: string;
   quote: string;
   hero: { badge: string; title: string; highlight: string; sub: string; trust: string[] };
   problems: { title: string; sub: string; items: { q: string; a: string }[] };
@@ -89,9 +97,11 @@ export interface Copy {
 }
 
 const en: Copy = {
-  nav: { features: "Features", tasks: "Tasks", how: "How it works", app: "Staff app", price: "Price", faq: "Questions", contact: "Contact", signIn: "Owner sign in" },
+  nav: { features: "Features", tasks: "Tasks", how: "How it works", app: "Staff app", price: "Price", faq: "Questions", contact: "Contact", signIn: "Sign in" },
   call: "Call now",
   whatsapp: "WhatsApp",
+  email: "E-mail support",
+  callAlt: "Other number",
   quote: "Get free quotation",
   hero: {
     badge: "Made in Bhubaneswar · For Indian businesses",
@@ -302,9 +312,11 @@ const en: Copy = {
 };
 
 const hi: Copy = {
-  nav: { features: "सुविधाएँ", tasks: "टास्क", how: "कैसे काम करता है", app: "स्टाफ ऐप", price: "कीमत", faq: "सवाल", contact: "संपर्क", signIn: "मालिक लॉगिन" },
+  nav: { features: "सुविधाएँ", tasks: "टास्क", how: "कैसे काम करता है", app: "स्टाफ ऐप", price: "कीमत", faq: "सवाल", contact: "संपर्क", signIn: "साइन इन" },
   call: "अभी कॉल करें",
   whatsapp: "व्हाट्सऐप",
+  email: "ई-मेल सहायता",
+  callAlt: "दूसरा नंबर",
   quote: "मुफ़्त कोटेशन लें",
   hero: {
     badge: "भुवनेश्वर में बना · भारतीय व्यापार के लिए",
@@ -515,9 +527,11 @@ const hi: Copy = {
 };
 
 const or: Copy = {
-  nav: { features: "ସୁବିଧା", tasks: "ଟାସ୍କ", how: "କିପରି କାମ କରେ", app: "କର୍ମଚାରୀ ଆପ୍", price: "ଦାମ", faq: "ପ୍ରଶ୍ନ", contact: "ଯୋଗାଯୋଗ", signIn: "ମାଲିକ ଲଗଇନ୍" },
+  nav: { features: "ସୁବିଧା", tasks: "ଟାସ୍କ", how: "କିପରି କାମ କରେ", app: "କର୍ମଚାରୀ ଆପ୍", price: "ଦାମ", faq: "ପ୍ରଶ୍ନ", contact: "ଯୋଗାଯୋଗ", signIn: "ସାଇନ୍ ଇନ୍" },
   call: "ଏବେ କଲ୍ କରନ୍ତୁ",
   whatsapp: "ହ୍ୱାଟସଆପ୍",
+  email: "ଇ-ମେଲ୍ ସହାୟତା",
+  callAlt: "ଅନ୍ୟ ନମ୍ବର",
   quote: "ମାଗଣା କୋଟେସନ୍ ନିଅନ୍ତୁ",
   hero: {
     badge: "ଭୁବନେଶ୍ୱରରେ ତିଆରି · ଭାରତୀୟ ବ୍ୟବସାୟ ପାଇଁ",

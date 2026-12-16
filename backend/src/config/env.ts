@@ -44,7 +44,7 @@ const schema = z.object({
   BILLING_SELLER_NAME: z.string().default("ChefoTech"),
   BILLING_SELLER_ADDRESS: z.string().default("Kanan Vihar Phase 2, KIIT Square, Bhubaneswar, Odisha"),
   BILLING_SELLER_PHONE: z.string().default("+91 99381 79834"),
-  BILLING_SELLER_EMAIL: z.string().optional().default(""),
+  BILLING_SELLER_EMAIL: z.string().optional().default("chefoindia25@gmail.com"),
   BILLING_GSTIN: z.string().optional().default(""),
   BILLING_UPI_ID: z.string().optional().default(""),
   /** Online payments. "none" until a gateway account is set up; the screens show "coming soon". */

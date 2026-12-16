@@ -301,6 +301,10 @@ export default function RegisterPage() {
         <a href="tel:+919938179834" className="inline-flex items-center gap-1 font-medium text-brand-600 hover:underline">
           <Phone className="size-3.5" /> Call 99381 79834
         </a>{" "}
+        or{" "}
+        <a href="mailto:chefoindia25@gmail.com" className="font-medium text-brand-600 hover:underline">
+          chefoindia25@gmail.com
+        </a>{" "}
         — we will set it up with you.
       </p>
       <p className="mt-3 text-center text-sm text-muted">
