@@ -359,6 +359,8 @@ export interface CompanyFeatures {
   missedCheckInAlarmMinutes: number;
   zones: boolean;
   tasks: boolean;
+  /** The Attendance page in this portal (on unless turned off). */
+  attendance: boolean;
 }
 
 export type TaskFieldType = "text" | "textarea" | "number" | "date" | "select" | "yes_no";

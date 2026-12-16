@@ -45,7 +45,8 @@ export function featureOn(settings: SettingsDoc, f: FeatureName): boolean {
   const features = (settings as unknown as { features?: Record<string, unknown> }).features;
   // Breaks are opt-in: not shown to employees until the owner turns them on. The rest count as on
   // when a document written before the switches existed lacks them.
-  if (f === "breaks") return features?.[f] === true;
+  // Tasks are opt-in too: off until the owner switches them on.
+  if (f === "breaks" || f === "tasks") return features?.[f] === true;
   return features?.[f] !== false;
 }
 

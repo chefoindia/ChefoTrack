@@ -20,6 +20,17 @@ export function useSettings(enabled = true) {
 }
 
 /** Work zones are an opt-in feature (Settings → Features). Off, or still loading: zone parts stay hidden. */
+/**
+ * Whether a company feature is on. Breaks, Zones and Tasks are opt-in (off until the owner turns them
+ * on); the rest are on unless turned off, which also covers companies saved before a switch existed.
+ */
+export type SidebarFeature = "zones" | "tasks" | "breaks" | "leaves" | "sops" | "attendance";
+const OPT_IN: SidebarFeature[] = ["zones", "tasks", "breaks"];
+export function useFeatureOn(): (f: SidebarFeature) => boolean {
+  const f = useSettings().data?.settings.features as Partial<Record<SidebarFeature, boolean>> | undefined;
+  return (k) => (OPT_IN.includes(k) ? f?.[k] === true : f?.[k] !== false);
+}
+
 export function useZonesOn() {
   const s = useSettings();
   return s.data?.settings.features?.zones === true;

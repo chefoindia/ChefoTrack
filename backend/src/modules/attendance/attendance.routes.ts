@@ -402,7 +402,7 @@ function featuresFor(settings: SettingsDoc) {
     missedCheckInAlarm: f.missedCheckInAlarm !== false,
     missedCheckInAlarmMinutes: typeof f.missedCheckInAlarmMinutes === "number" ? f.missedCheckInAlarmMinutes : 15,
     zones: f.zones === true,
-    tasks: f.tasks !== false,
+    tasks: f.tasks === true, // opt-in
   };
 }
 

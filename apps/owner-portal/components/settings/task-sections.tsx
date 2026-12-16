@@ -59,7 +59,7 @@ export function TaskSettingsSection({ data }: { data: SettingsResponse }) {
   useEffect(() => setV(src), [data.settings.tasks]); // eslint-disable-line react-hooks/exhaustive-deps
   const dirty = JSON.stringify(v) !== JSON.stringify(src);
   const set = <K extends keyof TaskSettings>(k: K, val: TaskSettings[K]) => setV((x) => ({ ...x, [k]: val }));
-  const tasksOff = data.settings.features?.tasks === false;
+  const tasksOff = data.settings.features?.tasks !== true; // opt-in
 
   const badFields = [...v.createFields, ...v.submitFields].some((f) => !f.label.trim() || (f.type === "select" && f.options.filter(Boolean).length < 2));
   const badPhotos = v.proofPhotosMin > v.proofPhotosMax || v.proofPhotosMax < 1;

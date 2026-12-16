@@ -92,7 +92,7 @@ export async function taskDeadlineSweep(): Promise<number> {
   for (const t of pending) {
     const { settings, tz } = await loadSettings(t.companyId as Types.ObjectId);
     const f = (settings as unknown as { features?: { tasks?: boolean }; tasks?: { reminderMinutes?: number } });
-    if (f.features?.tasks === false) continue;
+    if (f.features?.tasks !== true) continue; // Tasks are opt-in
     const deadline = t.deadline as Date;
     const before = f.tasks?.reminderMinutes ?? 60;
     if (deadline <= now) {

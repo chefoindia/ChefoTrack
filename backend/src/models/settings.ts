@@ -135,8 +135,10 @@ const settingsSchema = new Schema(
       missedCheckInAlarmMinutes: { type: Number, default: 15 },
       /** Work zones (geofences): zone check-in rule, inside/outside labels, zone alerts. Off unless the owner turns it on. */
       zones: { type: Boolean, default: false },
+      /** The attendance register page in the owner portal. Check-in and tracking do not depend on it. */
+      attendance: { type: Boolean, default: true },
       /** Tasks: the owner assigns work, the employee submits photo proof. */
-      tasks: { type: Boolean, default: true },
+      tasks: { type: Boolean, default: false }, // opt-in: the owner turns Tasks on in Settings → Features
     },
     /**
      * How tasks work in this company. Every owner runs tasks differently, so the form fields, the proof

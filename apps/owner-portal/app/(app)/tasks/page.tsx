@@ -50,7 +50,7 @@ function Tasks() {
   const router = useRouter();
   const sp = useSearchParams();
   const settings = useSettings();
-  const tasksOff = settings.data?.settings.features?.tasks === false;
+  const tasksOff = settings.data ? settings.data.settings.features?.tasks !== true : false; // opt-in
   const [filter, setFilter] = useState<Filter>(filterFrom(sp.get("status")));
   const [who, setWho] = useState(sp.get("employee") ?? "");
   const [search, setSearch] = useState("");

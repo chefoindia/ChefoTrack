@@ -8,7 +8,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Bell, CheckCheck, ChevronDown, KeyRound, LogOut, Menu, Settings, X } from "lucide-react";
 import { api, errorMessage } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
-import { useSettings, useZonesOn } from "@/lib/queries";
+import { useFeatureOn } from "@/lib/queries";
 import { useSocket } from "@/lib/socket";
 import { roleLabel, notificationType } from "@/lib/labels";
 import type { AppNotification, Paged } from "@/lib/types";
@@ -34,11 +34,9 @@ import { VerifyEmailDialog } from "@/components/verify-email-code";
 
 function useVisibleNav(items: NavItem[]) {
   const { can, isRole } = useAuth();
-  const zonesOn = useZonesOn();
-  const tasksOn = useSettings().data?.settings.features?.tasks !== false; // on by default
-  return items.filter(
-    (i) => (!i.perm || can(i.perm)) && (!i.roles || isRole(...i.roles)) && (i.feature !== "zones" || zonesOn) && (i.feature !== "tasks" || tasksOn),
-  );
+  // A page whose feature is switched off is not shown: owners see only what they use.
+  const featureOn = useFeatureOn();
+  return items.filter((i) => (!i.perm || can(i.perm)) && (!i.roles || isRole(...i.roles)) && (!i.feature || featureOn(i.feature)));
 }
 
 function isActive(pathname: string, href: string) {

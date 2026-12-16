@@ -247,7 +247,7 @@ data class FeaturesDto(
     /** Work zones are opt-in: off unless the owner turned them on. */
     val zones: Boolean = false,
     /** Tasks from the owner, with photo proof. On unless the owner turns them off. */
-    val tasks: Boolean = true,
+    val tasks: Boolean = false, // opt-in: off until the owner turns Tasks on
 )
 
 @Serializable

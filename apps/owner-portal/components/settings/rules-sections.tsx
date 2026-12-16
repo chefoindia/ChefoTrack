@@ -535,6 +535,7 @@ const featuresSchema = z
     breaks: z.boolean(),
     zones: z.boolean(),
     tasks: z.boolean(),
+    attendance: z.boolean(),
     sops: z.boolean(),
     corrections: z.boolean(),
     recheckIn: z.boolean(),
@@ -549,14 +550,15 @@ const featuresSchema = z
   });
 type FeaturesValues = z.infer<typeof featuresSchema>;
 
-/** Fill keys an older company document may lack: a missing switch is on (Breaks: off), missing minutes are 15. */
+/** Fill keys an older company document may lack: a missing switch is on (Breaks, Zones, Tasks: off), missing minutes are 15. */
 function featureValues(f: Partial<CompanyFeatures> | undefined): FeaturesValues {
   const on = (v: boolean | undefined) => v !== false;
   return {
     leaves: on(f?.leaves),
     breaks: f?.breaks === true, // opt-in: off until the owner turns it on
     zones: f?.zones === true, // opt-in: most owners do not use work zones
-    tasks: on(f?.tasks),
+    tasks: f?.tasks === true, // opt-in: off until the owner turns it on
+    attendance: on(f?.attendance),
     sops: on(f?.sops),
     corrections: on(f?.corrections),
     recheckIn: on(f?.recheckIn),
@@ -576,12 +578,13 @@ export function FeatureSwitches({ data }: { data: SettingsResponse }) {
   useEffect(() => form.reset(values()), [src]); // eslint-disable-line react-hooks/exhaustive-deps
   const alarmOn = form.watch("missedCheckInAlarm");
   const company = data.company.name || "your company";
-  const appRows: [keyof FeaturesValues & ("zones" | "tasks" | "leaves" | "breaks" | "sops" | "corrections" | "recheckIn"), string, string][] = [
+  const appRows: [keyof FeaturesValues & ("attendance" | "zones" | "tasks" | "leaves" | "breaks" | "sops" | "corrections" | "recheckIn"), string, string][] = [
+    ["attendance", "Attendance", "The day-by-day attendance page in this portal. Check-in, location sharing and reports keep working when it is off."],
     ["zones", "Work zones", "Mark work sites on the map. Shows whether people are inside a zone, alerts when they enter or leave, and lets you require check-in from inside a zone. Off: addresses only."],
     ["tasks", "Tasks", "Assign work with a deadline; employees submit photo proof from their phone. How tasks work is set under Settings → Tasks."],
-    ["leaves", "Leave requests", "Employees can ask for leave from their phone."],
-    ["breaks", "Breaks", "Employees can start and end breaks from their phone."],
-    ["sops", "SOPs", "Employees can open and follow your SOPs on their phone."],
+    ["leaves", "Leave requests", "Employees can ask for leave from their phone. Off: the Leaves page is hidden too."],
+    ["breaks", "Breaks", "Employees can start and end breaks from their phone. Off: the Breaks page is hidden too."],
+    ["sops", "SOPs", "Employees can open and follow your SOPs on their phone. Off: the SOPs page is hidden too."],
     ["corrections", "Attendance corrections", "Employees can ask to fix a wrong check-in or check-out time."],
     ["recheckIn", "Check in again after check-out", "After checking out, an employee can check in again the same day by giving a reason. You are notified with the reason; the time in between is not counted as worked."],
   ];
