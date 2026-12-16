@@ -16,6 +16,9 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
+import kotlinx.coroutines.tasks.await
+import kotlinx.coroutines.withTimeoutOrNull
+import com.google.android.gms.tasks.CancellationTokenSource
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -37,6 +40,28 @@ class LocationFetcher @Inject constructor(
     private val reader: DeviceStatusReader,
 ) {
     private val client by lazy { LocationServices.getFusedLocationProviderClient(context) }
+
+    /**
+     * One quick, battery-friendly position for the Home map when not checked in (nothing is sent
+     * anywhere). Null without permission, with Location off, or if nothing arrives in time.
+     */
+    @SuppressLint("MissingPermission") // checked right below via DeviceStatusReader
+    suspend fun quickFix(timeoutMs: Long = 10_000): Location? {
+        if (!reader.hasForegroundLocation() || !reader.gpsEnabled()) return null
+        return try {
+            val cts = CancellationTokenSource()
+            withTimeoutOrNull(timeoutMs) {
+                client.getCurrentLocation(Priority.PRIORITY_BALANCED_POWER_ACCURACY, cts.token).await()
+            } ?: run {
+                cts.cancel()
+                client.lastLocation.await()
+            }
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            null // SecurityException, Play services unavailable, …
+        }
+    }
 
     /**
      * Streams fixes for up to [timeoutMs], finishing early once accuracy ≤ [goodAccuracyM].

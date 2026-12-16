@@ -8,7 +8,8 @@ import { interrupt } from "../modules/tracking/tracking.service";
 import { notifyStaff } from "../services/notify";
 import { pushToEmployees } from "../services/push";
 import { addDays, dateIn, fmtTime } from "../utils/time";
-import { entitlements } from "../modules/subscriptions/subscriptions.service";
+import { billingSweep } from "../modules/billing/billing.service";
+import { taskDeadlineSweep } from "../modules/tasks/tasks.service";
 
 /* Background work, persisted in MongoDB (collection agendaJobs) so a restart
    neither loses nor doubles a run. Every job is idempotent. */
@@ -136,13 +137,12 @@ export async function finalizeDaySweep() {
   return rows;
 }
 
-/** Location points older than the company's retention (capped by plan) are deleted. */
+/** Location points older than the company's retention setting (at most 2 years) are deleted. */
 export async function retentionSweep() {
   const settings = await CompanySettings.find({}, { companyId: 1, retention: 1 }).lean();
   let deleted = 0;
   for (const s of settings) {
-    const { limits } = await entitlements(s.companyId as Types.ObjectId);
-    const days = Math.min((s.retention as { locationDays: number })?.locationDays ?? 90, limits.historyRetentionDays);
+    const days = Math.min((s.retention as { locationDays: number })?.locationDays ?? 90, 3650);
     const r = await LocationRecord.deleteMany({ companyId: s.companyId, deviceTime: { $lt: new Date(Date.now() - days * 86400_000) } });
     deleted += r.deletedCount;
   }
@@ -167,12 +167,16 @@ export async function startJobs() {
   def("attendance:not-checked-in", notCheckedInSweep);
   def("attendance:finalize-day", finalizeDaySweep);
   def("locations:retention", retentionSweep);
+  def("billing:sweep", billingSweep);
+  def("tasks:deadlines", taskDeadlineSweep);
   await agenda.start();
   await agenda.every("1 minute", "tracking:stale");
   await agenda.every("5 minutes", "attendance:auto-checkout");
   await agenda.every("10 minutes", "attendance:not-checked-in");
   await agenda.every("1 hour", "attendance:finalize-day");
   await agenda.every("6 hours", "locations:retention");
+  await agenda.every("1 hour", "billing:sweep");
+  await agenda.every("2 minutes", "tasks:deadlines");
   logger.info("Background jobs scheduled (Agenda)");
 }
 

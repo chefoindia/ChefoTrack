@@ -11,6 +11,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -28,7 +30,11 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
+import `in`.chefotech.chefotrack.field.ui.components.RefreshOnResume
+import `in`.chefotech.chefotrack.field.data.api.Contract
 import `in`.chefotech.chefotrack.field.data.api.NotificationDto
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.contentOrNull
 import `in`.chefotech.chefotrack.field.data.repository.AccountRepository
 import `in`.chefotech.chefotrack.field.data.settings.SettingsStore
 import `in`.chefotech.chefotrack.field.ui.components.Banner
@@ -65,6 +71,7 @@ class NotificationsViewModel @Inject constructor(
     }
 
     fun load() {
+        if (_ui.value.loading) return // the screen also refreshes on every resume; one request at a time
         _ui.update { it.copy(loading = true) }
         viewModelScope.launch {
             val tz = settings.current().companyTimezone
@@ -92,21 +99,31 @@ class NotificationsViewModel @Inject constructor(
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun NotificationsScreen(vm: NotificationsViewModel) {
+fun NotificationsScreen(vm: NotificationsViewModel, onBack: () -> Unit, onOpenSop: (String) -> Unit, onOpenTask: (String) -> Unit = {}) {
     val ui by vm.ui.collectAsStateWithLifecycle()
+    RefreshOnResume(vm::load)
     PullToRefreshBox(isRefreshing = ui.loading, onRefresh = vm::load, modifier = Modifier.fillMaxSize()) {
         LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxSize()) {
             item {
                 Row(verticalAlignment = Alignment.CenterVertically) {
+                    androidx.compose.material3.IconButton(onClick = onBack) {
+                        androidx.compose.material3.Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
+                    }
                     Text("Notifications", style = MaterialTheme.typography.headlineSmall, modifier = Modifier.weight(1f))
                     if (ui.unread > 0) TextButton(onClick = vm::markAll) { Text("Mark all read") }
                 }
             }
             ui.error?.let { item { Banner(BannerKind.WARNING, "Could not load notifications", it) } }
-            if (ui.loaded && ui.items.isEmpty() && ui.error == null) item { CenteredMessage("All caught up", "Updates about your attendance and leave appear here.") }
+            if (ui.loaded && ui.items.isEmpty() && ui.error == null) item { CenteredMessage("All caught up", "Updates about your tasks, attendance, leave and company SOPs appear here.") }
             items(ui.items, key = { it.id }) { n ->
                 Card(
-                    onClick = { vm.markRead(n) },
+                    onClick = {
+                        vm.markRead(n)
+                        sopIdOf(n)?.let(onOpenSop)
+                        if (n.type.startsWith("task.") && n.type != "task.cancelled" && n.type != "task.unassigned") {
+                            (n.data?.get("taskId") as? JsonPrimitive)?.contentOrNull?.let(onOpenTask)
+                        }
+                    },
                     colors = CardDefaults.cardColors(
                         containerColor = if (n.readAt == null) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f) else MaterialTheme.colorScheme.surface,
                     ),
@@ -128,3 +145,7 @@ fun NotificationsScreen(vm: NotificationsViewModel) {
         }
     }
 }
+
+/** `sop.published` notifications carry `data.sopId`: tapping one opens that SOP. */
+internal fun sopIdOf(n: NotificationDto): String? =
+    if (n.type == Contract.NotificationType.SOP_PUBLISHED) (n.data?.get("sopId") as? JsonPrimitive)?.contentOrNull?.takeIf { it.isNotBlank() } else null

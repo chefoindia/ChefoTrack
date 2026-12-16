@@ -1,0 +1,707 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>ChefoTrack — Brochure</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  @page { size: A4; margin: 0; }
+  :root{
+    --b50:#eef4fc; --b100:#d9e6f7; --b200:#b4cdef; --b300:#84abe2; --b400:#4f84cc;
+    --b500:#1f5faf; --b600:#1a539b; --b700:#164784; --b800:#123e7a; --b900:#0d2c57;
+    --y50:#fff8e1; --y100:#feedb3; --y400:#f8c93a; --y500:#f2b705;
+    --ink:#0f1b33; --muted:#5d6a80; --line:#e3e8f1; --surface:#f4f6fb; --green:#16a34a;
+  }
+  *{ box-sizing:border-box; margin:0; padding:0; }
+  html,body{ -webkit-print-color-adjust:exact; print-color-adjust:exact; }
+  body{ font-family:"Plus Jakarta Sans","Segoe UI",sans-serif; color:var(--ink); font-size:9.6pt; line-height:1.5; background:#888; }
+  .page{ width:210mm; height:297mm; position:relative; overflow:hidden; background:#fff; padding:17mm 16mm 0; page-break-after:always; break-after:page; }
+  .page:last-child{ page-break-after:auto; break-after:auto; }
+  svg.i{ width:1em; height:1em; stroke:currentColor; fill:none; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; flex-shrink:0; }
+
+  /* ---------- shared parts ---------- */
+  .title{ font-size:27pt; line-height:1.08; font-weight:300; letter-spacing:-.3pt; color:var(--ink); }
+  .title b{ display:block; font-weight:800; color:var(--b500); }
+  .title.sm{ font-size:22pt; }
+  .head{ display:flex; justify-content:space-between; align-items:flex-start; }
+  .rule{ margin-top:4mm; display:flex; gap:1.2mm; }
+  .rule i{ display:block; height:1.4mm; border-radius:1mm; }
+  .rule i:first-child{ width:20mm; background:var(--b500); }
+  .rule i:last-child{ width:5mm; background:var(--y500); }
+  .lead{ font-size:10.6pt; color:var(--muted); line-height:1.6; }
+  .lead strong{ color:var(--ink); }
+  .tag{ display:inline-flex; align-items:center; gap:1.6mm; font-size:7.6pt; font-weight:700; letter-spacing:.6pt; text-transform:uppercase; color:var(--b600); background:var(--b50); border:1px solid var(--b100); padding:1.2mm 3mm; border-radius:20mm; }
+  .tag svg{ font-size:9pt; }
+  h3{ font-size:15pt; line-height:1.2; font-weight:800; letter-spacing:-.2pt; margin-top:3mm; }
+  h3 em{ font-style:normal; color:var(--b500); }
+  p.txt{ margin-top:2.4mm; color:var(--muted); font-size:9.8pt; line-height:1.6; }
+  ul.ticks{ list-style:none; margin-top:3.6mm; display:grid; gap:2.2mm; }
+  ul.ticks li{ display:flex; gap:2.4mm; align-items:flex-start; font-size:9.4pt; font-weight:500; line-height:1.4; }
+  ul.ticks li .ck{ width:4.6mm; height:4.6mm; border-radius:50%; background:#dcfce7; color:#15803d; display:grid; place-items:center; flex-shrink:0; margin-top:.1mm; }
+  ul.ticks li .ck svg{ font-size:8pt; stroke-width:3; }
+  .foot{ position:absolute; left:16mm; right:16mm; bottom:8mm; display:flex; justify-content:space-between; align-items:center; font-size:7.4pt; color:#8a95a8; border-top:1px solid var(--line); padding-top:2.6mm; }
+  .foot b{ color:var(--ink); font-weight:700; } .foot b span{ color:var(--b500); }
+  .shape{ position:absolute; z-index:0; }
+  .z{ position:relative; z-index:1; }
+
+  /* screenshot in a browser window */
+  .win{ border-radius:2.6mm; overflow:hidden; background:#fff; border:1px solid #d5dce8; box-shadow:0 6mm 14mm -6mm rgba(13,44,87,.35), 0 1mm 3mm rgba(13,44,87,.08); }
+  .win .bar{ height:5.2mm; background:#eef1f6; border-bottom:1px solid #dde3ec; display:flex; align-items:center; gap:1.2mm; padding:0 2.6mm; }
+  .win .bar i{ width:1.6mm; height:1.6mm; border-radius:50%; background:#cdd4df; display:block; }
+  .win .bar i:nth-child(1){ background:#f87171; } .win .bar i:nth-child(2){ background:#fbbf24; } .win .bar i:nth-child(3){ background:#34d399; }
+  .win .bar span{ margin-left:3mm; flex:1; height:2.8mm; border-radius:2mm; background:#fff; border:1px solid #dde3ec; font-size:5pt; color:#8a95a8; display:flex; align-items:center; padding-left:2mm; }
+  .win .crop{ overflow:hidden; position:relative; }
+  .win .crop img{ display:block; width:100%; }
+  .phone{ display:block; filter:drop-shadow(0 5mm 7mm rgba(13,44,87,.28)); }
+  .cap{ font-size:7.6pt; color:var(--muted); text-align:center; margin-top:2mm; font-weight:500; }
+  .cap b{ color:var(--ink); }
+
+  .blob{ position:absolute; border-radius:50%; filter:blur(10mm); z-index:0; }
+
+  /* ---------- cover ---------- */
+  .cover{ background:linear-gradient(160deg,#0d2c57 0%,#123e7a 55%,#164784 100%); color:#fff; padding:15mm 16mm; }
+  .cover .map{ position:absolute; inset:0; opacity:.16; }
+  .brand{ display:flex; align-items:center; gap:3mm; }
+  .brand .logo{ width:13mm; height:13mm; border-radius:3.2mm; background:#fff; display:grid; place-items:center; box-shadow:0 2mm 5mm rgba(0,0,0,.25); }
+  .brand .logo img{ width:9.6mm; }
+  .brand .name{ font-size:17pt; font-weight:800; letter-spacing:-.3pt; line-height:1; }
+  .brand .name span{ color:var(--b300); }
+  .brand .by{ font-size:7.6pt; opacity:.75; margin-top:1mm; letter-spacing:.3pt; }
+  .cover h1{ margin-top:22mm; font-size:31pt; line-height:1.07; font-weight:800; letter-spacing:-.8pt; }
+  .cover h1 span{ color:var(--y500); }
+  .cover .sub{ margin-top:6mm; font-size:11.4pt; line-height:1.6; color:#d4e1f4; max-width:150mm; }
+  .chip{ display:inline-flex; align-items:center; gap:1.6mm; padding:1.6mm 3.4mm; border-radius:20mm; font-size:8.2pt; font-weight:600; background:rgba(255,255,255,.1); border:1px solid rgba(255,255,255,.2); color:#fff; }
+  .chip svg{ color:var(--y500); font-size:9.5pt; }
+  .laptop .scr{ border:2.4mm solid #0b0f16; border-bottom-width:3mm; border-radius:3.4mm 3.4mm 0 0; background:#0b0f16; overflow:hidden; }
+  .laptop .scr img{ display:block; width:100%; border-radius:.8mm; }
+  .laptop .base{ height:4mm; margin:0 -9mm; background:linear-gradient(#e5e9ef,#a9b3c1); border-radius:0 0 5mm 5mm; position:relative; box-shadow:0 4mm 8mm rgba(0,0,0,.35); }
+  .laptop .base:after{ content:""; position:absolute; left:50%; top:0; width:24mm; height:1.6mm; transform:translateX(-50%); background:#c3cad5; border-radius:0 0 2mm 2mm; }
+
+  /* ---------- cards ---------- */
+  .card{ border:1px solid var(--line); border-radius:3.4mm; background:#fff; padding:5mm; }
+  .ico{ width:10mm; height:10mm; border-radius:2.8mm; background:var(--b50); color:var(--b500); display:grid; place-items:center; flex-shrink:0; }
+  .ico svg{ font-size:15pt; stroke-width:1.9; }
+  .ico.y{ background:var(--y50); color:#b78700; }
+  .ico.d{ background:var(--b500); color:#fff; }
+  .stat .v{ font-size:22pt; font-weight:800; color:var(--b500); letter-spacing:-.5pt; line-height:1; }
+  .stat .l{ font-size:8.2pt; color:var(--muted); margin-top:1.4mm; line-height:1.35; font-weight:500; }
+  .num{ width:8mm; height:8mm; border-radius:50%; background:var(--y500); color:var(--ink); font-weight:800; font-size:10pt; display:grid; place-items:center; flex-shrink:0; }
+  .divider{ height:1px; background:var(--line); }
+  /* ---------- the new module ---------- */
+  .newband{ margin-top:6mm; display:inline-flex; align-items:center; gap:2.2mm; padding:1.8mm 4mm 1.8mm 2mm; border-radius:20mm; background:var(--y500); color:var(--ink); font-size:8.8pt; font-weight:600; box-shadow:0 2mm 5mm rgba(0,0,0,.25); max-width:178mm; }
+  .newband svg{ font-size:10pt; }
+  .newband b{ background:var(--ink); color:var(--y500); border-radius:10mm; padding:.6mm 2.4mm; font-size:7.4pt; letter-spacing:.8pt; text-transform:uppercase; }
+  .newtag{ display:inline-flex; align-items:center; gap:1.4mm; background:var(--y500); color:var(--ink); font-size:7.8pt; font-weight:800; letter-spacing:.8pt; text-transform:uppercase; padding:1.2mm 3mm; border-radius:20mm; }
+  .step{ display:flex; gap:3mm; align-items:flex-start; }
+  .step .st{ font-weight:800; font-size:10.4pt; line-height:1.25; }
+  .step p{ color:var(--muted); font-size:8.8pt; line-height:1.5; margin-top:.8mm; }
+</style>
+</head>
+<body>
+
+<!-- =============================== 1. COVER =============================== -->
+<section class="page cover">
+  <svg class="map" viewBox="0 0 210 297" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">
+    <g stroke="#9cc0ff" stroke-width=".35" fill="none">
+      <path d="M-5 40 C40 55 70 30 120 48 S190 70 220 58"/><path d="M-5 92 C30 80 80 110 130 96 S200 82 220 104"/>
+      <path d="M-5 150 C50 140 90 170 150 152 S200 140 220 160"/><path d="M-5 210 C40 230 100 196 150 214 S205 236 220 226"/>
+      <path d="M30 -5 C40 60 18 120 36 180 S30 260 44 305"/><path d="M95 -5 C88 70 110 140 92 200 S100 270 94 305"/>
+      <path d="M160 -5 C150 50 172 120 158 190 S168 260 160 305"/>
+      <path d="M-5 120 L220 70" stroke-width=".25"/><path d="M-5 260 L220 180" stroke-width=".25"/><path d="M60 -5 L140 305" stroke-width=".25"/>
+    </g>
+    <path d="M36 120 C60 112 70 140 92 132 S120 96 150 110 S170 150 186 142" stroke="#f2b705" stroke-width=".9" fill="none" stroke-dasharray="2 1.6" opacity=".9"/>
+  </svg>
+  <div class="shape" style="right:-40mm;bottom:-30mm;width:150mm;height:150mm;border-radius:50%;background:radial-gradient(circle,rgba(79,132,204,.45),rgba(79,132,204,0) 65%);"></div>
+  <div class="shape" style="left:0;bottom:0;width:210mm;height:62mm;background:#fff;clip-path:polygon(0 38%,100% 0,100% 100%,0 100%);"></div>
+  
+  <div class="z">
+    <div class="brand">
+      <div class="logo"><img src="img/logo.png" alt=""></div>
+      <div><div class="name">Chefo<span>Track</span></div><div class="by">by ChefoTech · Bhubaneswar</div></div>
+    </div>
+    <h1>Know where your field staff are,<br><span>and when they really work.</span></h1>
+    <p class="sub">Attendance with location proof, a live map of your team, routes and kilometres, leaves and reports — on your mobile or computer. Built for Indian businesses with people on the move.</p>
+    <div class="newband">{{i:sparkles}}<b>New</b><span>Task assign with photo proof — give work, get camera photos, approve in one tap.</span></div>
+    <div style="display:flex;flex-wrap:wrap;gap:2.4mm;margin-top:5mm;max-width:170mm">
+      <span class="chip">{{i:smartphone}} Any Android phone</span>
+      <span class="chip">{{i:shield-check}} Location only on duty</span>
+      <span class="chip">{{i:languages}} Odia · Hindi · English</span>
+      <span class="chip">{{i:headphones}} Setup help by phone</span>
+    </div>
+  </div>
+
+  <div class="laptop z" style="position:absolute;right:14mm;top:150mm;width:150mm;">
+    <div class="scr"><img src="img/s/portal-live-map.jpg" alt=""></div>
+    <div class="base"></div>
+  </div>
+  <img class="phone z" src="img/p/phone0-2.png" style="position:absolute;left:12mm;top:136mm;width:52mm;" alt="">
+
+  <div class="z" style="position:absolute;left:16mm;right:16mm;bottom:13mm;display:flex;justify-content:space-between;align-items:flex-end;color:var(--ink)">
+    <div>
+      <div style="font-size:8pt;font-weight:700;letter-spacing:1.4pt;color:var(--b500);text-transform:uppercase">Employee attendance &amp; field tracking</div>
+      <div style="font-size:15pt;font-weight:800;margin-top:1mm;letter-spacing:-.2pt">One app for your staff. One screen for you.</div>
+    </div>
+    <div style="text-align:right">
+      <div style="font-size:8pt;color:var(--muted);font-weight:600">14 days free · No card needed</div>
+      <div style="font-size:14pt;font-weight:800;color:var(--b500);margin-top:.6mm">{{i:phone}} 99381 79834</div>
+    </div>
+  </div>
+</section>
+
+<!-- =============================== 2. ABOUT =============================== -->
+<section class="page">
+  <div class="shape" style="right:0;top:0;width:62mm;height:100%;background:var(--surface);"></div>
+  <div class="head z">
+    <div class="title">About<b>ChefoTrack</b></div>
+    <div class="rule"><i></i><i></i></div>
+  </div>
+  <div class="z" style="display:grid;grid-template-columns:1fr 62mm;gap:12mm;margin-top:8mm">
+    <div>
+      <p class="lead">ChefoTrack is an <strong>employee attendance and field-tracking service</strong> made by ChefoTech in Bhubaneswar, for Indian businesses whose people work outside the office — sales, delivery, service, collection, security and site teams.</p>
+      <p class="lead" style="margin-top:4mm">Your staff check in from their own phone. You see — on your mobile or computer — <strong>who came on time, where they are right now, which places they visited and how many kilometres they travelled</strong>. No more calling everyone to ask.</p>
+
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:4mm;margin-top:8mm">
+        <div class="card" style="background:var(--b50);border-color:var(--b100)">
+          <div class="ico d">{{i:target}}</div>
+          <div style="font-weight:800;font-size:11pt;margin-top:3mm">Our aim</div>
+          <p class="txt" style="font-size:8.8pt;margin-top:1.4mm">Give every owner a clear, honest picture of the working day — without paperwork, phone calls or arguments at salary time.</p>
+        </div>
+        <div class="card" style="background:var(--y50);border-color:var(--y100)">
+          <div class="ico" style="background:var(--y500);color:var(--ink)">{{i:heart-handshake}}</div>
+          <div style="font-weight:800;font-size:11pt;margin-top:3mm">Our promise</div>
+          <p class="txt" style="font-size:8.8pt;margin-top:1.4mm">Tracking only during duty, a fair price per person, and real people who help you set up — in your language.</p>
+        </div>
+      </div>
+
+      <div style="margin-top:9mm;font-size:8pt;font-weight:700;letter-spacing:1.2pt;color:var(--b500);text-transform:uppercase">Three parts, working together</div>
+      <div style="display:grid;gap:3.4mm;margin-top:3.4mm">
+        <div style="display:flex;gap:3.6mm;align-items:flex-start"><div class="ico">{{i:monitor-smartphone}}</div><div><div style="font-weight:700;font-size:10.4pt">ChefoTrack Owner</div><div style="color:var(--muted);font-size:9pt">Your control room on any phone or computer browser: dashboard, live map, attendance, leaves, reports and settings.</div></div></div>
+        <div style="display:flex;gap:3.6mm;align-items:flex-start"><div class="ico">{{i:smartphone}}</div><div><div style="font-weight:700;font-size:10.4pt">ChefoTrack Field</div><div style="color:var(--muted);font-size:9pt">A simple Android app for your staff — big buttons, clear words. Check in, breaks, leave, instructions.</div></div></div>
+        <div style="display:flex;gap:3.6mm;align-items:flex-start"><div class="ico y">{{i:headphones}}</div><div><div style="font-weight:700;font-size:10.4pt">ChefoTech support</div><div style="color:var(--muted);font-size:9pt">We set up your company, office places and staff with you on a phone call. Help in Odia, Hindi and English.</div></div></div>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:2.6mm;margin-top:8mm">
+        <div style="display:flex;gap:2mm;align-items:center;font-size:8.6pt;font-weight:600"><span class="ck" style="width:4.6mm;height:4.6mm;border-radius:50%;background:#dcfce7;color:#15803d;display:grid;place-items:center;font-size:8pt">{{i:check}}</span>Works on any Android phone</div>
+        <div style="display:flex;gap:2mm;align-items:center;font-size:8.6pt;font-weight:600"><span class="ck" style="width:4.6mm;height:4.6mm;border-radius:50%;background:#dcfce7;color:#15803d;display:grid;place-items:center;font-size:8pt">{{i:check}}</span>Location only during duty hours</div>
+        <div style="display:flex;gap:2mm;align-items:center;font-size:8.6pt;font-weight:600"><span class="ck" style="width:4.6mm;height:4.6mm;border-radius:50%;background:#dcfce7;color:#15803d;display:grid;place-items:center;font-size:8pt">{{i:check}}</span>Owner access from phone or computer</div>
+        <div style="display:flex;gap:2mm;align-items:center;font-size:8.6pt;font-weight:600"><span class="ck" style="width:4.6mm;height:4.6mm;border-radius:50%;background:#dcfce7;color:#15803d;display:grid;place-items:center;font-size:8pt">{{i:check}}</span>Free trial, setup help by phone</div>
+      </div>
+    </div>
+
+    <div style="padding-top:2mm">
+      <img class="phone" src="img/p/phone0-0.png" style="width:56mm;margin:0 auto" alt="">
+      <div class="cap"><b>ChefoTrack Field</b> — check in with one tap</div>
+      <div style="display:grid;gap:6mm;margin-top:10mm;padding-left:3mm">
+        <div class="stat"><div class="v">30 sec</div><div class="l">Location update while staff are moving</div></div>
+        <div class="stat"><div class="v">5 min</div><div class="l">For staff to learn the app</div></div>
+        <div class="stat"><div class="v">1 day</div><div class="l">To start — we set it up with you</div></div>
+      </div>
+    </div>
+  </div>
+  <div class="foot"><b>Chefo<span>Track</span></b><span>Attendance &amp; field tracking for Indian businesses</span><span>02</span></div>
+</section>
+
+<!-- =============================== 3. NEW: TASK ASSIGN =============================== -->
+<section class="page">
+  <div class="blob" style="right:-30mm;top:-30mm;width:110mm;height:110mm;background:rgba(242,183,5,.22)"></div>
+  <div class="blob" style="left:-30mm;top:120mm;width:90mm;height:90mm;background:rgba(79,132,204,.18)"></div>
+  <div class="head z">
+    <div>
+      <span class="newtag">{{i:sparkles}} New module</span>
+      <div class="title" style="margin-top:3mm">Task assign<b>with photo proof</b></div>
+    </div>
+    <div class="rule"><i></i><i></i></div>
+  </div>
+  <p class="lead z" style="margin-top:3mm">Give work to any employee with a deadline. Their phone alerts them at once. They finish the job, take <strong>1 to 5 photos with the camera on the spot</strong> and send it. You see the photos, when and where they were taken, then <strong>approve or send it back</strong>.</p>
+
+  <div class="z" style="display:grid;grid-template-columns:1fr 78mm;gap:6mm;margin-top:4mm;align-items:center">
+    <div style="display:grid;gap:3.6mm">
+      <div class="step"><div class="num">1</div><div><div class="st">Assign the task</div><p>Task name, details, key points, files or photos, and a deadline. Give it to one person or to many at once.</p></div></div>
+      <div class="step"><div class="num">2</div><div><div class="st">The phone alerts them</div><p>A highlighted notification pops up. The task waits on the app’s home screen with a View button.</p></div></div>
+      <div class="step"><div class="num">3</div><div><div class="st">Proof from the camera only</div><p>Photos are taken right then. Gallery photos are not allowed. The time and place are saved on each one.</p></div></div>
+      <div class="step"><div class="num">4</div><div><div class="st">Approve or send back</div><p>See the photos and the note. Approve it, or send it back saying what to fix. The employee is told at once.</p></div></div>
+    </div>
+    <img src="img/t/visual-en.png" style="width:78mm;display:block;filter:drop-shadow(0 4mm 6mm rgba(13,44,87,.18))" alt="">
+  </div>
+
+  <div class="win z" style="margin-top:4mm"><div class="bar"><i></i><i></i><i></i><span>Owner portal · Tasks</span></div><div class="crop" style="height:27mm"><img src="img/s/portal-tasks.jpg" style="width:124%;margin-left:-23.6%;margin-top:-8.4%" alt=""></div></div>
+
+  <div class="z" style="margin-top:5mm;background:var(--surface);border-radius:4mm;padding:5mm 6mm;margin-left:-4mm;margin-right:-4mm;display:grid;grid-template-columns:1fr 92mm;gap:6mm">
+    <div>
+      <div class="title sm">Your rules<b>your way</b></div>
+      <p class="txt" style="margin-top:3mm">Every owner works differently. Nothing is fixed — set it once in Settings.</p>
+      <ul class="ticks" style="gap:1.6mm;margin-top:2.6mm">
+        <li><span class="ck">{{i:check}}</span>How many photos: at least and at most</li>
+        <li><span class="ck">{{i:check}}</span>Note from the employee: off, optional or required</li>
+        <li><span class="ck">{{i:check}}</span>Your own questions on the task and the proof</li>
+        <li><span class="ck">{{i:check}}</span>Approval needed, or done on submit</li>
+        <li><span class="ck">{{i:check}}</span>Deadline reminders and overdue alerts</li>
+      </ul>
+    </div>
+    <div class="win" style="align-self:start"><div class="bar"><i></i><i></i><i></i><span>Owner portal · Settings · Tasks</span></div><div class="crop" style="height:50mm"><img src="img/s/portal-task-settings.jpg" style="width:160%;margin-left:-56.6%;margin-top:-19%" alt=""></div></div>
+  </div>
+  <div class="foot"><b>Chefo<span>Track</span></b><span>New · Task assign</span><span>03</span></div>
+</section>
+
+<!-- =============================== 4. PROBLEMS =============================== -->
+<section class="page" style="background:linear-gradient(180deg,#fff 0,#fff 66%,var(--surface) 66%)">
+  <div class="head z">
+    <div class="title">Sounds<b>familiar?</b></div>
+    <div class="rule"><i></i><i></i></div>
+  </div>
+  <p class="lead z" style="margin-top:5mm;max-width:150mm">Every owner with staff outside the office faces these every week. ChefoTrack answers each one with facts, not phone calls.</p>
+
+  <div class="z" style="display:grid;gap:4.4mm;margin-top:8mm">
+    <!-- row -->
+    <div style="display:grid;grid-template-columns:1fr 9mm 1fr;align-items:stretch">
+      <div class="card" style="background:#fff7f7;border-color:#fde2e2;display:flex;gap:3.4mm"><div class="ico" style="background:#fee2e2;color:#dc2626">{{i:message-circle-question}}</div><div><div style="font-weight:700;font-size:10.4pt">“Sir, I went to the customer.”</div><div style="color:var(--muted);font-size:9pt;margin-top:.8mm">Did they really? You have no way to check.</div></div></div>
+      <div style="display:grid;place-items:center;color:var(--b400);font-size:16pt">{{i:arrow-right}}</div>
+      <div class="card" style="background:#f3fbf6;border-color:#d1f0dc;display:flex;gap:3.4mm"><div class="ico" style="background:#dcfce7;color:#15803d">{{i:route}}</div><div><div style="font-weight:700;font-size:10.4pt">See the exact route</div><div style="color:var(--muted);font-size:9pt;margin-top:.8mm">Every stop, with the time and how long they stayed.</div></div></div>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 9mm 1fr;align-items:stretch">
+      <div class="card" style="background:#fff7f7;border-color:#fde2e2;display:flex;gap:3.4mm"><div class="ico" style="background:#fee2e2;color:#dc2626">{{i:clock-alert}}</div><div><div style="font-weight:700;font-size:10.4pt">The register says 9:30. They came at 11.</div><div style="color:var(--muted);font-size:9pt;margin-top:.8mm">Paper registers and phone clocks are easy to fake.</div></div></div>
+      <div style="display:grid;place-items:center;color:var(--b400);font-size:16pt">{{i:arrow-right}}</div>
+      <div class="card" style="background:#f3fbf6;border-color:#d1f0dc;display:flex;gap:3.4mm"><div class="ico" style="background:#dcfce7;color:#15803d">{{i:server}}</div><div><div style="font-weight:700;font-size:10.4pt">Time from our server</div><div style="color:var(--muted);font-size:9pt;margin-top:.8mm">Taken when they press Check in — changing the phone clock does nothing.</div></div></div>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 9mm 1fr;align-items:stretch">
+      <div class="card" style="background:#fff7f7;border-color:#fde2e2;display:flex;gap:3.4mm"><div class="ico" style="background:#fee2e2;color:#dc2626">{{i:phone-call}}</div><div><div style="font-weight:700;font-size:10.4pt">The whole day goes in phone calls</div><div style="color:var(--muted);font-size:9pt;margin-top:.8mm">“Where are you now?” — to every person, every day.</div></div></div>
+      <div style="display:grid;place-items:center;color:var(--b400);font-size:16pt">{{i:arrow-right}}</div>
+      <div class="card" style="background:#f3fbf6;border-color:#d1f0dc;display:flex;gap:3.4mm"><div class="ico" style="background:#dcfce7;color:#15803d">{{i:map}}</div><div><div style="font-weight:700;font-size:10.4pt">Open the live map</div><div style="color:var(--muted);font-size:9pt;margin-top:.8mm">Everyone on duty, on one screen, updated every 30 seconds.</div></div></div>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 9mm 1fr;align-items:stretch">
+      <div class="card" style="background:#fff7f7;border-color:#fde2e2;display:flex;gap:3.4mm"><div class="ico" style="background:#fee2e2;color:#dc2626">{{i:indian-rupee}}</div><div><div style="font-weight:700;font-size:10.4pt">Month-end salary fights</div><div style="color:var(--muted);font-size:9pt;margin-top:.8mm">Arguments about late days, half days and leaves.</div></div></div>
+      <div style="display:grid;place-items:center;color:var(--b400);font-size:16pt">{{i:arrow-right}}</div>
+      <div class="card" style="background:#f3fbf6;border-color:#d1f0dc;display:flex;gap:3.4mm"><div class="ico" style="background:#dcfce7;color:#15803d">{{i:file-spreadsheet}}</div><div><div style="font-weight:700;font-size:10.4pt">Counted automatically</div><div style="color:var(--muted);font-size:9pt;margin-top:.8mm">Late, early, half day, leave — download in Excel for salary.</div></div></div>
+    </div>
+  </div>
+
+  <div class="z" style="margin-top:12mm;display:grid;grid-template-columns:1fr 1fr;gap:8mm;align-items:center">
+    <div>
+      <div class="tag">{{i:sparkles}} The ChefoTrack way</div>
+      <h3>Facts on one screen,<br><em>instead of excuses on the phone.</em></h3>
+      <p class="txt">Open your dashboard in the morning and you already know who is checked in, who is late, who is on leave and whose phone has stopped sharing — and why.</p>
+    </div>
+    <div class="win"><div class="bar"><i></i><i></i><i></i><span>Owner portal · Dashboard</span></div><div class="crop" style="height:52mm"><img src="img/s/portal-dashboard.jpg" style="width:150%;margin-left:-27.6%;margin-top:-1%" alt=""></div></div>
+  </div>
+  <div class="foot"><b>Chefo<span>Track</span></b><span>Attendance &amp; field tracking for Indian businesses</span><span>04</span></div>
+</section>
+
+<!-- =============================== 4. LIVE MAP + CHECK-IN =============================== -->
+<section class="page">
+  <div class="shape" style="right:0;top:196mm;width:96mm;height:83mm;background:var(--b500);clip-path:polygon(40% 0,100% 0,100% 100%,0 100%);opacity:.95"></div>
+  <div class="head z">
+    <div class="title">Live<b>Map</b></div>
+    <div class="rule"><i></i><i></i></div>
+  </div>
+  <div class="z" style="display:grid;grid-template-columns:1fr 1fr;gap:8mm;margin-top:5mm">
+    <div>
+      <div class="tag">{{i:radar}} See everyone, live</div>
+      <h3>All your staff on one map</h3>
+      <p class="txt">Every person on duty shows on the map <b style="color:var(--ink)">with their photo, name and status</b> — no guessing who is who. Green means the location is fresh. If a phone loses network, you see the last known place and the time — <b style="color:var(--ink)">old data is never shown as live</b>. If tracking stops, the reason is shown: GPS off, permission removed or no network.</p>
+    </div>
+    <ul class="ticks" style="align-content:center">
+      <li><span class="ck">{{i:check}}</span>Photo and name on every person, updated every 30 seconds</li>
+      <li><span class="ck">{{i:check}}</span>Tap a person to see their whole day</li>
+      <li><span class="ck">{{i:check}}</span>Works on your mobile and computer</li>
+      <li><span class="ck">{{i:check}}</span>Inside / outside zone shown at a glance</li>
+    </ul>
+  </div>
+  <div class="win z" style="margin-top:4mm"><div class="bar"><i></i><i></i><i></i><span>Owner portal · Live map</span></div><div class="crop" style="height:99mm"><img src="img/s/portal-live-map.jpg" style="width:122.7%;margin-left:-22.7%;margin-top:-7.5%" alt=""></div></div>
+
+  <div class="z" style="display:grid;grid-template-columns:1fr 84mm;gap:6mm;margin-top:3mm">
+    <div>
+      <div class="title sm">Check in<b>with location proof</b></div>
+      <p class="txt" style="margin-top:4mm">Staff press one big button. The app records <b style="color:var(--ink)">the place and the exact time</b>, and the phone says aloud that location sharing has started. If you want, check-in is allowed only inside your office or site.</p>
+      <ul class="ticks">
+        <li><span class="ck">{{i:check}}</span>Time comes from our server, not the phone</li>
+        <li><span class="ck">{{i:check}}</span>Fake-GPS apps are detected and flagged</li>
+        <li><span class="ck">{{i:check}}</span>Late is calculated from the shift</li>
+      </ul>
+    </div>
+    <div style="display:flex;gap:3mm;justify-content:flex-end;margin-top:-4mm">
+      <img class="phone" src="img/p/phone0-0.png" style="width:34mm;height:fit-content" alt="">
+      <img class="phone" src="img/p/phone0-1.png" style="width:34mm;height:fit-content;margin-top:1mm" alt="">
+    </div>
+  </div>
+  <div class="foot"><b>Chefo<span>Track</span></b><span>Live map · Check in</span><span>05</span></div>
+</section>
+
+<!-- =============================== 5. ZONES + ROUTE =============================== -->
+<section class="page">
+  <div class="shape" style="left:0;top:206mm;width:40mm;height:70mm;background:var(--b500);clip-path:polygon(0 0,100% 30%,100% 100%,0 100%);opacity:.92"></div>
+  <div class="head z">
+    <div class="title">Office &amp; Site<b>Zones</b></div>
+    <div class="rule"><i></i><i></i></div>
+  </div>
+  <div class="z" style="display:grid;grid-template-columns:96mm 1fr;gap:8mm;margin-top:6mm;align-items:center">
+    <div class="win"><div class="bar"><i></i><i></i><i></i><span>Owner portal · Zones</span></div><div class="crop" style="height:66mm"><img src="img/s/portal-zones.jpg" style="width:123%;margin-left:-23.4%;margin-top:-1%" alt=""></div></div>
+    <div>
+      <p class="txt" style="margin-top:0">Draw a circle around your office, warehouse, branch or client site on the map. ChefoTrack notes <b style="color:var(--ink)">when each person enters and leaves</b>, and how long they stayed.</p>
+      <ul class="ticks">
+        <li><span class="ck">{{i:check}}</span>Unlimited places, any radius</li>
+        <li><span class="ck">{{i:check}}</span>Entry and exit time for every visit</li>
+        <li><span class="ck">{{i:check}}</span>Check-in allowed only inside, if you want</li>
+        <li><span class="ck">{{i:check}}</span>Supervisors see only their own zones</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="head z" style="margin-top:12mm">
+    <div class="title">Route &amp;<b>Kilometres</b></div>
+  </div>
+  <div class="z" style="display:grid;grid-template-columns:1fr 1fr;gap:8mm;margin-top:4mm">
+    <p class="txt" style="margin-top:0">Pick a person and a date. See the road they took, <b style="color:var(--ink)">every stop numbered in order</b> with the place and time spent, and the total kilometres — ready for travel allowance. Tap any step of the day and the map jumps to that exact spot.</p>
+    <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:3mm">
+      <div class="card" style="padding:3.4mm;text-align:center"><div style="color:var(--b500);font-size:14pt">{{i:map-pin}}</div><div style="font-weight:700;font-size:8.6pt;margin-top:1mm">Numbered stops</div><div style="font-size:7.4pt;color:var(--muted)">with time spent</div></div>
+      <div class="card" style="padding:3.4mm;text-align:center"><div style="color:var(--b500);font-size:14pt">{{i:gauge}}</div><div style="font-weight:700;font-size:8.6pt;margin-top:1mm">Total km</div><div style="font-size:7.4pt;color:var(--muted)">for each day</div></div>
+      <div class="card" style="padding:3.4mm;text-align:center"><div style="color:var(--b500);font-size:14pt">{{i:list-ordered}}</div><div style="font-weight:700;font-size:8.6pt;margin-top:1mm">Step by step</div><div style="font-size:7.4pt;color:var(--muted)">the whole day, in order</div></div>
+    </div>
+  </div>
+  <div class="z" style="position:relative;margin-top:6mm">
+    <div class="win" style="margin-left:14mm"><div class="bar"><i></i><i></i><i></i><span>Owner portal · Location history</span></div><div class="crop" style="height:80mm"><img src="img/s/portal-history.jpg" style="width:123.4%;margin-left:-21.6%;margin-top:-6.6%" alt=""></div></div>
+    <div class="win" style="position:absolute;left:0;bottom:-2mm;width:64mm;box-shadow:0 5mm 12mm -4mm rgba(13,44,87,.45)"><div class="bar"><i></i><i></i><i></i><span>Tap a step</span></div><div class="crop" style="height:40mm"><img src="img/s/portal-history-stop.jpg" style="width:250%;margin-left:-100%;margin-top:-62%" alt=""></div></div>
+  </div>
+  <div class="foot"><b>Chefo<span>Track</span></b><span>Zones · Route &amp; kilometres</span><span>06</span></div>
+</section>
+
+<!-- =============================== 6. ATTENDANCE + REMINDER =============================== -->
+<section class="page">
+  <div class="head z">
+    <div class="title">Attendance<b>Register</b></div>
+    <div class="rule"><i></i><i></i></div>
+  </div>
+  <p class="txt z" style="max-width:160mm;margin-top:5mm;font-size:10.2pt">Present, late, half day, left early, absent, on leave — <b style="color:var(--ink)">the register fills itself</b>. Tap any day to see the check-in place, breaks, worked hours and the reason for every change. Corrections are allowed with a note, and every edit is kept in the audit log.</p>
+  <div class="z" style="position:relative;margin-top:6mm;height:96mm">
+    <div class="win" style="position:absolute;left:0;top:0;width:150mm"><div class="bar"><i></i><i></i><i></i><span>Owner portal · Attendance</span></div><div class="crop" style="height:80mm"><img src="img/s/portal-attendance.jpg" style="width:122%;margin-left:-19%;margin-top:-1%" alt=""></div></div>
+    <div class="win" style="position:absolute;right:0;top:22mm;width:64mm"><div class="bar"><i></i><i></i><i></i></div><div class="crop" style="height:70mm"><img src="img/s/portal-attendance-detail.jpg" style="width:300%;margin-left:-179%;margin-top:-1%" alt=""></div></div>
+  </div>
+  <div class="z" style="display:flex;gap:3mm;flex-wrap:wrap;margin-top:2mm">
+    <span class="tag" style="background:#dcfce7;border-color:#bbf7d0;color:#15803d">Present</span>
+    <span class="tag" style="background:var(--y50);border-color:var(--y100);color:#a16207">Late · 42 min</span>
+    <span class="tag" style="background:#ffedd5;border-color:#fed7aa;color:#c2410c">Half day</span>
+    <span class="tag">On leave</span>
+    <span class="tag" style="background:#fee2e2;border-color:#fecaca;color:#b91c1c">Absent</span>
+    <span class="tag" style="background:var(--surface);border-color:var(--line);color:var(--muted)">Your own half-day rules</span>
+  </div>
+
+  <div class="z" style="margin-top:10mm;border-radius:4mm;background:linear-gradient(135deg,#0d2c57,#164784);color:#fff;padding:7mm 7mm 0;display:grid;grid-template-columns:1fr 84mm;gap:4mm;height:86mm;overflow:hidden">
+    <div>
+      <div class="tag" style="background:rgba(242,183,5,.15);border-color:rgba(242,183,5,.4);color:var(--y500)">{{i:alarm-clock}} Reminder &amp; voice</div>
+      <h3 style="color:#fff;font-size:16pt">The phone reminds staff to check in</h3>
+      <p class="txt" style="color:#c9d8ef">If someone has not checked in after office time, their phone <b style="color:#fff">rings an alarm and speaks a reminder</b>. At check-in and check-out it says aloud that location sharing has started or stopped — so everyone knows exactly when tracking is on.</p>
+      <ul class="ticks" style="color:#fff">
+        <li><span class="ck" style="background:var(--y500);color:var(--ink)">{{i:check}}</span>You choose the minutes after office time</li>
+        <li><span class="ck" style="background:var(--y500);color:var(--ink)">{{i:check}}</span>Quiet on weekly offs, holidays and leave</li>
+      </ul>
+    </div>
+    <div style="display:flex;gap:3mm;align-items:flex-start">
+      <img class="phone" src="img/p/phone1-1.png" style="width:40mm" alt="">
+      <img class="phone" src="img/p/phone1-2.png" style="width:40mm;margin-top:10mm" alt="">
+    </div>
+  </div>
+  <div class="foot"><b>Chefo<span>Track</span></b><span>Attendance · Reminders</span><span>07</span></div>
+</section>
+
+<!-- =============================== 7. LEAVES + RECHECK =============================== -->
+<section class="page">
+  <div class="shape" style="right:0;top:0;width:76mm;height:118mm;background:var(--b50);clip-path:polygon(30% 0,100% 0,100% 100%,0 70%);"></div>
+  <div class="head z">
+    <div class="title">Leaves<b>&amp; Breaks</b></div>
+    <div class="rule"><i></i><i></i></div>
+  </div>
+  <div class="z" style="display:grid;grid-template-columns:1fr 88mm;gap:6mm;margin-top:6mm">
+    <div>
+      <p class="txt" style="margin-top:0;font-size:10.2pt">Staff apply for leave in the app with dates and a reason. You <b style="color:var(--ink)">approve or reject with one tap</b> — from your phone or computer — and they see your answer at once. Lunch and tea breaks are recorded with start and end time.</p>
+      <ul class="ticks">
+        <li><span class="ck">{{i:check}}</span>Leave balance shown to staff</li>
+        <li><span class="ck">{{i:check}}</span>Casual, sick, paid — your own leave types</li>
+        <li><span class="ck">{{i:check}}</span>Holidays and weekly offs built in</li>
+        <li><span class="ck">{{i:check}}</span>Break time limits, if you turn breaks on</li>
+      </ul>
+    </div>
+    <div style="display:flex;gap:3mm;justify-content:flex-end">
+      <img class="phone" src="img/p/phone2-0.png" style="width:38mm;height:fit-content" alt="">
+      <img class="phone" src="img/p/phone2-2.png" style="width:38mm;height:fit-content;margin-top:8mm" alt="">
+    </div>
+  </div>
+  <div class="win z" style="margin-top:4mm"><div class="bar"><i></i><i></i><i></i><span>Owner portal · Leaves</span></div><div class="crop" style="height:34mm"><img src="img/s/portal-leaves.jpg" style="width:126%;margin-left:-23.3%;margin-top:-14.5%" alt=""></div></div>
+
+  <div class="z" style="display:grid;grid-template-columns:80mm 1fr;gap:8mm;margin-top:8mm">
+    <div style="display:flex;gap:3mm">
+      <img class="phone" src="img/p/phone3-1.png" style="width:37mm;height:fit-content" alt="">
+      <img class="phone" src="img/p/phone3-2.png" style="width:37mm;height:fit-content;margin-top:8mm" alt="">
+    </div>
+    <div>
+      <div class="title sm" style="margin-bottom:3mm">Check in<b>again</b></div>
+      <h3 style="margin-top:0">Called back after checking out? <em>They give a reason.</em></h3>
+      <p class="txt">If someone checks out and must work again the same day, the app asks why — customer called back, extra work, travel for work. You get a notification with the reason, and <b style="color:var(--ink)">the time in between is not counted as work</b>.</p>
+      <ul class="ticks">
+        <li><span class="ck">{{i:check}}</span>Reason and note saved with the day</li>
+        <li><span class="ck">{{i:check}}</span>You are notified at once</li>
+        <li><span class="ck">{{i:check}}</span>Can be switched off for your company</li>
+      </ul>
+    </div>
+  </div>
+  <div class="foot"><b>Chefo<span>Track</span></b><span>Leaves · Breaks · Check in again</span><span>08</span></div>
+</section>
+
+<!-- =============================== 8. SOPs + REPORTS =============================== -->
+<section class="page">
+  <div class="head z">
+    <div class="title">Company Rules<b>&amp; SOPs</b></div>
+    <div class="rule"><i></i><i></i></div>
+  </div>
+  <div class="z" style="display:grid;grid-template-columns:1fr 88mm;gap:6mm;margin-top:6mm">
+    <div>
+      <p class="txt" style="margin-top:0;font-size:10.2pt">Publish your rules — customer-visit checklist, cash handling, safety, uniform. Staff get an alert on their phone, read the steps and tap <b style="color:var(--ink)">“I have read this”</b>. You see who has read it and who has not.</p>
+      <ul class="ticks">
+        <li><span class="ck">{{i:check}}</span>Text, steps, photos, PDF and Word files</li>
+        <li><span class="ck">{{i:check}}</span>For everyone, or chosen departments</li>
+        <li><span class="ck">{{i:check}}</span>Edit a rule and everyone confirms again</li>
+      </ul>
+      <div class="win" style="margin-top:7mm"><div class="bar"><i></i><i></i><i></i><span>Owner portal · SOPs</span></div><div class="crop" style="height:24mm"><img src="img/s/portal-sops.jpg" style="width:150%;margin-left:-27.6%;margin-top:-8%" alt=""></div></div>
+    </div>
+    <div style="display:flex;gap:3mm;justify-content:flex-end">
+      <img class="phone" src="img/p/phone4-1.png" style="width:40mm;height:fit-content" alt="">
+      <img class="phone" src="img/p/phone4-2.png" style="width:40mm;height:fit-content;margin-top:9mm" alt="">
+    </div>
+  </div>
+
+  <div class="z" style="margin-top:11mm;background:var(--surface);border-radius:4mm;padding:7mm;margin-left:-4mm;margin-right:-4mm">
+    <div class="head">
+      <div class="title sm">Reports<b>for salary &amp; checking</b></div>
+      <div style="display:flex;gap:2mm;margin-top:2mm">
+        <span class="tag" style="background:#dcfce7;border-color:#bbf7d0;color:#15803d">{{i:file-spreadsheet}} Excel</span>
+        <span class="tag" style="background:#fee2e2;border-color:#fecaca;color:#b91c1c">{{i:file-text}} PDF</span>
+        <span class="tag">{{i:file}} CSV</span>
+      </div>
+    </div>
+    <p class="txt" style="margin-top:4mm">Monthly attendance, late arrivals, overtime, breaks, place visits, distance travelled and leaves. Any date range, filtered by department or person. See on screen or download for your accountant.</p>
+    <div class="win" style="margin-top:5mm"><div class="bar"><i></i><i></i><i></i><span>Owner portal · Reports</span></div><div class="crop" style="height:74mm"><img src="img/s/portal-reports.jpg" style="width:118%;margin-left:-21.6%;margin-top:-4%" alt=""></div></div>
+  </div>
+  <div class="foot"><b>Chefo<span>Track</span></b><span>SOPs · Reports</span><span>09</span></div>
+</section>
+
+<!-- =============================== 9. STAFF APP + HONEST =============================== -->
+<section class="page" style="padding-top:0">
+  <div style="margin:0 -16mm;padding:17mm 16mm 10mm;background:linear-gradient(180deg,var(--b50),#fff)">
+    <div class="head z">
+      <div class="title">ChefoTrack<b>Field App</b></div>
+      <div class="rule"><i></i><i></i></div>
+    </div>
+    <p class="lead z" style="margin-top:4mm;max-width:150mm">Big buttons, clear words. Even staff who rarely use smartphones learn it in five minutes. Works on any Android phone, and keeps working without network — locations are saved and sent later.</p>
+    <div class="z" style="display:grid;grid-template-columns:repeat(4,1fr);gap:4mm;margin-top:7mm">
+      <div><img class="phone" src="img/p/phone0-0.png" style="width:100%" alt=""><div class="cap"><b>Check in</b><br>with one tap</div></div>
+      <div><img class="phone" src="img/p/phone0-2.png" style="width:100%" alt=""><div class="cap"><b>On duty</b><br>time worked, break, check out</div></div>
+      <div><img class="phone" src="img/p/phone2-1.png" style="width:100%" alt=""><div class="cap"><b>Ask for leave</b><br>dates, reason, send</div></div>
+      <div><img class="phone" src="img/p/phone4-0.png" style="width:100%" alt=""><div class="cap"><b>Instructions</b><br>read and confirm</div></div>
+    </div>
+  </div>
+
+  <div class="z" style="margin-top:4mm;display:grid;grid-template-columns:1fr 84mm;gap:6mm">
+    <div>
+      <div class="tag" style="background:#dcfce7;border-color:#bbf7d0;color:#15803d">{{i:shield-check}} Honest tracking</div>
+      <h3>Location only during duty.<br><em>Nothing hidden.</em></h3>
+      <p class="txt">Tracking starts at check-in and stops at check-out. While it is on, a notice stays on the staff member's phone so they always know. After duty hours nothing is recorded. This builds trust with your team.</p>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:3mm;margin-top:5mm">
+        <div class="card" style="padding:3.6mm;display:flex;gap:2.6mm;align-items:center"><div class="ico" style="width:8mm;height:8mm">{{i:file-check}}</div><div style="font-size:8.4pt;font-weight:600;line-height:1.3">Staff accept a clear notice first</div></div>
+        <div class="card" style="padding:3.6mm;display:flex;gap:2.6mm;align-items:center"><div class="ico" style="width:8mm;height:8mm">{{i:moon}}</div><div style="font-size:8.4pt;font-weight:600;line-height:1.3">No tracking after check-out</div></div>
+        <div class="card" style="padding:3.6mm;display:flex;gap:2.6mm;align-items:center"><div class="ico" style="width:8mm;height:8mm">{{i:lock}}</div><div style="font-size:8.4pt;font-weight:600;line-height:1.3">Each company's data kept separate</div></div>
+        <div class="card" style="padding:3.6mm;display:flex;gap:2.6mm;align-items:center"><div class="ico" style="width:8mm;height:8mm">{{i:eye}}</div><div style="font-size:8.4pt;font-weight:600;line-height:1.3">Staff see their own attendance</div></div>
+      </div>
+    </div>
+    <div style="display:flex;gap:3mm">
+      <img class="phone" src="img/p/phone5-0.png" style="width:40mm" alt="">
+      <img class="phone" src="img/p/phone5-1.png" style="width:40mm;margin-top:9mm" alt="">
+    </div>
+  </div>
+  <div class="foot"><b>Chefo<span>Track</span></b><span>Staff app · Privacy</span><span>10</span></div>
+</section>
+
+<!-- =============================== 10. OWNER CONTROL =============================== -->
+<section class="page">
+  <div class="shape" style="right:0;top:168mm;width:86mm;height:110mm;background:var(--b500);clip-path:polygon(100% 0,100% 100%,0 100%);opacity:.92"></div>
+  <div class="head z">
+    <div class="title">You Stay<b>in Control</b></div>
+    <div class="rule"><i></i><i></i></div>
+  </div>
+  <p class="lead z" style="margin-top:4mm;max-width:160mm">Every business is different. Switch each feature on or off for your whole company — changes reach every phone within a minute, and old records always stay.</p>
+  <div class="win z" style="margin-top:6mm"><div class="bar"><i></i><i></i><i></i><span>Owner portal · Settings · Features</span></div><div class="crop" style="height:74mm"><img src="img/s/portal-features.jpg" style="width:132%;margin-left:-24.4%;margin-top:-5%" alt=""></div></div>
+
+  <div class="z" style="display:grid;grid-template-columns:repeat(3,1fr);gap:3.4mm;margin-top:6mm">
+    <div class="card" style="padding:4mm"><div class="ico">{{i:users}}</div><div style="font-weight:700;font-size:9.6pt;margin-top:2.4mm">Admins &amp; supervisors</div><div style="font-size:8.2pt;color:var(--muted);margin-top:.8mm">Supervisors see only their own team. You decide what each role may do.</div></div>
+    <div class="card" style="padding:4mm"><div class="ico">{{i:clock}}</div><div style="font-weight:700;font-size:9.6pt;margin-top:2.4mm">Shifts &amp; rules</div><div style="font-size:8.2pt;color:var(--muted);margin-top:.8mm">Grace minutes, half-day hours, auto check-out, departments and designations.</div></div>
+    <div class="card" style="padding:4mm"><div class="ico">{{i:scroll-text}}</div><div style="font-weight:700;font-size:9.6pt;margin-top:2.4mm">Audit log</div><div style="font-size:8.2pt;color:var(--muted);margin-top:.8mm">Every change to attendance and settings is recorded — who, what and when.</div></div>
+  </div>
+
+  <div class="z" style="display:grid;grid-template-columns:1fr 64mm;gap:8mm;margin-top:8mm">
+    <div>
+      <div class="tag">{{i:smartphone}} Owner on the go</div>
+      <h3>Your whole team,<br><em>in your pocket.</em></h3>
+      <p class="txt">No computer needed. The owner portal works on any phone browser — check today's attendance, open the live map and approve leaves from anywhere.</p>
+      <ul class="ticks">
+        <li><span class="ck">{{i:check}}</span>Dashboard: checked in, late, on leave, absent</li>
+        <li><span class="ck">{{i:check}}</span>Notifications for leaves, corrections and alerts</li>
+        <li><span class="ck">{{i:check}}</span>Secure sign-in, sign out of all devices</li>
+      </ul>
+    </div>
+    <div style="position:relative">
+      <div style="border-radius:8mm;background:#0b0f16;padding:1.6mm;box-shadow:0 6mm 12mm rgba(0,0,0,.35)">
+        <div style="border-radius:6.6mm;overflow:hidden;height:84mm;background:#fff"><img src="img/s/portal-mobile-dashboard.jpg" style="width:100%;display:block" alt=""></div>
+      </div>
+    </div>
+  </div>
+  <div class="foot"><b>Chefo<span>Track</span></b><span>Owner portal</span><span>11</span></div>
+</section>
+
+<!-- =============================== 11. WHO + HOW =============================== -->
+<section class="page">
+  <div class="head z">
+    <div class="title">Made for Teams<b>on the Move</b></div>
+    <div class="rule"><i></i><i></i></div>
+  </div>
+  <div class="z" style="display:grid;grid-template-columns:1fr 70mm;gap:7mm;margin-top:6mm">
+    <div>
+      <p class="lead">If your people work outside the office, ChefoTrack is for you — from 5 staff to 500.</p>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:2.8mm;margin-top:5mm">
+        <div class="card" style="padding:3mm 3.4mm;display:flex;gap:2.6mm;align-items:center"><div class="ico" style="width:8.4mm;height:8.4mm">{{i:briefcase}}</div><b style="font-size:9pt">Sales &amp; marketing</b></div>
+        <div class="card" style="padding:3mm 3.4mm;display:flex;gap:2.6mm;align-items:center"><div class="ico" style="width:8.4mm;height:8.4mm">{{i:wrench}}</div><b style="font-size:9pt">Service technicians</b></div>
+        <div class="card" style="padding:3mm 3.4mm;display:flex;gap:2.6mm;align-items:center"><div class="ico" style="width:8.4mm;height:8.4mm">{{i:truck}}</div><b style="font-size:9pt">Delivery &amp; logistics</b></div>
+        <div class="card" style="padding:3mm 3.4mm;display:flex;gap:2.6mm;align-items:center"><div class="ico" style="width:8.4mm;height:8.4mm">{{i:wallet}}</div><b style="font-size:9pt">Loan &amp; payment collection</b></div>
+        <div class="card" style="padding:3mm 3.4mm;display:flex;gap:2.6mm;align-items:center"><div class="ico" style="width:8.4mm;height:8.4mm">{{i:shield}}</div><b style="font-size:9pt">Security guards</b></div>
+        <div class="card" style="padding:3mm 3.4mm;display:flex;gap:2.6mm;align-items:center"><div class="ico" style="width:8.4mm;height:8.4mm">{{i:hard-hat}}</div><b style="font-size:9pt">Construction sites</b></div>
+        <div class="card" style="padding:3mm 3.4mm;display:flex;gap:2.6mm;align-items:center"><div class="ico" style="width:8.4mm;height:8.4mm">{{i:stethoscope}}</div><b style="font-size:9pt">Medical representatives</b></div>
+        <div class="card" style="padding:3mm 3.4mm;display:flex;gap:2.6mm;align-items:center"><div class="ico" style="width:8.4mm;height:8.4mm">{{i:plug}}</div><b style="font-size:9pt">Installation teams</b></div>
+      </div>
+    </div>
+    <div style="border-radius:4mm;overflow:hidden;position:relative;height:96mm;box-shadow:0 5mm 10mm -4mm rgba(13,44,87,.4)">
+      <div style="position:absolute;inset:0;background:url(img/tech.jpg) center/cover no-repeat"></div>
+      <div style="position:absolute;left:0;right:0;bottom:0;padding:4mm;background:linear-gradient(transparent,rgba(13,44,87,.92));color:#fff;font-size:8.6pt;font-weight:600">Field work, recorded honestly — from the first job to the last.</div>
+    </div>
+  </div>
+
+  <div class="z" style="margin-top:12mm;border-radius:4mm;background:var(--b900);color:#fff;padding:8mm 7mm;margin-left:-4mm;margin-right:-4mm;position:relative;overflow:hidden">
+    <div class="shape" style="right:-20mm;top:-20mm;width:70mm;height:70mm;border-radius:50%;background:rgba(79,132,204,.25)"></div>
+    <div class="z" style="display:flex;justify-content:space-between;align-items:flex-end">
+      <div class="title" style="color:#fff">Start in<b style="color:var(--y500)">one day</b></div>
+      <div style="font-size:9pt;color:#c9d8ef;max-width:80mm;text-align:right">We set it up with you on a phone call. No computer knowledge needed.</div>
+    </div>
+    <div class="z" style="display:grid;grid-template-columns:repeat(4,1fr);gap:4mm;margin-top:7mm">
+      <div><div class="num">1</div><div style="font-weight:700;font-size:10pt;margin-top:3mm">Call us or register</div><div style="font-size:8.4pt;color:#c9d8ef;margin-top:1mm">Company name and office time. Your free trial starts the same day.</div></div>
+      <div><div class="num">2</div><div style="font-weight:700;font-size:10pt;margin-top:3mm">Add your staff</div><div style="font-size:8.4pt;color:#c9d8ef;margin-top:1mm">Names and numbers. Each person gets an invitation on WhatsApp.</div></div>
+      <div><div class="num">3</div><div style="font-weight:700;font-size:10pt;margin-top:3mm">Staff install the app</div><div style="font-size:8.4pt;color:#c9d8ef;margin-top:1mm">They open the link, install ChefoTrack Field and sign in.</div></div>
+      <div><div class="num">4</div><div style="font-weight:700;font-size:10pt;margin-top:3mm">Watch your team</div><div style="font-size:8.4pt;color:#c9d8ef;margin-top:1mm">Attendance, live map and reports — on your phone or computer.</div></div>
+    </div>
+  </div>
+
+  <div class="z" style="display:grid;grid-template-columns:repeat(4,1fr);gap:4mm;margin-top:9mm;text-align:center">
+    <div class="stat"><div class="v">30 sec</div><div class="l">Location update while moving</div></div>
+    <div class="stat"><div class="v">5 min</div><div class="l">To learn the staff app</div></div>
+    <div class="stat"><div class="v">3</div><div class="l">Languages: English, हिंदी, ଓଡ଼ିଆ</div></div>
+    <div class="stat"><div class="v">24×7</div><div class="l">Owner access, phone or computer</div></div>
+  </div>
+  <div class="foot"><b>Chefo<span>Track</span></b><span>Who it is for · Getting started</span><span>12</span></div>
+</section>
+
+<!-- =============================== 12. PRICE + FAQ =============================== -->
+<section class="page">
+  <div class="head z">
+    <div class="title">Simple<b>Pricing</b></div>
+    <div class="rule"><i></i><i></i></div>
+  </div>
+  <div class="z" style="margin-top:6mm;border-radius:5mm;background:linear-gradient(135deg,#1f5faf,#123e7a);color:#fff;padding:8mm;display:grid;grid-template-columns:1fr 1fr;gap:8mm;position:relative;overflow:hidden">
+    <div class="shape" style="left:-25mm;bottom:-35mm;width:80mm;height:80mm;border-radius:50%;background:rgba(255,255,255,.07)"></div>
+    <div class="z">
+      <div style="font-size:8pt;font-weight:700;letter-spacing:1.4pt;color:var(--y400);text-transform:uppercase">One plan · Everything included</div>
+      <div style="display:flex;align-items:flex-end;gap:2mm;margin-top:3mm"><span style="font-size:46pt;font-weight:800;line-height:.9;letter-spacing:-1pt">₹99</span><span style="font-size:10pt;color:#d4e1f4;padding-bottom:1.4mm">per employee<br>per month</span></div>
+      <p style="margin-top:4mm;font-size:9.4pt;color:#d4e1f4;line-height:1.6">You pay only for staff who are active. Someone who joins in the middle of the month pays only for those days. No plans to choose, no hidden charges.</p>
+    </div>
+    <div class="z" style="background:#fff;color:var(--ink);border-radius:4mm;padding:5mm 5.4mm">
+      <ul class="ticks" style="margin-top:0;gap:3mm">
+        <li><span class="ck">{{i:check}}</span><span><b>14 days free</b> to try — no card needed</span></li>
+        <li><span class="ck">{{i:check}}</span>Every feature included</li>
+        <li><span class="ck">{{i:check}}</span><span><b>New:</b> task assign with photo proof, at no extra cost</span></li>
+        <li><span class="ck">{{i:check}}</span>Only active staff, counted by the day</li>
+        <li><span class="ck">{{i:check}}</span>Setup, training and phone support free</li>
+        <li><span class="ck">{{i:check}}</span>Nothing is switched off if a bill is late</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="head z" style="margin-top:12mm">
+    <div class="title sm">Questions<b>owners ask</b></div>
+  </div>
+  <div class="z" style="display:grid;grid-template-columns:1fr 1fr;gap:4mm 7mm;margin-top:6mm">
+    <div><div style="display:flex;gap:2.4mm;font-weight:700;font-size:9.8pt"><span style="color:var(--b500)">{{i:circle-help}}</span>Will my staff be tracked even at home?</div><p class="txt" style="font-size:8.8pt;margin-top:1.2mm;padding-left:5.6mm">No. Only between check-in and check-out. After check-out nothing is recorded, and staff see a notice whenever tracking is on.</p></div>
+    <div><div style="display:flex;gap:2.4mm;font-weight:700;font-size:9.8pt"><span style="color:var(--b500)">{{i:circle-help}}</span>What if there is no network?</div><p class="txt" style="font-size:8.8pt;margin-top:1.2mm;padding-left:5.6mm">The app keeps locations on the phone and sends them when the network is back. You see them marked as delayed, never as live.</p></div>
+    <div><div style="display:flex;gap:2.4mm;font-weight:700;font-size:9.8pt"><span style="color:var(--b500)">{{i:circle-help}}</span>Can staff cheat with fake GPS or the phone clock?</div><p class="txt" style="font-size:8.8pt;margin-top:1.2mm;padding-left:5.6mm">The time comes from our server, not the phone. Fake-GPS apps, poor accuracy and check-in outside the office are flagged for you.</p></div>
+    <div><div style="display:flex;gap:2.4mm;font-weight:700;font-size:9.8pt"><span style="color:var(--b500)">{{i:circle-help}}</span>Which phones does it work on?</div><p class="txt" style="font-size:8.8pt;margin-top:1.2mm;padding-left:5.6mm">Staff need an Android phone — most phones in India. You, the owner, can use any phone or computer with a browser.</p></div>
+    <div><div style="display:flex;gap:2.4mm;font-weight:700;font-size:9.8pt"><span style="color:var(--b500)">{{i:circle-help}}</span>Is my data safe?</div><p class="txt" style="font-size:8.8pt;margin-top:1.2mm;padding-left:5.6mm">Each company's data is kept separate and secure. Only you and the people you allow can see it. We never sell data.</p></div>
+    <div><div style="display:flex;gap:2.4mm;font-weight:700;font-size:9.8pt"><span style="color:var(--b500)">{{i:circle-help}}</span>Can you help me set it up?</div><p class="txt" style="font-size:8.8pt;margin-top:1.2mm;padding-left:5.6mm">Yes. Call us — we set up your company, your office places and your staff with you on the phone.</p></div>
+  </div>
+  <div class="z card" style="margin-top:9mm;display:flex;align-items:center;gap:5mm;background:var(--y50);border-color:var(--y100)">
+    <img src="img/rakesh.jpg" alt="" style="width:15mm;height:15mm;border-radius:50%;object-fit:cover;border:.8mm solid #fff;box-shadow:0 1.5mm 4mm -1mm rgba(13,44,87,.35)">
+    <div style="flex:1"><div style="font-weight:800;font-size:11.4pt">Try it free for 14 days</div><div style="font-size:9pt;color:var(--muted)">Call or WhatsApp <b style="color:var(--ink)">Rakesh Biswal</b>, Sales &amp; Marketing — we will set up your company with you, the same day.</div></div>
+    <div style="font-size:14pt;font-weight:800;color:var(--b500);white-space:nowrap">{{i:phone}} 99381 79834</div>
+  </div>
+  <div class="foot"><b>Chefo<span>Track</span></b><span>Pricing · Questions</span><span>13</span></div>
+</section>
+
+<!-- =============================== 13. BACK COVER =============================== -->
+<section class="page cover" style="padding:0">
+  <svg class="map" viewBox="0 0 210 297" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">
+    <g stroke="#9cc0ff" stroke-width=".35" fill="none">
+      <path d="M-5 60 C40 75 70 50 120 68 S190 90 220 78"/><path d="M-5 180 C50 170 90 200 150 182 S200 170 220 190"/>
+      <path d="M40 -5 C50 60 28 120 46 180 S40 260 54 305"/><path d="M150 -5 C140 50 162 120 148 190 S158 260 150 305"/>
+    </g>
+  </svg>
+  <div class="shape" style="left:0;top:0;width:210mm;height:150mm;background:#fff;clip-path:polygon(0 0,100% 0,100% 72%,0 100%);"></div>
+  <div class="z" style="padding:17mm 16mm 0;color:var(--ink)">
+    <div class="brand">
+      <div class="logo" style="box-shadow:none;border:1px solid var(--line)"><img src="img/logo.png" alt=""></div>
+      <div><div class="name" style="color:var(--ink)">Chefo<span style="color:var(--b500)">Track</span></div><div class="by" style="color:var(--muted);opacity:1">by ChefoTech</div></div>
+    </div>
+    <div style="margin-top:8mm;font-size:24pt;font-weight:300;line-height:1.15;letter-spacing:-.3pt">Let's set up your team<br><b style="font-weight:800;color:var(--b500)">— today.</b></div>
+    <div style="display:flex;align-items:center;gap:4.4mm;margin-top:8mm">
+      <img src="img/rakesh.jpg" alt="" style="width:24mm;height:24mm;border-radius:50%;object-fit:cover;border:1mm solid #fff;box-shadow:0 3mm 8mm -3mm rgba(13,44,87,.45)">
+      <div>
+        <div style="font-size:7.6pt;font-weight:700;letter-spacing:1.2pt;color:var(--b500);text-transform:uppercase">Your contact</div>
+        <div style="font-size:15pt;font-weight:800;margin-top:.6mm;letter-spacing:-.2pt">Rakesh Biswal</div>
+        <div style="font-size:9pt;color:var(--muted);font-weight:600">Sales &amp; Marketing · ChefoTrack</div>
+      </div>
+    </div>
+    <div style="display:grid;gap:4mm;margin-top:6mm;font-size:10.6pt">
+      <div style="display:flex;gap:3.4mm;align-items:center"><div class="ico" style="width:9mm;height:9mm">{{i:phone}}</div><div><div style="font-size:7.6pt;color:var(--muted);font-weight:600">Call or WhatsApp</div><b>+91 99381 79834</b></div></div>
+      <div style="display:flex;gap:3.4mm;align-items:center"><div class="ico" style="width:9mm;height:9mm">{{i:map-pin}}</div><div><div style="font-size:7.6pt;color:var(--muted);font-weight:600">Office</div><b>Kanan Vihar Phase 2, KIIT Square,<br>Bhubaneswar, Odisha</b></div></div>
+    </div>
+  </div>
+  <div class="z" style="position:absolute;right:16mm;top:44mm;text-align:center">
+    <div style="background:#fff;border:1px solid var(--line);border-radius:4mm;padding:3.4mm;box-shadow:0 4mm 10mm -4mm rgba(13,44,87,.35)">{{qr}}</div>
+    <div style="font-size:8pt;font-weight:700;margin-top:2.4mm;color:var(--ink)">Scan to chat on WhatsApp</div>
+  </div>
+
+  <div class="z" style="position:absolute;left:16mm;right:16mm;top:160mm;color:#fff">
+    <div style="font-size:8pt;font-weight:700;letter-spacing:1.4pt;color:var(--y500);text-transform:uppercase">Everything in one place</div>
+    <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:3.4mm;margin-top:4mm">
+      <div class="chip" style="justify-content:flex-start">{{i:map}} Live map</div>
+      <div class="chip" style="justify-content:flex-start">{{i:calendar-check}} Attendance</div>
+      <div class="chip" style="justify-content:flex-start">{{i:route}} Route &amp; km</div>
+      <div class="chip" style="justify-content:flex-start">{{i:map-pinned}} Zones</div>
+      <div class="chip" style="justify-content:flex-start">{{i:alarm-clock}} Reminders</div>
+      <div class="chip" style="justify-content:flex-start">{{i:calendar-days}} Leaves</div>
+      <div class="chip" style="justify-content:flex-start">{{i:book-open-check}} SOPs</div>
+      <div class="chip" style="justify-content:flex-start">{{i:chart-column}} Reports</div>
+    </div>
+    <div style="margin-top:16mm;display:flex;justify-content:space-between;align-items:flex-end">
+      <div>
+        <div style="font-size:30pt;font-weight:800;line-height:1;letter-spacing:-.6pt">₹99 <span style="font-size:11pt;font-weight:500;color:#c9d8ef">per employee / month</span></div>
+        <div style="font-size:10pt;color:var(--y400);font-weight:700;margin-top:2mm">14 days free · Setup help included</div>
+      </div>
+      <div style="text-align:right;font-size:8pt;color:#9fb6d8;line-height:1.6">Help in English, हिंदी and ଓଡ଼ିଆ<br>Made in Bhubaneswar for Indian businesses</div>
+    </div>
+    <div style="margin-top:22mm;border-top:1px solid rgba(255,255,255,.15);padding-top:4mm;font-size:7.4pt;color:#8ea6c9;display:flex;justify-content:space-between"><span>© 2026 ChefoTech. All rights reserved.</span><span>ChefoTrack Owner · ChefoTrack Field</span></div>
+  </div>
+</section>
+
+</body>
+</html>

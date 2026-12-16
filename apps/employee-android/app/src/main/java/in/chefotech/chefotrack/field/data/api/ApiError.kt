@@ -27,6 +27,10 @@ class ApiException(
     val zoneName: String?
         get() = ((details as? JsonObject)?.get("zone") as? JsonPrimitive)?.contentOrNull
 
+    /** OTP_INVALID details: `{attemptsLeft}`. */
+    val attemptsLeft: Int?
+        get() = ((details as? JsonObject)?.get("attemptsLeft") as? JsonPrimitive)?.contentOrNull?.toDoubleOrNull()?.toInt()
+
     /** VALIDATION details: `[{path, message}]`. */
     val fieldErrors: List<Pair<String, String>>
         get() = (details as? JsonArray)?.mapNotNull { el ->
@@ -38,7 +42,8 @@ class ApiException(
 }
 
 object ApiErrors {
-    val json = Json { ignoreUnknownKeys = true; isLenient = true; explicitNulls = false; coerceInputValues = true }
+    // encodeDefaults: request fields with defaults (platform = "android", accepted = true, …) must be sent; the server has its own defaults.
+    val json = Json { ignoreUnknownKeys = true; isLenient = true; explicitNulls = false; coerceInputValues = true; encodeDefaults = true }
 
     /** Parse `{error:{code,message,details}}`; anything else becomes a generic, honest message. */
     fun parse(httpStatus: Int, body: String?): ApiException {
@@ -81,3 +86,12 @@ suspend fun <T> apiCall(block: suspend () -> T): Result<T> = try {
 }
 
 val Throwable.api: ApiException get() = ApiErrors.from(this)
+
+/** Shown when the owner switched a feature off (403 FEATURE_DISABLED). */
+const val FEATURE_OFF_MESSAGE = "Turned off by your company."
+
+val Throwable.isFeatureDisabled: Boolean get() = (this as? ApiException)?.code == Contract.ErrorCode.FEATURE_DISABLED
+
+/** The message to show for a failure; a switched-off feature reads the same everywhere. */
+val Throwable.friendlyMessage: String
+    get() = if (isFeatureDisabled) FEATURE_OFF_MESSAGE else message ?: "Something went wrong."

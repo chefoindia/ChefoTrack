@@ -10,7 +10,7 @@ import { useAuth } from "@/lib/auth";
 import { WEEKDAYS } from "@/lib/format";
 import { notificationRules, permissionLabel } from "@/lib/labels";
 import { applyServerErrors } from "@/lib/queries";
-import type { CompanySettings, SettingsResponse } from "@/lib/types";
+import type { CompanyFeatures, CompanySettings, SettingsResponse } from "@/lib/types";
 import { cn, titleCase } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -53,6 +53,7 @@ type AttendanceValues = z.infer<typeof attendanceSchema>;
 
 export function AttendanceRules({ data }: { data: SettingsResponse }) {
   const { can } = useAuth();
+  const zonesOn = data.settings.features?.zones === true;
   const ro = !can("settings.manage");
   const save = useSaveSection("attendance", "Attendance rules saved");
   const values = () => ({ ...data.settings.attendance }) as AttendanceValues;
@@ -110,7 +111,7 @@ export function AttendanceRules({ data }: { data: SettingsResponse }) {
                 ["requireLocation", "Require location at check-in", "The app must send a location fix to check in or out."],
                 ["requireGeofence", "Require being inside a zone", "Refuse check-in outside the employee's assigned zones (within the check-in radius)."],
               ] as const
-            ).map(([name, label, hint]) => (
+            ).filter(([name]) => name !== "requireGeofence" || zonesOn).map(([name, label, hint]) => (
               <Controller key={name} control={form.control} name={name} render={({ field }) => <SwitchRow id={`att-${name}`} label={label} hint={hint} checked={field.value} onCheckedChange={field.onChange} disabled={ro} />} />
             ))}
           </div>
@@ -493,12 +494,12 @@ export function Retention({ data }: { data: SettingsResponse }) {
   const { can } = useAuth();
   const ro = !can("settings.manage");
   const save = useSaveSection("retention", "Retention saved");
-  const max = data.subscription.limits.historyRetentionDays;
+  const max = 3650;
   const src = data.settings.retention.locationDays;
   const [days, setDays] = useState(String(src));
   useEffect(() => setDays(String(src)), [src]);
   const n = Number(days);
-  const err = !Number.isInteger(n) || n < 7 ? "At least 7 days" : n > max ? `Your plan allows at most ${max} days` : n > 3650 ? "At most 3650 days" : undefined;
+  const err = !Number.isInteger(n) || n < 7 ? "At least 7 days" : n > max ? `At most ${max} days` : undefined;
   return (
     <form
       onSubmit={(e) => {
@@ -516,13 +517,143 @@ export function Retention({ data }: { data: SettingsResponse }) {
           <NumberRow
             id="ret-days"
             label="Keep location history for"
-            hint={`Your ${titleCase(data.subscription.planKey)} plan keeps up to ${max} days.`}
+            hint="Between 7 days and 10 years. Longer history costs nothing extra."
             unit="days"
             error={err}
             input={<Input id="ret-days" type="number" min={7} max={max} className="w-28" value={days} onChange={(e) => setDays(e.target.value)} />}
           />
         </fieldset>
       </Section>
+    </form>
+  );
+}
+
+/* ---------------- features ---------------- */
+const featuresSchema = z
+  .object({
+    leaves: z.boolean(),
+    breaks: z.boolean(),
+    zones: z.boolean(),
+    tasks: z.boolean(),
+    sops: z.boolean(),
+    corrections: z.boolean(),
+    recheckIn: z.boolean(),
+    voiceAnnouncements: z.boolean(),
+    missedCheckInAlarm: z.boolean(),
+    missedCheckInAlarmMinutes: z.number(),
+  })
+  .superRefine((d, ctx) => {
+    if (!d.missedCheckInAlarm) return;
+    const r = int(0, 240).safeParse(d.missedCheckInAlarmMinutes);
+    if (!r.success) ctx.addIssue({ code: z.ZodIssueCode.custom, message: r.error.issues[0]?.message ?? "Enter a number", path: ["missedCheckInAlarmMinutes"] });
+  });
+type FeaturesValues = z.infer<typeof featuresSchema>;
+
+/** Fill keys an older company document may lack: a missing switch is on (Breaks: off), missing minutes are 15. */
+function featureValues(f: Partial<CompanyFeatures> | undefined): FeaturesValues {
+  const on = (v: boolean | undefined) => v !== false;
+  return {
+    leaves: on(f?.leaves),
+    breaks: f?.breaks === true, // opt-in: off until the owner turns it on
+    zones: f?.zones === true, // opt-in: most owners do not use work zones
+    tasks: on(f?.tasks),
+    sops: on(f?.sops),
+    corrections: on(f?.corrections),
+    recheckIn: on(f?.recheckIn),
+    voiceAnnouncements: on(f?.voiceAnnouncements),
+    missedCheckInAlarm: on(f?.missedCheckInAlarm),
+    missedCheckInAlarmMinutes: typeof f?.missedCheckInAlarmMinutes === "number" ? f.missedCheckInAlarmMinutes : 15,
+  };
+}
+
+export function FeatureSwitches({ data }: { data: SettingsResponse }) {
+  const { can } = useAuth();
+  const ro = !can("settings.manage");
+  const save = useSaveSection("features", "Features saved");
+  const src = data.settings.features;
+  const values = () => featureValues(src);
+  const form = useForm<FeaturesValues>({ resolver: zodResolver(featuresSchema), defaultValues: values() });
+  useEffect(() => form.reset(values()), [src]); // eslint-disable-line react-hooks/exhaustive-deps
+  const alarmOn = form.watch("missedCheckInAlarm");
+  const company = data.company.name || "your company";
+  const appRows: [keyof FeaturesValues & ("zones" | "tasks" | "leaves" | "breaks" | "sops" | "corrections" | "recheckIn"), string, string][] = [
+    ["zones", "Work zones", "Mark work sites on the map. Shows whether people are inside a zone, alerts when they enter or leave, and lets you require check-in from inside a zone. Off: addresses only."],
+    ["tasks", "Tasks", "Assign work with a deadline; employees submit photo proof from their phone. How tasks work is set under Settings → Tasks."],
+    ["leaves", "Leave requests", "Employees can ask for leave from their phone."],
+    ["breaks", "Breaks", "Employees can start and end breaks from their phone."],
+    ["sops", "SOPs", "Employees can open and follow your SOPs on their phone."],
+    ["corrections", "Attendance corrections", "Employees can ask to fix a wrong check-in or check-out time."],
+    ["recheckIn", "Check in again after check-out", "After checking out, an employee can check in again the same day by giving a reason. You are notified with the reason; the time in between is not counted as worked."],
+  ];
+  const submit = (v: FeaturesValues) => {
+    // A hidden (alarm off) minutes box that holds junk is left as it was on the server.
+    const body: Partial<FeaturesValues> = { ...v };
+    if (!v.missedCheckInAlarm && !int(0, 240).safeParse(v.missedCheckInAlarmMinutes).success) delete body.missedCheckInAlarmMinutes;
+    save.mutate(body, { onError: (e) => applyServerErrors(e, form.setError, Object.keys(body)) });
+  };
+  return (
+    <form onSubmit={form.handleSubmit(submit)} noValidate>
+      <ReadOnlyNote />
+      <div className="space-y-6">
+        <Section
+          title="Employee app features"
+          description="Turning one off hides it in the ChefoTrack Field app. Records already made stay in the portal, so you can still see them."
+        >
+          <fieldset disabled={ro} className="divide-y divide-line">
+            {appRows.map(([name, label, hint]) => (
+              <Controller key={name} control={form.control} name={name} render={({ field }) => <SwitchRow id={`ft-${name}`} label={label} hint={hint} checked={field.value} onCheckedChange={field.onChange} disabled={ro} />} />
+            ))}
+          </fieldset>
+        </Section>
+        <Section
+          title="Phone alerts"
+          description="What the employee's phone says or does at the start of the day."
+          footer={<SaveBar dirty={form.formState.isDirty} saving={save.isPending} onReset={() => form.reset(values())} />}
+        >
+          <fieldset disabled={ro} className="divide-y divide-line">
+            <Controller
+              control={form.control}
+              name="voiceAnnouncements"
+              render={({ field }) => (
+                <SwitchRow
+                  id="ft-voice"
+                  label="Voice on check-in and check-out"
+                  hint={`The phone speaks a short message, for example: “Checked in. Your location is now being shared with ${company} until you check out.”`}
+                  checked={field.value}
+                  onCheckedChange={field.onChange}
+                  disabled={ro}
+                />
+              )}
+            />
+            <div>
+              <Controller
+                control={form.control}
+                name="missedCheckInAlarm"
+                render={({ field }) => (
+                  <SwitchRow
+                    id="ft-alarm"
+                    label="Missed check-in alarm"
+                    hint="Rings on the employee's phone with a spoken reminder if they have not checked in by then. It stays quiet on weekly offs, holidays and approved leave."
+                    checked={field.value}
+                    onCheckedChange={field.onChange}
+                    disabled={ro}
+                  />
+                )}
+              />
+              {alarmOn && (
+                <NumberRow
+                  id="ft-alarm-minutes"
+                  label="Ring this long after shift start"
+                  hint="0 rings right at shift start."
+                  unit="min"
+                  error={errOf(form, "missedCheckInAlarmMinutes")}
+                  input={<NumInput form={form} name="missedCheckInAlarmMinutes" min={0} max={240} id="ft-alarm-minutes" />}
+                />
+              )}
+            </div>
+          </fieldset>
+        </Section>
+      </div>
     </form>
   );
 }

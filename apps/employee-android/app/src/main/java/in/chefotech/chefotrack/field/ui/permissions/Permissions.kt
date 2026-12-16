@@ -1,5 +1,6 @@
 package `in`.chefotech.chefotrack.field.ui.permissions
 
+import `in`.chefotech.chefotrack.field.ui.components.BrandMark
 import android.Manifest
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -102,6 +103,7 @@ fun PermissionsScreen(vm: PermissionsViewModel, onboarding: Boolean, onDone: () 
             TopAppBar(
                 title = { Text(if (onboarding) "Set up your phone" else "Permissions") },
                 navigationIcon = { if (!onboarding) TextButton(onClick = onBack) { Text("Back") } },
+                actions = { BrandMark(28.dp); Spacer(Modifier.width(14.dp)) },
             )
         },
     ) { pad ->
@@ -166,7 +168,7 @@ fun PermissionsScreen(vm: PermissionsViewModel, onboarding: Boolean, onDone: () 
                 number = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) 4 else 3,
                 title = "Battery: unrestricted",
                 why = "Some phones stop background apps to save battery, which would interrupt sharing during your shift. " +
-                    "In the list, find ChefoTrack Field and choose \"Don't optimise\" / \"Unrestricted\". Recommended, not required.",
+                    "On the next screen tap \"App battery usage\" (or \"Battery\") and choose \"Unrestricted\". Recommended, not required.",
                 ok = !facts.batteryOptimized,
                 okText = "Not restricted",
                 actionLabel = "Open battery settings",

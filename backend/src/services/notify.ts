@@ -17,7 +17,14 @@ export type RuleKey =
   | "leaveRequest"
   | "correctionRequest"
   | "locationUnavailable"
-  | "locationStale";
+  | "locationStale"
+  | "taskSubmitted"
+  | "taskOverdue";
+
+const RULE_DEFAULTS: Partial<Record<RuleKey, { inApp: boolean; email: boolean }>> = {
+  taskSubmitted: { inApp: true, email: false },
+  taskOverdue: { inApp: true, email: false },
+};
 
 /* Staff notifications. Recipients: the owner, admins holding notifications.view,
    and the supervisors of the employee concerned. The company's rule for the
@@ -33,7 +40,8 @@ export async function notifyStaff(opts: {
 }) {
   try {
     const settings = await CompanySettings.findOne({ companyId: opts.companyId }, { notifications: 1, permissions: 1 }).lean();
-    const rule = (settings?.notifications as Record<string, { inApp?: boolean; email?: boolean }> | undefined)?.[opts.rule];
+    // A company document written before a rule existed lacks it: use that rule's default.
+    const rule = (settings?.notifications as Record<string, { inApp?: boolean; email?: boolean }> | undefined)?.[opts.rule] ?? RULE_DEFAULTS[opts.rule];
     if (!rule || (!rule.inApp && !rule.email)) return 0;
 
     const adminsSee = ((settings?.permissions as Record<string, string[]> | undefined)?.company_admin ?? []).includes("notifications.view");

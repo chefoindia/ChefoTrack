@@ -1,10 +1,12 @@
 import bcrypt from "bcryptjs";
+import crypto from "node:crypto";
 import mongoose, { Types } from "mongoose";
 import { z } from "zod";
 import { env } from "../../config/env";
 import {
   Company,
   CompanySettings,
+  EmailCode,
   Employee,
   EmployeeDevice,
   OneTimeToken,
@@ -17,7 +19,6 @@ import { signAccessToken, invalidateAuthCache } from "../../middleware/auth";
 import { AppError, badRequest, conflict, forbidden, unauthorized } from "../../utils/errors";
 import { randomToken, sha256, shortCode } from "../../utils/tokens";
 import { button, sendMail } from "../../services/mailer";
-import { ensurePlans } from "../subscriptions/subscriptions.service";
 import { loginSchema, registerSchema } from "./auth.schemas";
 
 export const hashPassword = (p: string) => bcrypt.hash(p, 12);
@@ -38,6 +39,54 @@ export async function consumeOneTime(purpose: "verify_email" | "reset_password" 
   );
   if (!t) throw badRequest("This link is invalid or has expired. Ask for a new one.", undefined, "TOKEN_EXPIRED");
   return t;
+}
+
+/* ---------- four-digit e-mail codes ---------- */
+export const CODE_TTL_S = 600;
+export const CODE_RESEND_S = 60;
+export const CODE_MAX_TRIES = 5;
+type CodePurpose = "reset_password" | "verify_email";
+const codeHash = (userId: Types.ObjectId, purpose: string, code: string) => sha256(`${userId}:${purpose}:${code}:${env.JWT_ACCESS_SECRET}`);
+
+/**
+ * Make a fresh 4-digit code (killing earlier ones) unless one was sent less than a minute ago.
+ * Returns the code, or null when the cooldown applies (the caller then sends nothing).
+ */
+export async function issueCode(purpose: CodePurpose, userId: Types.ObjectId, companyId: Types.ObjectId | null): Promise<string | null> {
+  const last = await EmailCode.findOne({ userId, purpose }).sort({ createdAt: -1 }).lean();
+  if (last && !last.usedAt && Date.now() - new Date(last.createdAt as Date).getTime() < CODE_RESEND_S * 1000) return null;
+  await EmailCode.updateMany({ userId, purpose, usedAt: null }, { $set: { usedAt: new Date() } });
+  const code = String(crypto.randomInt(0, 10000)).padStart(4, "0");
+  await EmailCode.create({ purpose, userId, companyId, codeHash: codeHash(userId, purpose, code), expiresAt: new Date(Date.now() + CODE_TTL_S * 1000) });
+  return code;
+}
+
+/** Check a code. Wrong codes count; after 5 the code is dead. */
+export async function checkCode(purpose: CodePurpose, userId: Types.ObjectId | null | undefined, code: string) {
+  const expired = () => badRequest("This code has expired or was used too many times. Ask for a new code.", undefined, "OTP_EXPIRED");
+  if (!userId) throw expired();
+  const c = await EmailCode.findOne({ userId, purpose, usedAt: null, expiresAt: { $gt: new Date() } }).sort({ createdAt: -1 });
+  if (!c || c.attempts >= CODE_MAX_TRIES) throw expired();
+  const ok = crypto.timingSafeEqual(Buffer.from(c.codeHash), Buffer.from(codeHash(userId, purpose, code)));
+  if (!ok) {
+    c.attempts += 1;
+    if (c.attempts >= CODE_MAX_TRIES) c.usedAt = new Date();
+    await c.save();
+    const left = CODE_MAX_TRIES - c.attempts;
+    if (left <= 0) throw expired();
+    throw badRequest(`Wrong code. ${left} ${left === 1 ? "try" : "tries"} left.`, { attemptsLeft: left }, "OTP_INVALID");
+  }
+  c.usedAt = new Date();
+  await c.save();
+  return c;
+}
+
+const codeBox = (code: string) =>
+  `<p style="margin:18px 0;font-size:30px;font-weight:700;letter-spacing:10px;color:#0F1B33">${code}</p><p>The code works for 10 minutes. If you did not ask for it, ignore this e-mail.</p>`;
+
+export async function mailResetCode(email: string, name: string, code: string, invited: boolean) {
+  const title = invited ? "Set your ChefoTrack password" : "Reset your ChefoTrack password";
+  return sendMail(email, `${code} is your ChefoTrack code`, title, `<p>Hello ${name},</p><p>${invited ? "Use this code to set your password and activate your account." : "Use this code to choose a new password."}</p>${codeBox(code)}`);
 }
 
 /* ---------- sessions ---------- */
@@ -123,7 +172,6 @@ export async function registerCompany(input: z.infer<typeof registerSchema>) {
   if (await Company.exists({ email: input.companyEmail })) throw conflict("A company is already registered with this e-mail.", "COMPANY_EXISTS");
   if (await User.exists({ email: input.ownerEmail })) throw conflict("An account already uses this owner e-mail.", "EMAIL_IN_USE");
   if (await User.exists({ phone: input.ownerPhone })) throw conflict("An account already uses this owner phone number.", "PHONE_IN_USE");
-  await ensurePlans();
 
   const session = await mongoose.startSession();
   try {
@@ -166,7 +214,7 @@ export async function registerCompany(input: z.infer<typeof registerSchema>) {
         { session },
       );
       await Subscription.create(
-        [{ companyId: company._id, planKey: "starter", status: "trial", trialEndsAt: new Date(Date.now() + 14 * 86400_000), history: [{ at: new Date(), planKey: "starter", status: "trial", by: "registration" }] }],
+        [{ companyId: company._id, planKey: "per_employee", status: "trial", trialEndsAt: new Date(Date.now() + env.BILLING_FREE_TRIAL_DAYS * 86400_000), history: [{ at: new Date(), planKey: "per_employee", status: "trial", by: "registration" }] }],
         { session },
       );
       result = { companyId: company._id, userId: user._id };
@@ -177,10 +225,20 @@ export async function registerCompany(input: z.infer<typeof registerSchema>) {
   }
 }
 
+/** Verification mail: a 4-digit code and, as a fallback, a link. `code` is null when the 60 s cooldown applies. */
 export async function sendVerification(userId: Types.ObjectId, companyId: Types.ObjectId | null, email: string, name: string) {
+  const code = await issueCode("verify_email", userId, companyId);
+  if (!code) return { sent: false, devLink: undefined, code: null as string | null, cooldown: true };
   const token = await issueOneTime("verify_email", userId, companyId, 48);
   const link = `${env.OWNER_PORTAL_URL}/verify-email?token=${token}`;
-  return sendMail(email, "Verify your ChefoTrack e-mail", `Welcome, ${name}`, `<p>Confirm this e-mail address to finish setting up ChefoTrack.</p>${button(link, "Verify e-mail")}`, link);
+  const m = await sendMail(
+    email,
+    `${code} is your ChefoTrack verification code`,
+    `Welcome, ${name}`,
+    `<p>Enter this code in ChefoTrack to confirm your e-mail address.</p>${codeBox(code)}<p>Or use the button:</p>${button(link, "Verify e-mail")}`,
+    link,
+  );
+  return { ...m, code, cooldown: false };
 }
 
 /* ---------- login ---------- */

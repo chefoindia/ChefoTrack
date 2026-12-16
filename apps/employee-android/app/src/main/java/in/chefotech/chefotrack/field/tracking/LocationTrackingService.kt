@@ -28,6 +28,8 @@ import `in`.chefotech.chefotrack.field.data.repository.TrackingRepository
 import `in`.chefotech.chefotrack.field.data.settings.AppSettings
 import `in`.chefotech.chefotrack.field.data.settings.SettingsStore
 import `in`.chefotech.chefotrack.field.domain.AdaptiveIntervalPolicy
+import `in`.chefotech.chefotrack.field.domain.DistanceAccumulator
+import `in`.chefotech.chefotrack.field.domain.WorkedTime
 import `in`.chefotech.chefotrack.field.domain.Fix
 import `in`.chefotech.chefotrack.field.domain.PointFactory
 import `in`.chefotech.chefotrack.field.domain.RequestSpec
@@ -103,6 +105,16 @@ class LocationTrackingService : LifecycleService() {
                 if (started) lifecycleScope.launch { applyState(settings.current()) }
                 return START_STICKY
             }
+            ACTION_REPOST -> {
+                // The notification was swiped away (possible for FGS notifications on Android 14+):
+                // while checked in it must stay visible, so post it again at once.
+                if (!started) {
+                    if (!TrackingServiceState.running.value) stopSelf()
+                    return START_NOT_STICKY
+                }
+                lifecycleScope.launch { refreshNotification() }
+                return START_STICKY
+            }
             else -> {
                 // ACTION_START, or a null intent when Android re-creates a sticky service.
                 if (!goForeground()) return START_NOT_STICKY
@@ -121,7 +133,7 @@ class LocationTrackingService : LifecycleService() {
         }
         return try {
             val type = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION else 0
-            ServiceCompat.startForeground(this, Notifications.ID_TRACKING, Notifications.tracking(this, null, null, null), type)
+            ServiceCompat.startForeground(this, Notifications.ID_TRACKING, Notifications.tracking(this, Notifications.TrackingNotice()), type)
             true
         } catch (e: RuntimeException) {
             // ForegroundServiceStartNotAllowedException / SecurityException (e.g. started from the
@@ -144,6 +156,9 @@ class LocationTrackingService : LifecycleService() {
                 return@launch
             }
             policy.updateConfig(s.trackingConfig)
+            attendance.loadCachedToday()
+            // Keep today's distance, but never count travel between a check-out and a check-in again.
+            s.checkInAt?.let { key -> settings.updateDistance { DistanceAccumulator.restart(it, key) } }
             Notifications.cancelProblem(this@LocationTrackingService)
             refreshNotification()
             applyState(s)
@@ -179,6 +194,13 @@ class LocationTrackingService : LifecycleService() {
             while (isActive) {
                 delay(UPLOAD_EVERY_MS)
                 uploadIfUseful(force = true)
+            }
+        }
+        // Keep "worked" and "last location … ago" in the notification current.
+        loopJobs += lifecycleScope.launch {
+            while (isActive) {
+                delay(NOTIFICATION_EVERY_MS)
+                refreshNotification()
             }
         }
         // React to break start/end, check-out from another path and config changes.
@@ -243,6 +265,7 @@ class LocationTrackingService : LifecycleService() {
             Fix(loc.latitude, loc.longitude, if (loc.hasAccuracy()) loc.accuracy.toDouble() else null, if (loc.hasSpeed()) loc.speed.toDouble() else null, loc.time),
         )
         settings.setLastFix(System.currentTimeMillis())
+        settings.setLastFixLocation(loc.latitude, loc.longitude)
         if (decision.record) {
             val point = PointFactory.create(
                 lat = loc.latitude,
@@ -259,7 +282,15 @@ class LocationTrackingService : LifecycleService() {
                 fixTimeMillis = loc.time,
             )
             point?.let { tracking.enqueue(it) }
+            // "Travelled today": accepted, non-mock fixes only.
+            val key = s.checkInAt
+            if (key != null && !mock) {
+                settings.updateDistance {
+                    DistanceAccumulator.accept(it, key, loc.latitude, loc.longitude, if (loc.hasAccuracy()) loc.accuracy.toDouble() else null, loc.time)
+                }
+            }
         }
+        refreshNotification()
         if (decision.modeChanged) requestUpdates(policy.spec())
         uploadIfUseful(force = false)
     }
@@ -306,13 +337,30 @@ class LocationTrackingService : LifecycleService() {
             s.onBreak -> "On a break."
             else -> null
         }
-        val n = Notifications.tracking(this, s.checkInAt, s.companyTimezone, detail)
+        val today = attendance.today.value?.today
+        val worked = today?.let { WorkedTime.millis(it, System.currentTimeMillis()) }?.let { (it / 60_000).toInt() }
+        val n = Notifications.tracking(
+            this,
+            Notifications.TrackingNotice(
+                companyName = s.companyName,
+                checkInAtIso = latestCheckIn(today) ?: s.checkInAt,
+                timezone = s.companyTimezone,
+                distanceMeters = s.distance.takeIf { it.dayKey == s.checkInAt }?.meters ?: 0.0,
+                workedMinutes = worked,
+                lastFixAt = s.lastFixAt,
+                detail = detail,
+            ),
+        )
         try {
             androidx.core.app.NotificationManagerCompat.from(this).notify(Notifications.ID_TRACKING, n)
         } catch (_: SecurityException) {
             // Without notification permission Android still shows FGS in the task manager.
         }
     }
+
+    /** After a check-in again, the notification shows that time, not the first check-in. */
+    private fun latestCheckIn(t: `in`.chefotech.chefotrack.field.data.api.TodayResponse?): String? =
+        t?.attendance?.let { a -> a.resumes.lastOrNull()?.at ?: a.checkIn?.at }
 
     private fun registerNetworkCallback() {
         val cm = getSystemService(ConnectivityManager::class.java) ?: return
@@ -353,6 +401,8 @@ class LocationTrackingService : LifecycleService() {
         const val ACTION_START = "in.chefotech.chefotrack.field.action.START_TRACKING"
         const val ACTION_STOP = "in.chefotech.chefotrack.field.action.STOP_TRACKING"
         const val ACTION_REFRESH = "in.chefotech.chefotrack.field.action.REFRESH_TRACKING"
+        const val ACTION_REPOST = "in.chefotech.chefotrack.field.action.REPOST_NOTIFICATION"
+        private const val NOTIFICATION_EVERY_MS = 60_000L
         private const val UPLOAD_EVERY_MS = 60_000L
 
         fun startIntent(context: Context) = Intent(context, LocationTrackingService::class.java).setAction(ACTION_START)

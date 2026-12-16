@@ -7,7 +7,7 @@ import { Plus, Search, Users } from "lucide-react";
 import { api } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { employmentStatus } from "@/lib/labels";
-import { useSettings, useZones } from "@/lib/queries";
+import { useSettings, useZones, useZonesOn } from "@/lib/queries";
 import { refName, type Employee, type Invitation, type Paged } from "@/lib/types";
 import { useDebounced } from "@/hooks/use-debounce";
 import { RequirePerm } from "@/components/shell/guard";
@@ -45,7 +45,8 @@ function Employees() {
   const [invite, setInvite] = useState<{ invitation: Invitation; name: string } | null>(null);
   const dq = useDebounced(q);
   const settings = useSettings();
-  const zones = useZones(true);
+  const zonesOn = useZonesOn();
+  const zones = useZones(true, zonesOn);
 
   const params = { q: dq, status, departmentId: dept, zoneId: zone, page, limit: LIMIT };
   const list = useQuery({
@@ -96,6 +97,7 @@ function Employees() {
                 </option>
               ))}
             </Select>
+            {zonesOn && (
             <Select aria-label="Zone" value={zone} onChange={(e) => reset(() => setZone(e.target.value))}>
               <option value="">All zones</option>
               {zones.data?.map((z) => (
@@ -104,6 +106,7 @@ function Employees() {
                 </option>
               ))}
             </Select>
+            )}
           </div>
         </div>
         {list.isError ? (
@@ -133,7 +136,7 @@ function Employees() {
                   <TH>Department</TH>
                   <TH>Contact</TH>
                   <TH>Supervisor</TH>
-                  <TH>Zones</TH>
+                  {zonesOn && <TH>Zones</TH>}
                   <TH>Status</TH>
                 </tr>
               </THead>
@@ -165,7 +168,7 @@ function Employees() {
                       <span className="block text-xs text-muted">{e.phone ?? ""}</span>
                     </TD>
                     <TD>{refName(e.supervisorUserId)}</TD>
-                    <TD className="text-muted">{e.zoneIds?.length ? `${e.zoneIds.length} zone${e.zoneIds.length > 1 ? "s" : ""}` : "—"}</TD>
+                    {zonesOn && <TD className="text-muted">{e.zoneIds?.length ? `${e.zoneIds.length} zone${e.zoneIds.length > 1 ? "s" : ""}` : "—"}</TD>}
                     <TD>
                       <StatusBadge map={employmentStatus} value={e.status} dot />
                     </TD>

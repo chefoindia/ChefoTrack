@@ -6,9 +6,14 @@ import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import `in`.chefotech.chefotrack.field.data.api.ApiException
 import `in`.chefotech.chefotrack.field.data.api.Contract
+import `in`.chefotech.chefotrack.field.data.api.FEATURE_OFF_MESSAGE
+import `in`.chefotech.chefotrack.field.data.api.ResumeRequest
+import `in`.chefotech.chefotrack.field.data.api.SopSummaryDto
 import `in`.chefotech.chefotrack.field.data.repository.AttendanceRepository
+import `in`.chefotech.chefotrack.field.data.repository.SopRepository
 import `in`.chefotech.chefotrack.field.data.repository.TodayState
 import `in`.chefotech.chefotrack.field.data.repository.TrackingRepository
+import `in`.chefotech.chefotrack.field.data.settings.AppSettings
 import `in`.chefotech.chefotrack.field.data.settings.SettingsStore
 import `in`.chefotech.chefotrack.field.domain.LocationAccess
 import `in`.chefotech.chefotrack.field.domain.TrackingStatus
@@ -24,7 +29,9 @@ import `in`.chefotech.chefotrack.field.util.TimeFormat
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
@@ -38,6 +45,11 @@ sealed interface HomeAction {
 
 data class ActionError(val title: String, val message: String, val code: String? = null)
 
+/** Where the Home map points: the tracking service's last fix, or a one-off position when not checked in. */
+data class MapPoint(val lat: Double, val lng: Double, val at: Long, val live: Boolean)
+
+data class RecheckInUi(val open: Boolean = false, val error: String? = null)
+
 data class HomeUi(
     val refreshing: Boolean = false,
     val loadError: String? = null,
@@ -47,6 +59,10 @@ data class HomeUi(
     val askBackgroundBeforeCheckIn: Boolean = false,
     val employeeName: String = "",
     val companyName: String = "",
+    val recheckIn: RecheckInUi = RecheckInUi(),
+    /** One-off position for the map when not checked in. */
+    val herePoint: MapPoint? = null,
+    val locatingHere: Boolean = false,
 )
 
 sealed interface HomeEvent {
@@ -65,10 +81,15 @@ class HomeViewModel @Inject constructor(
     private val settings: SettingsStore,
     private val scheduler: SyncScheduler,
     private val push: PushRegistrar,
+    private val sopRepo: SopRepository,
 ) : ViewModel() {
+
+    /** For the "Company SOPs — N to read" card (null until loaded). */
+    val sops: StateFlow<List<SopSummaryDto>?> = sopRepo.items
 
     val today: StateFlow<TodayState?> = attendance.today
     val status: StateFlow<TrackingStatus?> = statusRepo.status
+    val appSettings: StateFlow<AppSettings> = settings.settings.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), AppSettings())
 
     private val _ui = MutableStateFlow(HomeUi())
     val ui: StateFlow<HomeUi> = _ui
@@ -102,6 +123,11 @@ class HomeViewModel @Inject constructor(
                         pushRegistered = true
                         push.register()
                     }
+                    // Best effort: the card keeps the last known list when offline. Skipped when switched off.
+                    if (st.today.features.sops) {
+                        sopRepo.loadCached()
+                        sopRepo.refresh()
+                    }
                 }
                 .onFailure { e ->
                     val cached = attendance.today.value
@@ -111,8 +137,26 @@ class HomeViewModel @Inject constructor(
                         e.message
                     }
                     _ui.update { it.copy(refreshing = false, loadError = msg) }
+                    if (cached?.today?.features?.sops != false) sopRepo.loadCached()
                 }
             if (tracking.pending() > 0) scheduler.syncSoon()
+            refreshHere()
+        }
+    }
+
+    /** Not checked in: one quick position for the map (never sent anywhere). */
+    private fun refreshHere() {
+        if (attendance.today.value?.isOpen == true || _ui.value.locatingHere) return
+        if (reader.locationAccess() == LocationAccess.DENIED) return
+        _ui.update { it.copy(locatingHere = true) }
+        viewModelScope.launch {
+            val loc = fetcher.quickFix()
+            _ui.update {
+                it.copy(
+                    locatingHere = false,
+                    herePoint = loc?.let { l -> MapPoint(l.latitude, l.longitude, l.time, live = false) } ?: it.herePoint,
+                )
+            }
         }
     }
 
@@ -142,13 +186,59 @@ class HomeViewModel @Inject constructor(
         }
         withFix("Check in", timeoutMs = 25_000) { loc ->
             session.checkIn(loc)
-                .onSuccess { (r, started) ->
-                    val zone = r.attendance.checkIn?.zoneName?.let { " at $it" } ?: ""
-                    val msg = "Checked in$zone at ${TimeFormat.time(r.attendance.checkIn?.at, attendance.today.value?.today?.timezone)}." +
-                        if (started is StartResult.NotAllowed) " ${started.reason}" else " Location sharing is on until you check out."
-                    _ui.update { it.copy(info = msg) }
+                .onSuccess { (r, started) -> onCheckedIn(r.attendance.checkIn?.at, r.attendance.checkIn?.zoneName, started, again = false) }
+                .onFailure { e ->
+                    if ((e as? ApiException)?.code == Contract.ErrorCode.RECHECKIN_REASON_REQUIRED) {
+                        // Checked out earlier today: the server wants a reason to reopen the day.
+                        _ui.update { it.copy(recheckIn = RecheckInUi(open = true)) }
+                        attendance.refreshToday()
+                    } else {
+                        showError("Could not check in", e)
+                    }
                 }
-                .onFailure { showError("Could not check in", it) }
+        }
+    }
+
+    private fun onCheckedIn(atIso: String?, zoneName: String?, started: StartResult, again: Boolean) {
+        val zone = zoneName?.takeIf { attendance.today.value?.today?.features?.zones == true }?.let { " at $it" } ?: ""
+        val msg = "${if (again) "Checked in again" else "Checked in"}$zone at ${TimeFormat.time(atIso, attendance.today.value?.today?.timezone)}." +
+            if (started is StartResult.NotAllowed) " ${started.reason}" else " Location sharing is on until you check out."
+        _ui.update { it.copy(info = msg, herePoint = null) }
+    }
+
+    /* ---- check in again (after a check-out today) ---- */
+    fun openRecheckIn() = _ui.update { it.copy(recheckIn = RecheckInUi(open = true), actionError = null, info = null) }
+
+    fun closeRecheckIn() {
+        if (_ui.value.action != HomeAction.Idle) return
+        _ui.update { it.copy(recheckIn = RecheckInUi()) }
+    }
+
+    fun checkInAgain(reason: String, note: String) {
+        if (_ui.value.action != HomeAction.Idle) return
+        if (note.trim().length < 3) return _ui.update { it.copy(recheckIn = it.recheckIn.copy(error = "Add a short note (at least 3 characters).")) }
+        _ui.update { it.copy(recheckIn = it.recheckIn.copy(error = null), actionError = null, info = null) }
+        if (reader.locationAccess() == LocationAccess.DENIED || !reader.gpsEnabled()) {
+            val msg = if (!reader.gpsEnabled()) "Turn on Location (GPS) and try again." else "Allow location so your check-in location can be recorded."
+            return _ui.update { it.copy(recheckIn = it.recheckIn.copy(error = msg)) }
+        }
+        withFix("Check in again", timeoutMs = 25_000, onNoFix = { m -> _ui.update { it.copy(recheckIn = it.recheckIn.copy(error = m)) } }) { loc ->
+            session.checkIn(loc, ResumeRequest(reason, note.trim()))
+                .onSuccess { (r, started) ->
+                    _ui.update { it.copy(recheckIn = RecheckInUi()) }
+                    onCheckedIn(r.attendance.resumes.lastOrNull()?.at ?: r.serverTime, r.attendance.checkIn?.zoneName, started, again = true)
+                }
+                .onFailure { e ->
+                    val api = e as? ApiException
+                    if (api?.code == Contract.ErrorCode.ALREADY_CHECKED_OUT) {
+                        // The owner switched "check in again" off: close the sheet and show the day as done.
+                        _ui.update { it.copy(recheckIn = RecheckInUi()) }
+                        showError("Could not check in again", e)
+                    } else {
+                        _ui.update { it.copy(recheckIn = it.recheckIn.copy(error = errorText(e))) }
+                        if (api?.code == Contract.ErrorCode.ALREADY_CHECKED_IN) attendance.refreshToday()
+                    }
+                }
         }
     }
 
@@ -166,6 +256,7 @@ class HomeViewModel @Inject constructor(
                     _ui.update {
                         it.copy(info = "Checked out at ${TimeFormat.time(r.attendance.checkOut?.at, tz)}. Worked ${TimeFormat.minutes(r.attendance.workedMinutes)}. Location sharing has stopped.")
                     }
+                    refreshHere()
                 }
                 .onFailure { showError("Could not check out", it) }
         }
@@ -215,12 +306,14 @@ class HomeViewModel @Inject constructor(
         timeoutMs: Long,
         goodAccuracy: Float = 30f,
         optional: Boolean = false,
+        onNoFix: ((String) -> Unit)? = null,
         submit: suspend (Location?) -> Unit,
     ) {
+        // Claimed synchronously so a second tap can never start a second request.
+        _ui.update { it.copy(action = HomeAction.Locating(purpose, null)) }
         viewModelScope.launch {
             var loc: Location? = null
             var failure: String? = null
-            _ui.update { it.copy(action = HomeAction.Locating(purpose, null)) }
             if (reader.hasForegroundLocation() && reader.gpsEnabled()) {
                 fetcher.bestFix(timeoutMs, goodAccuracy).collect { p ->
                     when (p) {
@@ -234,7 +327,9 @@ class HomeViewModel @Inject constructor(
                 failure = "Location is not available."
             }
             if (loc == null && !optional) {
-                _ui.update { it.copy(action = HomeAction.Idle, actionError = ActionError("Location not found", failure ?: "Could not get your location.")) }
+                val m = failure ?: "Could not get your location."
+                _ui.update { it.copy(action = HomeAction.Idle) }
+                if (onNoFix != null) onNoFix(m) else _ui.update { it.copy(actionError = ActionError("Location not found", m)) }
                 return@launch
             }
             _ui.update { it.copy(action = HomeAction.Submitting(purpose)) }
@@ -244,20 +339,26 @@ class HomeViewModel @Inject constructor(
         }
     }
 
-    private fun showError(title: String, t: Throwable) {
+    private fun errorText(t: Throwable): String {
         val e = t as? ApiException
-        val msg = when (e?.code) {
+        return when (e?.code) {
             Contract.ErrorCode.OUTSIDE_ZONE -> {
                 val d = e.distanceMeters?.let { m -> if (m >= 1000) String.format(java.util.Locale.ENGLISH, "%.1f km", m / 1000) else "${m.toInt()} m" }
                 if (d != null && e.zoneName != null) "You are about $d from ${e.zoneName}. Move inside the work zone and try again." else e.message
             }
+            Contract.ErrorCode.FEATURE_DISABLED -> FEATURE_OFF_MESSAGE
             else -> t.message ?: "Something went wrong."
         }
-        _ui.update { it.copy(actionError = ActionError(title, msg, e?.code)) }
+    }
+
+    private fun showError(title: String, t: Throwable) {
+        val e = t as? ApiException
+        _ui.update { it.copy(actionError = ActionError(title, errorText(t), e?.code)) }
         when (e?.code) {
             Contract.ErrorCode.CONSENT_REQUIRED -> _events.tryEmit(HomeEvent.NeedConsent)
-            Contract.ErrorCode.ALREADY_CHECKED_IN, Contract.ErrorCode.NOT_CHECKED_IN, Contract.ErrorCode.ALREADY_CHECKED_OUT -> {
-                // The server knows better than our cached state: reload.
+            Contract.ErrorCode.ALREADY_CHECKED_IN, Contract.ErrorCode.NOT_CHECKED_IN, Contract.ErrorCode.ALREADY_CHECKED_OUT,
+            Contract.ErrorCode.FEATURE_DISABLED -> {
+                // The server knows better than our cached state (or the owner changed a switch): reload.
                 viewModelScope.launch { attendance.refreshToday().onSuccess { session.reconcile(it, inForeground = true) } }
             }
         }

@@ -7,7 +7,6 @@ import { Employee, User, Zone } from "../../models";
 import { ah, badRequest, forbidden, notFound } from "../../utils/errors";
 import { audit } from "../../utils/audit";
 import { invalidateZoneSupervisors } from "../../sockets";
-import { assertSupervisorCapacity } from "../subscriptions/subscriptions.service";
 import { assertLoginFree, revokeUserSessions, sendInvitation } from "../employees/employees.service";
 
 /* Owner-side staff accounts: company admins and supervisors.
@@ -60,7 +59,6 @@ r.post(
   ah(async (req, res) => {
     const companyId = cid(req);
     if (!canManage(req.auth!.role, req.body.role)) throw forbidden("Only the owner can add administrators.");
-    if (req.body.role === "supervisor") await assertSupervisorCapacity(companyId);
     await assertLoginFree(req.body.email, req.body.phone);
     const u = await User.create({ ...req.body, companyId, status: "invited" });
     const invitation = await sendInvitation({ _id: u._id, name: u.name, email: u.email, companyId });
@@ -78,7 +76,6 @@ r.patch(
     if (!u) throw notFound("User");
     if (!canManage(req.auth!.role, u.role) || (req.body.role && !canManage(req.auth!.role, req.body.role))) throw forbidden();
     if (req.body.phone) await assertLoginFree(null, req.body.phone, u._id);
-    if (req.body.role === "supervisor" && u.role !== "supervisor") await assertSupervisorCapacity(companyId);
     const before = { name: u.name, phone: u.phone, role: u.role };
     Object.assign(u, req.body);
     await u.save();

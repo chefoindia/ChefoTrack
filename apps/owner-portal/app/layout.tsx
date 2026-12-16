@@ -1,9 +1,12 @@
 import type { Metadata, Viewport } from "next";
-import { Inter } from "next/font/google";
+import { Inter, Noto_Sans_Devanagari, Noto_Sans_Oriya } from "next/font/google";
 import { Providers } from "./providers";
 import "./globals.css";
 
 const inter = Inter({ subsets: ["latin"], variable: "--font-inter", display: "swap" });
+// Hindi and Odia for the public website's language switch; not preloaded, fetched only when used.
+const deva = Noto_Sans_Devanagari({ subsets: ["devanagari"], weight: ["400", "600", "700"], variable: "--font-deva", display: "swap", preload: false });
+const odia = Noto_Sans_Oriya({ subsets: ["oriya"], weight: ["400", "600", "700"], variable: "--font-odia", display: "swap", preload: false });
 
 export const metadata: Metadata = {
   title: { default: "ChefoTrack — attendance and field tracking for real teams", template: "%s · ChefoTrack" },
@@ -16,7 +19,7 @@ export const viewport: Viewport = { themeColor: "#1F5FAF", width: "device-width"
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={inter.variable}>
+    <html lang="en" className={`${inter.variable} ${deva.variable} ${odia.variable}`}>
       <body className="min-h-dvh font-sans">
         <Providers>{children}</Providers>
       </body>

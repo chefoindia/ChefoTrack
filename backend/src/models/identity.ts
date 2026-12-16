@@ -92,6 +92,23 @@ oneTimeTokenSchema.index({ expiresAt: 1 }, { expireAfterSeconds: 0 });
 oneTimeTokenSchema.index({ userId: 1, purpose: 1 });
 export const OneTimeToken = model("OneTimeToken", oneTimeTokenSchema);
 
+/* ---------------- Four-digit e-mail codes (password reset / activation, e-mail verification) ---------------- */
+const emailCodeSchema = new Schema(
+  {
+    purpose: { type: String, enum: ["reset_password", "verify_email"], required: true },
+    userId: { type: ObjectId, ref: "User", required: true },
+    companyId: { type: ObjectId, ref: "Company", default: null },
+    codeHash: { type: String, required: true },
+    attempts: { type: Number, default: 0 },
+    expiresAt: { type: Date, required: true },
+    usedAt: { type: Date, default: null },
+  },
+  { timestamps: true },
+);
+emailCodeSchema.index({ expiresAt: 1 }, { expireAfterSeconds: 3600 });
+emailCodeSchema.index({ userId: 1, purpose: 1, createdAt: -1 });
+export const EmailCode = model("EmailCode", emailCodeSchema);
+
 /* ---------------- Departments / designations ---------------- */
 const named = () =>
   new Schema(

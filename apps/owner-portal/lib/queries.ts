@@ -19,6 +19,12 @@ export function useSettings(enabled = true) {
   });
 }
 
+/** Work zones are an opt-in feature (Settings → Features). Off, or still loading: zone parts stay hidden. */
+export function useZonesOn() {
+  const s = useSettings();
+  return s.data?.settings.features?.zones === true;
+}
+
 /** Up to 200 employees for pickers (the API's page limit). */
 export function useEmployeeOptions(enabled = true) {
   const { can } = useAuth();

@@ -1,3 +1,4 @@
+import { withLiveFigures } from "../attendance/attendance.service";
 import { Router, type Response } from "express";
 import { Types } from "mongoose";
 import { z } from "zod";
@@ -11,7 +12,6 @@ import { audit } from "../../utils/audit";
 import { addDays, dateIn, dateRange, fmtTime, instantAt } from "../../utils/time";
 import { routeDistance } from "../../utils/geo";
 import { loadSettings } from "../settings/settings.service";
-import { entitlements } from "../subscriptions/subscriptions.service";
 
 const r = Router();
 r.use(authenticate, requirePermission("reports.view"));
@@ -73,7 +73,7 @@ async function build(type: ReportType, companyId: Types.ObjectId, scope: Types.O
       const f: Record<string, unknown> = { ...base, date: { $gte: from, $lte: to } };
       if (type === "late") f.late = true;
       if (type === "overtime") f.overtimeMinutes = { $gt: 0 };
-      const rows = await Attendance.find(f).sort({ date: 1 }).lean();
+      const rows = await withLiveFigures(await Attendance.find(f).sort({ date: 1 }).lean());
       return {
         title: `${REPORT_TYPES[type]} · ${range}`,
         columns: [
@@ -272,11 +272,8 @@ r.get(
     if (!(type in REPORT_TYPES)) throw badRequest(`Unknown report. Choose one of: ${Object.keys(REPORT_TYPES).join(", ")}.`);
     const companyId = cid(req);
     const q = req.query as unknown as z.infer<typeof query>;
-    const ent = await entitlements(companyId);
-    if (!ent.limits.reports) throw forbidden(`Your ${ent.planKey} plan does not include reports.`, "PLAN_FEATURE");
     if (q.format !== "json") {
       if (!req.auth!.permissions.has("reports.export")) throw forbidden("Missing permission: reports.export.", "MISSING_PERMISSION");
-      if (!ent.limits.exports) throw forbidden(`Your ${ent.planKey} plan does not include exports.`, "PLAN_FEATURE");
     }
     const { tz } = await loadSettings(companyId);
     const t = await build(type, companyId, req.auth!.employeeScope, q, tz);

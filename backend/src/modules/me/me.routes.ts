@@ -5,6 +5,7 @@ import { validate } from "../../middleware/validate";
 import { Employee, EmployeeDevice, SupportRequest, User } from "../../models";
 import { ah, badRequest } from "../../utils/errors";
 import { audit } from "../../utils/audit";
+import { notifyUser } from "../../services/notify";
 import { employeeView } from "../employees/employees.service";
 import { requireRole, cid } from "../../middleware/auth";
 
@@ -84,10 +85,18 @@ r.patch(
 /** Contact ChefoTech support from the portal. */
 r.post(
   "/support",
-  requireRole("company_owner", "company_admin", "supervisor"),
-  validate(z.object({ subject: z.string().trim().min(3).max(120), message: z.string().trim().min(5).max(4000) })),
+  requireRole("company_owner", "company_admin", "supervisor", "employee"),
+  validate(z.object({ subject: z.string().trim().min(3).max(120), message: z.string().trim().min(5).max(4000), kind: z.enum(["general", "account_deletion"]).default("general") })),
   ah(async (req, res) => {
     const s = await SupportRequest.create({ ...req.body, companyId: cid(req), userId: req.auth!.userId });
+    // An employee's request also reaches the company's owner and admins, who manage that account.
+    if (req.auth!.role === "employee") {
+      const me = await User.findById(req.auth!.userId, { name: 1 }).lean();
+      const staff = await User.find({ companyId: cid(req), role: { $in: ["company_owner", "company_admin"] }, status: "active" }, { _id: 1 }).lean();
+      const title = req.body.kind === "account_deletion" ? `${me?.name ?? "An employee"} asked to delete their account` : `Support request from ${me?.name ?? "an employee"}`;
+      await Promise.all(staff.map((u) => notifyUser(cid(req), u._id, "support.request", title, req.body.subject, { supportRequestId: String(s._id), employeeId: String(req.auth!.employeeId), kind: req.body.kind })));
+    }
+    await audit(req, { action: "support.request", entity: "SupportRequest", entityId: s._id, meta: { kind: req.body.kind } });
     res.status(201).json({ request: s });
   }),
 );

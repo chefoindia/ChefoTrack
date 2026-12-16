@@ -20,6 +20,7 @@ class ChefoTrackApp : Application(), Configuration.Provider {
     @Inject lateinit var tokens: TokenStore
     @Inject lateinit var session: WorkSessionManager
     @Inject lateinit var scheduler: SyncScheduler
+    @Inject lateinit var reminders: `in`.chefotech.chefotrack.field.tracking.CheckInReminderScheduler
     @Inject @AppScope lateinit var scope: CoroutineScope
 
     override val workManagerConfiguration: Configuration
@@ -30,6 +31,12 @@ class ChefoTrackApp : Application(), Configuration.Provider {
         Notifications.createChannels(this)
         // When the server refuses the refresh token, stop tracking and wipe local session data.
         scope.launch { tokens.sessionEnded.collect { session.onSessionEnded() } }
-        scope.launch { if (tokens.hasSession()) scheduler.ensurePeriodic() }
+        scope.launch {
+            if (tokens.hasSession()) {
+                scheduler.ensurePeriodic()
+                reminders.schedule()
+                `in`.chefotech.chefotrack.field.push.TaskAlertWorker.schedule(this@ChefoTrackApp)
+            }
+        }
     }
 }

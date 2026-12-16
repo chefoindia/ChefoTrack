@@ -23,8 +23,12 @@ import meRoutes from "./modules/me/me.routes";
 import { activity, auditRoutes, dashboard } from "./modules/dashboard/dashboard.routes";
 import reportRoutes from "./modules/reports/reports.routes";
 import adminRoutes from "./modules/admin/admin.routes";
+import billingRoutes from "./modules/billing/billing.routes";
+import leadRoutes from "./modules/leads/leads.routes";
 import { buildOpenApi } from "./docs/openapi";
 
+import { mySopRoutes, sopRoutes } from "./modules/sops/sops.routes";
+import { myTaskRoutes, taskRoutes } from "./modules/tasks/tasks.routes";
 export const MOUNTS: [string, Router, string][] = [
   ["/auth", authRoutes, "Auth"],
   ["/employees", employeeRoutes, "Employees"],
@@ -38,12 +42,18 @@ export const MOUNTS: [string, Router, string][] = [
   ["/zones", zoneRoutes, "Zones"],
   ["/leaves", leaveRoutes, "Leaves"],
   ["/notifications", notificationRoutes, "Notifications"],
+  ["/me/sops", mySopRoutes, "My SOPs"],
+  ["/me/tasks", myTaskRoutes, "My tasks"],
   ["/me", meRoutes, "Me"],
+  ["/sops", sopRoutes, "SOPs"],
+  ["/tasks", taskRoutes, "Tasks"],
   ["/dashboard", dashboard, "Dashboard"],
   ["/activity", activity, "Activity"],
   ["/reports", reportRoutes, "Reports"],
   ["/audit", auditRoutes, "Audit"],
+  ["/billing", billingRoutes, "Billing"],
   ["/admin", adminRoutes, "Super admin"],
+  ["/leads", leadRoutes, "Website leads"],
 ];
 
 export function createApp(): Express {

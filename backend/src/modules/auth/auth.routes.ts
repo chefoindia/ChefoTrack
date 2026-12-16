@@ -1,15 +1,20 @@
+import { z } from "zod";
 import { Router, type Request, type Response, type CookieOptions } from "express";
 import rateLimit from "express-rate-limit";
 import { Types } from "mongoose";
+import { noteChange } from "../billing/billing.service";
 import { env, isProd, isTest } from "../../config/env";
 import { authenticate } from "../../middleware/auth";
 import { validate } from "../../middleware/validate";
-import { RefreshSession, User, Company } from "../../models";
+import { RefreshSession, User, Company, Employee } from "../../models";
 import { ah, notFound } from "../../utils/errors";
+import { invalidateAuthCache } from "../../middleware/auth";
 import { audit } from "../../utils/audit";
 import { button, sendMail } from "../../services/mailer";
 import * as svc from "./auth.service";
 import {
+  codeSchema,
+  otpVerifySchema,
   changePasswordSchema,
   emailSchema,
   loginSchema,
@@ -30,6 +35,8 @@ const cookieOpts = (expires?: Date): CookieOptions => ({
 });
 
 const strict = rateLimit({ windowMs: 15 * 60_000, limit: isTest ? 10_000 : 30, standardHeaders: true, legacyHeaders: false });
+const otpLimit = rateLimit({ windowMs: 15 * 60_000, limit: isTest ? 10_000 : 12, standardHeaders: true, legacyHeaders: false });
+const dev = !env.MAIL_ENABLED && !isProd;
 const meta = (req: Request) => ({ userAgent: req.get("user-agent") ?? "", ip: req.ip ?? "" });
 
 /** Web keeps the refresh token in an HttpOnly cookie; Android receives it in the body for encrypted storage. */
@@ -54,7 +61,7 @@ r.post(
     res.status(201);
     sendTokens(res, "web", tokens, {
       ...(await svc.me(userId)),
-      ...(!env.MAIL_ENABLED && !isProd ? { devVerificationLink: mail.devLink } : {}),
+      ...(dev ? { devVerificationLink: mail.devLink, devVerificationCode: mail.code } : {}),
     });
   }),
 );
@@ -112,16 +119,75 @@ r.post(
   }),
 );
 
+/** Step 1 of forgot-password / first-time activation: e-mail a 4-digit code. Same answer for unknown e-mails. */
+r.post(
+  "/otp/request",
+  otpLimit,
+  validate(emailSchema.extend({ purpose: z.enum(["reset_password", "activate"]).optional() })),
+  ah(async (req, res) => {
+    const user = await User.findOne({ email: req.body.email, status: { $in: ["active", "invited"] } }).lean();
+    let devCode: string | undefined;
+    if (user) {
+      const code = await svc.issueCode("reset_password", user._id, (user.companyId as Types.ObjectId) ?? null);
+      if (code) {
+        await svc.mailResetCode(user.email!, user.name, code, user.status === "invited");
+        devCode = code;
+      }
+    }
+    res.json({
+      ok: true,
+      message: "If that e-mail has a ChefoTrack account, a 4-digit code is on its way.",
+      expiresInSeconds: svc.CODE_TTL_S,
+      resendAfterSeconds: svc.CODE_RESEND_S,
+      ...(dev && devCode ? { devCode } : {}),
+    });
+  }),
+);
+
+/** Step 2: trade a correct code for a short-lived reset token. */
+r.post(
+  "/otp/verify",
+  otpLimit,
+  validate(otpVerifySchema),
+  ah(async (req, res) => {
+    const user = await User.findOne({ email: req.body.email, status: { $in: ["active", "invited"] } }, { _id: 1, companyId: 1 }).lean();
+    await svc.checkCode("reset_password", user?._id, req.body.code);
+    const resetToken = await svc.issueOneTime("reset_password", user!._id, (user!.companyId as Types.ObjectId) ?? null, svc.CODE_TTL_S / 3600);
+    res.json({ resetToken, expiresInSeconds: svc.CODE_TTL_S });
+  }),
+);
+
 r.post(
   "/reset-password",
   strict,
   validate(resetSchema),
   ah(async (req, res) => {
     const t = await svc.consumeOneTime("reset_password", req.body.token);
-    await User.updateOne({ _id: t.userId }, { $set: { passwordHash: await svc.hashPassword(req.body.password), passwordChangedAt: new Date(), failedLogins: 0, lockedUntil: null } });
+    const before = await User.findById(t.userId, { status: 1, employeeId: 1, role: 1 }).lean();
+    if (!before || !["active", "invited"].includes(before.status as string)) throw notFound("Account");
+    const activating = before.status === "invited";
+    await User.updateOne(
+      { _id: t.userId },
+      {
+        $set: {
+          passwordHash: await svc.hashPassword(req.body.password),
+          passwordChangedAt: new Date(),
+          failedLogins: 0,
+          lockedUntil: null,
+          // Getting the code or link proves the inbox, and an invited account becomes active.
+          emailVerifiedAt: new Date(),
+          ...(activating ? { status: "active" } : {}),
+        },
+      },
+    );
+    if (activating && before.employeeId) {
+      await Employee.updateOne({ _id: before.employeeId, status: "invited" }, { $set: { status: "active" } });
+      if (before.companyId) noteChange(before.companyId as Types.ObjectId);
+    }
     await RefreshSession.updateMany({ userId: t.userId, revokedAt: null }, { $set: { revokedAt: new Date(), revokedReason: "password_reset" } });
-    await audit(null, { companyId: t.companyId as Types.ObjectId, action: "auth.password_reset", entity: "User", entityId: t.userId });
-    res.json({ ok: true });
+    invalidateAuthCache(String(t.userId));
+    await audit(null, { companyId: t.companyId as Types.ObjectId, action: activating ? "account.activated" : "auth.password_reset", entity: "User", entityId: t.userId });
+    res.json({ ok: true, role: before.role });
   }),
 );
 
@@ -136,15 +202,28 @@ r.post(
   }),
 );
 
-r.post(
-  "/resend-verification",
-  authenticate,
-  ah(async (req, res) => {
+const sendVerificationHandler = ah(async (req, res) => {
     const u = await User.findById(req.auth!.userId).lean();
     if (!u?.email) throw notFound("E-mail");
     if (u.emailVerifiedAt) return res.json({ ok: true, alreadyVerified: true });
     const m = await svc.sendVerification(u._id, (u.companyId as Types.ObjectId) ?? null, u.email, u.name);
-    res.json({ ok: true, ...(!env.MAIL_ENABLED && !isProd ? { devLink: m.devLink } : {}) });
+    // Signed in, so saying "the last code is still on its way" reveals nothing.
+    if (m.cooldown) return res.json({ ok: true, cooldown: true, message: "A code was sent less than a minute ago. Use that code, or try again shortly.", resendAfterSeconds: svc.CODE_RESEND_S });
+    res.json({ ok: true, resendAfterSeconds: svc.CODE_RESEND_S, ...(dev && m.code ? { devLink: m.devLink, devCode: m.code } : {}) });
+  });
+r.post("/resend-verification", authenticate, sendVerificationHandler);
+r.post("/verify-email/send", authenticate, sendVerificationHandler);
+r.post(
+  "/verify-email/code",
+  authenticate,
+  otpLimit,
+  validate(codeSchema),
+  ah(async (req, res) => {
+    await svc.checkCode("verify_email", req.auth!.userId, req.body.code);
+    const user = await User.findByIdAndUpdate(req.auth!.userId, { $set: { emailVerifiedAt: new Date() } }, { new: true }).lean();
+    if (user?.role === "company_owner" && user.companyId) await Company.updateOne({ _id: user.companyId }, { $set: { emailVerifiedAt: new Date() } });
+    await audit(req, { action: "auth.email_verified", entity: "User", entityId: req.auth!.userId });
+    res.json({ ok: true });
   }),
 );
 

@@ -23,6 +23,7 @@ class BootReceiver : BroadcastReceiver() {
     @Inject lateinit var tokens: TokenStore
     @Inject lateinit var controller: TrackingController
     @Inject lateinit var scheduler: SyncScheduler
+    @Inject lateinit var reminders: CheckInReminderScheduler
 
     override fun onReceive(context: Context, intent: Intent) {
         if (intent.action != Intent.ACTION_BOOT_COMPLETED && intent.action != Intent.ACTION_MY_PACKAGE_REPLACED) return
@@ -31,6 +32,8 @@ class BootReceiver : BroadcastReceiver() {
             try {
                 if (!tokens.hasSession()) return@launch
                 scheduler.ensurePeriodic()
+                // Alarms do not survive a reboot or an update: arm the missed check-in reminder again.
+                reminders.schedule()
                 val s = settings.current()
                 if (s.checkedIn) {
                     when (controller.start(fromBackground = true)) {

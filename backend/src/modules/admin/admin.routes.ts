@@ -8,8 +8,10 @@ import {
   AuditLog,
   Company,
   Employee,
+  Invoice,
+  Payment,
+  Lead,
   LocationRecord,
-  Plan,
   RefreshSession,
   Subscription,
   SupportRequest,
@@ -20,7 +22,9 @@ import { ah, badRequest, notFound } from "../../utils/errors";
 import { escapeRegex, pageQuery, paged } from "../../utils/pagination";
 import { audit } from "../../utils/audit";
 import { dateIn } from "../../utils/time";
-import { ensurePlans } from "../subscriptions/subscriptions.service";
+import { DateTime } from "luxon";
+import { generateInvoice, monthOf, pricing } from "../billing/billing.service";
+import { gatewayStatus, recordPayment } from "../billing/payments.service";
 import { dayHistory } from "../tracking/history.service";
 
 /* ChefoTech platform administration. Company data is visible here as
@@ -42,14 +46,15 @@ r.get(
       User.countDocuments(),
       Attendance.countDocuments({ date: today, "checkIn.at": { $ne: null } }),
       LocationRecord.countDocuments({ receivedAt: { $gte: new Date(Date.now() - 86400_000) } }),
-      Subscription.aggregate([{ $group: { _id: { plan: "$planKey", status: "$status" }, n: { $sum: 1 } } }]),
+      Invoice.aggregate([{ $match: { status: { $ne: "void" } } }, { $group: { _id: "$status", n: { $sum: 1 }, total: { $sum: "$total" } } }]),
     ]);
     const growth = await Company.aggregate([
       { $match: { createdAt: { $gte: new Date(Date.now() - 180 * 86400_000) } } },
       { $group: { _id: { $dateToString: { format: "%Y-%m", date: "$createdAt" } }, n: { $sum: 1 } } },
       { $sort: { _id: 1 } },
     ]);
-    res.json({ companies, active, suspended, employees, users, checkedInToday, points24h, subscriptions: subs, growth });
+    const billable = await Employee.countDocuments({ deletedAt: null, status: "active" });
+    res.json({ companies, active, suspended, employees, users, checkedInToday, points24h, invoices: subs, billableEmployees: billable, pricing: pricing(), growth });
   }),
 );
 
@@ -123,19 +128,22 @@ r.patch(
   }),
 );
 
+/** Free-trial end date. Days up to and including it are not charged. */
 r.put(
-  "/companies/:id/subscription",
-  validate(z.object({ planKey: z.string().min(1), status: z.enum(["trial", "active", "past_due", "suspended", "cancelled"]), trialEndsAt: z.coerce.date().nullable().optional(), currentPeriodEnd: z.coerce.date().nullable().optional() })),
+  "/companies/:id/trial",
+  validate(z.object({ trialEndsAt: z.coerce.date().nullable() })),
   ah(async (req, res) => {
     const c = await Company.findById(req.params.id, { _id: 1 }).lean();
     if (!c) throw notFound("Company");
-    if (!(await Plan.exists({ key: req.body.planKey }))) throw badRequest("Unknown plan.");
     const sub = await Subscription.findOneAndUpdate(
       { companyId: c._id },
-      { $set: { ...req.body }, $push: { history: { at: new Date(), planKey: req.body.planKey, status: req.body.status, by: req.auth!.name } } },
+      {
+        $set: { trialEndsAt: req.body.trialEndsAt, status: req.body.trialEndsAt && req.body.trialEndsAt > new Date() ? "trial" : "active", planKey: "per_employee" },
+        $push: { history: { at: new Date(), planKey: "per_employee", status: req.body.trialEndsAt ? `trial until ${req.body.trialEndsAt.toISOString().slice(0, 10)}` : "trial removed", by: req.auth!.name } },
+      },
       { new: true, upsert: true },
     ).lean();
-    await audit(req, { companyId: c._id, action: "admin.subscription", entity: "Subscription", entityId: sub._id, after: req.body });
+    await audit(req, { companyId: c._id, action: "admin.trial", entity: "Subscription", entityId: sub._id, after: req.body });
     res.json({ subscription: sub });
   }),
 );
@@ -167,52 +175,111 @@ r.post(
   }),
 );
 
-/* ---------- plans (prices are data, set here) ---------- */
-const planBody = z.object({
-  key: z.string().trim().toLowerCase().regex(/^[a-z0-9_-]{2,30}$/),
-  name: z.string().trim().min(2).max(60),
-  description: z.string().max(300).default(""),
-  priceMonthly: z.number().min(0).nullable().default(null),
-  currency: z.string().length(3).default("INR"),
-  limits: z.object({
-    maxEmployees: z.number().int().min(1),
-    maxSupervisors: z.number().int().min(0),
-    maxZones: z.number().int().min(0),
-    historyRetentionDays: z.number().int().min(7).max(3650),
-    reports: z.boolean(),
-    advancedAnalytics: z.boolean(),
-    exports: z.boolean(),
-  }),
-  active: z.boolean().default(true),
-  sort: z.number().int().default(0),
-});
-r.get("/plans", ah(async (_req, res) => { await ensurePlans(); res.json({ items: await Plan.find().sort({ sort: 1 }).lean() }); }));
-r.post(
-  "/plans",
-  validate(planBody),
+/* ---------- billing (₹ per active employee per month; nothing is ever blocked) ---------- */
+const PERIOD = z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/, "Use YYYY-MM");
+
+r.get(
+  "/billing/invoices",
+  validate(pageQuery.extend({ status: z.enum(["unpaid", "paid", "void"]).optional(), period: PERIOD.optional(), companyId: objId.optional(), q: z.string().max(80).optional() }), "query"),
   ah(async (req, res) => {
-    const p = await Plan.create(req.body);
-    await audit(req, { action: "admin.plan_create", entity: "Plan", entityId: p._id, after: req.body });
-    res.status(201).json({ plan: p });
-  }),
-);
-r.patch(
-  "/plans/:key",
-  validate(planBody.omit({ key: true }).partial()),
-  ah(async (req, res) => {
-    const before = await Plan.findOne({ key: req.params.key }).lean();
-    if (!before) throw notFound("Plan");
-    const set: Record<string, unknown> = {};
-    for (const [k, v] of Object.entries(req.body)) {
-      if (k === "limits") for (const [lk, lv] of Object.entries(v as object)) set[`limits.${lk}`] = lv;
-      else set[k] = v;
+    const q = req.query as unknown as { page: number; limit: number; status?: string; period?: string; companyId?: string; q?: string };
+    const filter: Record<string, unknown> = {};
+    if (q.status) filter.status = q.status;
+    if (q.period) filter.period = q.period;
+    if (q.companyId) filter.companyId = new Types.ObjectId(q.companyId);
+    if (q.q) {
+      const rx = new RegExp(escapeRegex(q.q), "i");
+      filter.$or = [{ number: rx }, { "billTo.name": rx }, { "billTo.code": rx }];
     }
-    const p = await Plan.findOneAndUpdate({ key: req.params.key }, { $set: set }, { new: true }).lean();
-    await audit(req, { action: "admin.plan_update", entity: "Plan", entityId: before._id, before, after: req.body });
-    res.json({ plan: p });
+    const [items, total, sums] = await Promise.all([
+      Invoice.find(filter, { lines: 0, seller: 0 }).sort({ period: -1, number: -1 }).skip((q.page - 1) * q.limit).limit(q.limit).lean(),
+      Invoice.countDocuments(filter),
+      Invoice.aggregate([{ $match: filter }, { $group: { _id: "$status", n: { $sum: 1 }, total: { $sum: "$total" } } }]),
+    ]);
+    const paid = await Payment.aggregate([{ $match: { invoiceId: { $in: items.map((i) => i._id) }, status: "succeeded" } }, { $group: { _id: "$invoiceId", n: { $sum: "$amount" } } }]);
+    const pm = new Map(paid.map((p) => [String(p._id), Math.round(p.n * 100) / 100]));
+    res.json({ ...paged(items.map((i) => ({ ...i, paidAmount: pm.get(String(i._id)) ?? 0 })), q.page, q.limit, total), sums, gateway: gatewayStatus() });
   }),
 );
 
+r.get(
+  "/billing/invoices/:id",
+  validate(z.object({ id: objId }), "params"),
+  ah(async (req, res) => {
+    const inv = await Invoice.findById(req.params.id).lean();
+    if (!inv) throw notFound("Invoice");
+    const payments = await Payment.find({ invoiceId: inv._id }).sort({ paidAt: 1 }).lean();
+    const paidAmount = Math.round(payments.filter((p) => p.status === "succeeded").reduce((s, p) => s + p.amount, 0) * 100) / 100;
+    res.json({ invoice: inv, payments, paidAmount, balance: Math.max(0, Math.round((inv.total - paidAmount) * 100) / 100) });
+  }),
+);
+
+/** Money received offline (UPI, bank transfer, cash, cheque). Settles the bill when the full amount is in. */
+r.post(
+  "/billing/invoices/:id/payments",
+  validate(
+    z.object({
+      amount: z.number().positive().optional(),
+      method: z.enum(["upi", "bank_transfer", "cash", "cheque", "other"]),
+      reference: z.string().trim().max(120).default(""),
+      note: z.string().trim().max(300).default(""),
+      paidAt: z.coerce.date().optional(),
+    }),
+  ),
+  ah(async (req, res) => {
+    const r1 = await recordPayment({ invoiceId: req.params.id as string, ...req.body, recordedBy: req.auth!.name });
+    await audit(req, { companyId: r1.invoice!.companyId as Types.ObjectId, action: "admin.payment_record", entity: "Invoice", entityId: r1.invoice!._id, after: req.body });
+    res.status(201).json(r1);
+  }),
+);
+
+/** Undo a wrongly recorded payment: the payment is marked refunded and the bill goes back to unpaid. */
+r.post(
+  "/billing/payments/:id/reverse",
+  validate(z.object({ reason: z.string().trim().min(3).max(300) })),
+  ah(async (req, res) => {
+    const p = await Payment.findOneAndUpdate({ _id: req.params.id, status: "succeeded" }, { $set: { status: "refunded", note: `Reversed: ${req.body.reason}` } }, { new: true }).lean();
+    if (!p) throw notFound("Payment");
+    await Invoice.updateOne({ _id: p.invoiceId, status: "paid" }, { $set: { status: "unpaid", paidAt: null, paymentNote: "" } });
+    await audit(req, { companyId: p.companyId as Types.ObjectId, action: "admin.payment_reverse", entity: "Payment", entityId: p._id, meta: req.body });
+    res.json({ ok: true });
+  }),
+);
+
+/** Cancel a bill (issued by mistake). Paid bills cannot be cancelled. */
+r.post(
+  "/billing/invoices/:id/void",
+  validate(z.object({ reason: z.string().trim().min(3).max(300) })),
+  ah(async (req, res) => {
+    const inv = await Invoice.findOneAndUpdate({ _id: req.params.id, status: "unpaid" }, { $set: { status: "void", paymentNote: `Cancelled: ${req.body.reason}` } }, { new: true }).lean();
+    if (!inv) throw badRequest("Only an unpaid bill can be cancelled.");
+    await audit(req, { companyId: inv.companyId as Types.ObjectId, action: "admin.invoice_void", entity: "Invoice", entityId: inv._id, meta: req.body });
+    res.json({ invoice: inv });
+  }),
+);
+
+/** Make (or refresh, while unpaid) the bills of a finished month — for one company or all of them. */
+r.post(
+  "/billing/generate",
+  validate(z.object({ period: PERIOD, companyId: objId.optional(), refresh: z.boolean().default(false) })),
+  ah(async (req, res) => {
+    const { period, companyId, refresh } = req.body as { period: string; companyId?: string; refresh: boolean };
+    if (DateTime.now().setZone("Asia/Kolkata").toISODate()! <= monthOf(period).end) throw badRequest("Bills are made after the month ends.");
+    const companies = companyId ? [{ _id: new Types.ObjectId(companyId) }] : await Company.find({ status: { $ne: "deactivated" } }, { _id: 1 }).lean();
+    let created = 0;
+    let refreshed = 0;
+    let skipped = 0;
+    for (const c of companies) {
+      const before = await Invoice.findOne({ companyId: c._id, period }, { status: 1 }).lean();
+      const r1 = await generateInvoice(c._id, period, { refresh });
+      if (r1.created) created++;
+      else if (before && refresh && before.status === "unpaid") refreshed++;
+      else skipped++;
+    }
+    await audit(req, { action: "admin.billing_generate", entity: "Invoice", entityId: period, meta: { companyId, refresh, created, refreshed } });
+    res.json({ created, refreshed, skipped });
+  }),
+);
 r.get(
   "/audit",
   validate(pageQuery.extend({ companyId: objId.optional(), action: z.string().max(60).optional() }), "query"),
@@ -249,6 +316,37 @@ r.patch(
     const s = await SupportRequest.findByIdAndUpdate(req.params.id, { $set: req.body }, { new: true }).lean();
     if (!s) throw notFound("Support request");
     res.json({ request: s });
+  }),
+);
+
+/* Website leads ("Get a quotation" / "Call me back"). */
+const LEAD_STATUS = ["new", "contacted", "demo", "won", "lost"] as const;
+r.get(
+  "/leads",
+  validate(pageQuery.extend({ status: z.enum(LEAD_STATUS).optional(), q: z.string().trim().max(80).optional() }), "query"),
+  ah(async (req, res) => {
+    const q = req.query as unknown as { page: number; limit: number; status?: string; q?: string };
+    const filter: Record<string, unknown> = {};
+    if (q.status) filter.status = q.status;
+    if (q.q) {
+      const rx = new RegExp(escapeRegex(q.q), "i");
+      filter.$or = [{ name: rx }, { phone: rx }, { company: rx }, { city: rx }];
+    }
+    const [items, total, counts] = await Promise.all([
+      Lead.find(filter).sort({ createdAt: -1 }).skip((q.page - 1) * q.limit).limit(q.limit).lean(),
+      Lead.countDocuments(filter),
+      Lead.aggregate<{ _id: string; n: number }>([{ $group: { _id: "$status", n: { $sum: 1 } } }]),
+    ]);
+    res.json({ ...paged(items, q.page, q.limit, total), counts: Object.fromEntries(counts.map((c) => [c._id, c.n])) });
+  }),
+);
+r.patch(
+  "/leads/:id",
+  validate(z.object({ status: z.enum(LEAD_STATUS).optional(), notes: z.string().max(4000).optional() })),
+  ah(async (req, res) => {
+    const lead = await Lead.findByIdAndUpdate(req.params.id, { $set: req.body }, { new: true }).lean();
+    if (!lead) throw notFound("Lead");
+    res.json({ lead });
   }),
 );
 

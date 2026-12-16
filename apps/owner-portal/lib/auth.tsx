@@ -18,7 +18,7 @@ interface AuthValue {
   isRole: (...roles: Role[]) => boolean;
   fmt: Formatter;
   login: (identifier: string, password: string) => Promise<MeResponse>;
-  register: (body: Record<string, unknown>) => Promise<{ me: MeResponse; devVerificationLink?: string }>;
+  register: (body: Record<string, unknown>) => Promise<{ me: MeResponse; devVerificationLink?: string; devVerificationCode?: string }>;
   logout: () => Promise<void>;
   reloadMe: () => Promise<MeResponse | null>;
 }
@@ -109,7 +109,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       boot = Promise.resolve(m);
       setMe(m);
       setStatus("authenticated");
-      return { me: m, devVerificationLink: res.devVerificationLink };
+      return { me: m, devVerificationLink: res.devVerificationLink, devVerificationCode: res.devVerificationCode };
     },
     [qc],
   );

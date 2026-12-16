@@ -24,7 +24,7 @@ export async function sendInvitation(user: { _id: Types.ObjectId; name: string; 
   let emailed = false;
   if (user.email) {
     const howToLogin = employeeCode
-      ? `<p>After you set your password, install <b>ChefoTrack Field</b> and sign in with company code <b>${company.code}</b> and employee ID <b>${employeeCode}</b> (or your e-mail).</p>`
+      ? `<p><b>Two ways to start:</b></p><ol><li>Tap the button below and set your password, <i>or</i></li><li>Install <b>ChefoTrack Field</b>, tap <b>First time? Set your password</b>, enter this e-mail and the 4-digit code we send you.</li></ol><p>Then sign in to ChefoTrack Field with this e-mail and your password (or company code <b>${company.code}</b> and employee ID <b>${employeeCode}</b>).</p>`
       : `<p>After you set your password, sign in at <a href="${env.OWNER_PORTAL_URL}/login">${env.OWNER_PORTAL_URL}</a>.</p>`;
     const m = await sendMail(user.email, `${company.name} invited you to ChefoTrack`, `Hello ${user.name}`, `<p>${company.name} uses ChefoTrack for attendance and field work.</p>${howToLogin}${button(link, "Activate your account")}<p>This invitation is valid for ${hours} hours.</p>`, link);
     emailed = m.sent;

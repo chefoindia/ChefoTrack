@@ -1,3 +1,4 @@
+import { requireFeature } from "../settings/settings.service";
 import { Router } from "express";
 import { Types } from "mongoose";
 import { z } from "zod";
@@ -268,6 +269,7 @@ breaks.use(authenticate);
 breaks.post(
   "/start",
   requireEmployee,
+  requireFeature("breaks"),
   validate(fixSchema.extend({ type: z.string().trim().min(1).max(30) })),
   ah(async (req, res) => {
     const e = await selfEmployee(req.auth!.employeeId!);

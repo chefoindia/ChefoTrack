@@ -1,8 +1,10 @@
 package `in`.chefotech.chefotrack.field.ui.navigation
 
+import android.net.Uri
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.List
@@ -11,7 +13,12 @@ import androidx.compose.material.icons.filled.Person
 import androidx.compose.material3.Icon
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.BadgedBox
+import androidx.compose.material3.Badge
 import androidx.compose.material3.Scaffold
+import `in`.chefotech.chefotrack.field.ui.components.BrandTopBar
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -37,6 +44,11 @@ import `in`.chefotech.chefotrack.field.ui.home.HomeScreen
 import `in`.chefotech.chefotrack.field.ui.leaves.LeavesScreen
 import `in`.chefotech.chefotrack.field.ui.login.LoginScreen
 import `in`.chefotech.chefotrack.field.ui.notifications.NotificationsScreen
+import `in`.chefotech.chefotrack.field.ui.password.ForgotPasswordViewModel
+import `in`.chefotech.chefotrack.field.ui.password.ResetPasswordScreen
+import `in`.chefotech.chefotrack.field.ui.sops.SopDetailScreen
+import `in`.chefotech.chefotrack.field.ui.sops.SopsScreen
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import `in`.chefotech.chefotrack.field.ui.permissions.PermissionsScreen
 import `in`.chefotech.chefotrack.field.ui.profile.ProfileScreen
 import `in`.chefotech.chefotrack.field.ui.root.RootViewModel
@@ -52,8 +64,24 @@ object Routes {
     const val NOTIFICATIONS = "notifications"
     const val PROFILE = "profile"
     const val DIAGNOSTICS = "diagnostics"
+    const val RESET_PASSWORD = "reset-password?mode={mode}&email={email}"
+    const val SOPS = "sops"
+    const val SOP = "sops/{id}"
+    const val TASKS = "tasks"
+    const val TASK = "tasks/{id}"
+
+    fun task(id: String) = "tasks/${Uri.encode(id)}"
 
     fun permissions(onboarding: Boolean) = "permissions?onboarding=$onboarding"
+
+    /** Forgot password ([activate] false) or first-time "Set your password" ([activate] true). */
+    fun resetPassword(activate: Boolean, email: String) =
+        "reset-password?mode=${if (activate) ForgotPasswordViewModel.MODE_ACTIVATE else ForgotPasswordViewModel.MODE_RESET}&email=${Uri.encode(email)}"
+
+    fun sop(id: String) = "sops/${Uri.encode(id)}"
+
+    /** Login's SavedStateHandle key: the e-mail to prefill after a password was set. */
+    const val PREFILL_EMAIL = "prefillEmail"
 }
 
 private data class Tab(val route: String, val label: String, val icon: ImageVector)
@@ -62,8 +90,8 @@ private data class Tab(val route: String, val label: String, val icon: ImageVect
 private val tabs = listOf(
     Tab(Routes.HOME, "Today", Icons.Filled.Home),
     Tab(Routes.HISTORY, "History", Icons.Filled.List),
+    Tab(Routes.TASKS, "Tasks", Icons.Filled.CheckCircle),
     Tab(Routes.LEAVES, "Leaves", Icons.Filled.DateRange),
-    Tab(Routes.NOTIFICATIONS, "Alerts", Icons.Filled.Notifications),
     Tab(Routes.PROFILE, "Profile", Icons.Filled.Person),
 )
 
@@ -88,12 +116,55 @@ fun AppNav(root: RootViewModel, start: String) {
     val backStack by nav.currentBackStackEntryAsState()
     val current = backStack?.destination?.route
     val showBar = tabs.any { it.route == current }
+    val features by root.features.collectAsStateWithLifecycle()
+    val unread by root.unread.collectAsStateWithLifecycle()
+    // Re-count unread whenever the screen changes (e.g. coming back from Notifications), and every minute.
+    LaunchedEffect(current) { if (current != null && current != Routes.LOGIN) root.refreshUnread() }
+    LaunchedEffect(Unit) {
+        while (true) {
+            kotlinx.coroutines.delay(60_000)
+            root.refreshUnread()
+        }
+    }
+    val taskSummary by root.taskSummary.collectAsStateWithLifecycle()
+    // The Tasks tab appears once the employee has been given a task (and stays, with the done ones).
+    val showTasks = features.tasks && (taskSummary?.total ?: 0) > 0
+    val visibleTabs = tabs.filter { (it.route != Routes.LEAVES || features.leaves) && (it.route != Routes.TASKS || showTasks) }
+    // A tapped task notification: open that task once the app is past sign-in.
+    val openTask by root.openTask.collectAsStateWithLifecycle()
+    LaunchedEffect(openTask, current) {
+        val id = openTask ?: return@LaunchedEffect
+        if (current == null || current == Routes.LOGIN || current == Routes.CONSENT || current?.startsWith("permissions") == true) return@LaunchedEffect
+        root.openTaskHandled()
+        nav.navigate(Routes.task(id)) { launchSingleTop = true }
+    }
+    // Leaves switched off while it is open: go back to Today.
+    LaunchedEffect(features.leaves, current) {
+        if (!features.leaves && current == Routes.LEAVES) nav.navigate(Routes.HOME) { popUpTo(Routes.HOME) { inclusive = false }; launchSingleTop = true }
+    }
 
     Scaffold(
+        topBar = {
+            if (showBar) {
+                BrandTopBar(actions = {
+                    IconButton(onClick = { nav.navigate(Routes.NOTIFICATIONS) { launchSingleTop = true } }) {
+                        BadgedBox(badge = {
+                            if (unread > 0) Badge { Text(if (unread > 99) "99+" else unread.toString()) }
+                        }) {
+                            Icon(
+                                Icons.Filled.Notifications,
+                                contentDescription = if (unread > 0) "Notifications, $unread unread" else "Notifications",
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                    }
+                })
+            }
+        },
         bottomBar = {
             if (showBar) {
                 NavigationBar {
-                    tabs.forEach { tab ->
+                    visibleTabs.forEach { tab ->
                         NavigationBarItem(
                             selected = current == tab.route,
                             onClick = {
@@ -103,7 +174,11 @@ fun AppNav(root: RootViewModel, start: String) {
                                     restoreState = true
                                 }
                             },
-                            icon = { Icon(tab.icon, contentDescription = tab.label) },
+                            icon = {
+                                val todo = if (tab.route == Routes.TASKS) taskSummary?.toDo ?: 0 else 0
+                                if (todo > 0) BadgedBox(badge = { Badge { Text(todo.toString()) } }) { Icon(tab.icon, contentDescription = "${tab.label}, $todo to do") }
+                                else Icon(tab.icon, contentDescription = tab.label)
+                            },
                             label = { Text(tab.label) },
                         )
                     }
@@ -112,11 +187,41 @@ fun AppNav(root: RootViewModel, start: String) {
         },
     ) { pad ->
         NavHost(nav, startDestination = start, modifier = Modifier.padding(pad).consumeWindowInsets(pad)) {
-            composable(Routes.LOGIN) {
-                LoginScreen(hiltViewModel(), signedOutMessage) {
+            composable(Routes.LOGIN) { entry ->
+                val prefill by entry.savedStateHandle.getStateFlow<String?>(Routes.PREFILL_EMAIL, null).collectAsStateWithLifecycle()
+                LoginScreen(
+                    hiltViewModel(),
+                    signedOutMessage = signedOutMessage,
+                    prefillEmail = prefill,
+                    onPrefillConsumed = { entry.savedStateHandle[Routes.PREFILL_EMAIL] = null },
+                    onForgotPassword = { email -> nav.navigate(Routes.resetPassword(activate = false, email = email)) },
+                    onSetPassword = { email -> nav.navigate(Routes.resetPassword(activate = true, email = email)) },
+                ) {
                     signedOutMessage = null
                     scope.launch { nav.resetTo(root.nextAfterLogin()) }
                 }
+            }
+            composable(
+                Routes.RESET_PASSWORD,
+                arguments = listOf(
+                    navArgument("mode") { type = NavType.StringType; defaultValue = ForgotPasswordViewModel.MODE_RESET },
+                    navArgument("email") { type = NavType.StringType; defaultValue = "" },
+                ),
+            ) {
+                ResetPasswordScreen(
+                    hiltViewModel(),
+                    onBack = { nav.popBackStack() },
+                    onDone = { email ->
+                        nav.previousBackStackEntry?.savedStateHandle?.set(Routes.PREFILL_EMAIL, email)
+                        nav.popBackStack()
+                    },
+                )
+            }
+            composable(Routes.SOPS) {
+                SopsScreen(hiltViewModel(), onBack = { nav.popBackStack() }, onOpen = { id -> nav.navigate(Routes.sop(id)) })
+            }
+            composable(Routes.SOP, arguments = listOf(navArgument("id") { type = NavType.StringType })) {
+                SopDetailScreen(hiltViewModel(), onBack = { nav.popBackStack() })
             }
             composable(Routes.CONSENT) {
                 val profileVm: `in`.chefotech.chefotrack.field.ui.profile.ProfileViewModel = hiltViewModel()
@@ -144,16 +249,37 @@ fun AppNav(root: RootViewModel, start: String) {
                     onOpenPermissions = { nav.navigate(Routes.permissions(false)) },
                     onOpenDiagnostics = { nav.navigate(Routes.DIAGNOSTICS) },
                     onNeedConsent = { nav.resetTo(Routes.CONSENT) },
+                    onOpenSops = { nav.navigate(Routes.SOPS) },
+                    tasksCard = {
+                        if (features.tasks) {
+                            `in`.chefotech.chefotrack.field.ui.tasks.HomeTasksCard(
+                                hiltViewModel(),
+                                onOpen = { id -> nav.navigate(Routes.task(id)) },
+                                onOpenAll = {
+                                    nav.navigate(Routes.TASKS) {
+                                        popUpTo(Routes.HOME) { saveState = true }
+                                        launchSingleTop = true
+                                        restoreState = true
+                                    }
+                                },
+                            )
+                        }
+                    },
                 )
+            }
+            composable(Routes.TASKS) { `in`.chefotech.chefotrack.field.ui.tasks.TasksScreen(hiltViewModel(), onOpen = { id -> nav.navigate(Routes.task(id)) }) }
+            composable(Routes.TASK, arguments = listOf(navArgument("id") { type = NavType.StringType })) {
+                `in`.chefotech.chefotrack.field.ui.tasks.TaskDetailScreen(hiltViewModel(), onBack = { nav.popBackStack() })
             }
             composable(Routes.HISTORY) { HistoryScreen(hiltViewModel()) }
             composable(Routes.LEAVES) { LeavesScreen(hiltViewModel()) }
-            composable(Routes.NOTIFICATIONS) { NotificationsScreen(hiltViewModel()) }
+            composable(Routes.NOTIFICATIONS) { NotificationsScreen(hiltViewModel(), onBack = { nav.popBackStack() }, onOpenSop = { id -> nav.navigate(Routes.sop(id)) }, onOpenTask = { id -> nav.navigate(Routes.task(id)) }) }
             composable(Routes.PROFILE) {
                 ProfileScreen(
                     hiltViewModel(),
                     onOpenDiagnostics = { nav.navigate(Routes.DIAGNOSTICS) },
                     onOpenPermissions = { nav.navigate(Routes.permissions(false)) },
+                    onOpenSops = { nav.navigate(Routes.SOPS) },
                     onSignedOut = { nav.resetTo(Routes.LOGIN) },
                 )
             }

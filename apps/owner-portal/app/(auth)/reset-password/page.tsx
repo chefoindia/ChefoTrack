@@ -39,7 +39,7 @@ function ResetForm() {
       <>
         <AuthHeading title="Link incomplete" description="This reset link is missing its token. Open the link from your e-mail again, or ask for a new one." />
         <Link href="/forgot-password" className="text-sm font-medium text-brand-600 hover:underline">
-          Request a new link
+          Request a new code
         </Link>
       </>
     );
@@ -65,7 +65,7 @@ function ResetForm() {
           <FormAlert>
             {error}{" "}
             <Link href="/forgot-password" className="font-medium underline">
-              Request a new link
+              Request a new code
             </Link>
           </FormAlert>
         </div>

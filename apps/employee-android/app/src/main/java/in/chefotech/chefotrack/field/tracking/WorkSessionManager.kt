@@ -6,8 +6,11 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import `in`.chefotech.chefotrack.field.data.api.CheckInResponse
 import `in`.chefotech.chefotrack.field.data.api.CheckOutResponse
 import `in`.chefotech.chefotrack.field.data.api.FixRequest
+import `in`.chefotech.chefotrack.field.data.api.ResumeRequest
 import `in`.chefotech.chefotrack.field.data.repository.AccountRepository
 import `in`.chefotech.chefotrack.field.data.repository.AttendanceRepository
+import `in`.chefotech.chefotrack.field.data.repository.SopRepository
+import `in`.chefotech.chefotrack.field.data.repository.TaskRepository
 import `in`.chefotech.chefotrack.field.data.repository.TodayState
 import `in`.chefotech.chefotrack.field.data.repository.TrackingRepository
 import `in`.chefotech.chefotrack.field.data.settings.SettingsStore
@@ -28,8 +31,12 @@ class WorkSessionManager @Inject constructor(
     private val settings: SettingsStore,
     private val controller: TrackingController,
     private val scheduler: SyncScheduler,
+    private val sops: SopRepository,
+    private val tasks: TaskRepository,
+    private val reminders: CheckInReminderScheduler,
 ) {
-    private suspend fun fixRequest(loc: Location?): FixRequest = FixRequest(
+    private suspend fun fixRequest(loc: Location?, resume: ResumeRequest? = null): FixRequest = FixRequest(
+        resume = resume,
         lat = loc?.latitude,
         lng = loc?.longitude,
         accuracy = loc?.takeIf { it.hasAccuracy() }?.accuracy?.toDouble(),
@@ -39,8 +46,9 @@ class WorkSessionManager @Inject constructor(
     )
 
     /** @return the server's answer, and whether the service could start (it should: we are in the foreground). */
-    suspend fun checkIn(loc: Location?): Result<Pair<CheckInResponse, StartResult>> =
-        attendance.checkIn(fixRequest(loc)).map { r ->
+    /** [resume] is set for "check in again" after a check-out earlier the same day. */
+    suspend fun checkIn(loc: Location?, resume: ResumeRequest? = null): Result<Pair<CheckInResponse, StartResult>> =
+        attendance.checkIn(fixRequest(loc, resume)).map { r ->
             loc?.takeIf { it.isMockCompat() }?.let { settings.setMockDetected(System.currentTimeMillis()) }
             val started = controller.start(fromBackground = false)
             scheduler.ensurePeriodic()
@@ -77,17 +85,45 @@ class WorkSessionManager @Inject constructor(
 
     suspend fun resumeTracking(): StartResult = controller.start(fromBackground = false)
 
-    /** Sign out. If checked in, tracking is stopped (and reported as stopped by the user) first. */
+    /** Sign out in one go (no questions): stop, upload what we can, then forget everything. */
     suspend fun signOut() {
+        prepareSignOut()
+        finishSignOut()
+    }
+
+    /**
+     * Sign-out step 1: stop the service (reported as stopped by the user if still checked in) and
+     * upload the queue while the session is still valid. Nothing is deleted yet.
+     * @return location points still waiting to be uploaded.
+     */
+    suspend fun prepareSignOut(): Int {
         if (settings.current().checkedIn) {
             tracking.reportStoppedByUser()
         }
         controller.stop()
         tracking.uploadNow()
+        return tracking.pending()
+    }
+
+    /** Retry the upload (sign-out with points still queued). @return points still waiting. */
+    suspend fun retryUpload(): Int {
+        tracking.uploadNow()
+        return tracking.pending()
+    }
+
+    /**
+     * Sign-out step 2: revoke the refresh token (`POST /auth/logout`), then wipe the encrypted
+     * tokens, the Room queue and cache. Call only after the queue is empty or the user accepted
+     * losing what is left.
+     */
+    suspend fun finishSignOut() {
         scheduler.cancelAll()
+        reminders.cancel()
         account.logout()
         tracking.clearQueue()
         attendance.clear()
+        sops.clear()
+        tasks.clear()
         Notifications.cancelProblem(context)
     }
 
@@ -95,9 +131,12 @@ class WorkSessionManager @Inject constructor(
     suspend fun onSessionEnded() {
         controller.stop()
         scheduler.cancelAll()
+        reminders.cancel()
         account.clearLocal()
         tracking.clearQueue()
         attendance.clear()
+        sops.clear()
+        tasks.clear()
         Notifications.cancelProblem(context)
     }
 }

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { usePathname, useRouter } from "next/navigation";
@@ -8,6 +8,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Bell, CheckCheck, ChevronDown, KeyRound, LogOut, Menu, Settings, X } from "lucide-react";
 import { api, errorMessage } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
+import { useSettings, useZonesOn } from "@/lib/queries";
 import { useSocket } from "@/lib/socket";
 import { roleLabel, notificationType } from "@/lib/labels";
 import type { AppNotification, Paged } from "@/lib/types";
@@ -29,10 +30,15 @@ import { Tooltip } from "@/components/ui/tooltip";
 import { toast } from "@/components/ui/toast";
 import type { NavItem } from "./nav";
 import { RealtimeBridge } from "./realtime-bridge";
+import { VerifyEmailDialog } from "@/components/verify-email-code";
 
 function useVisibleNav(items: NavItem[]) {
   const { can, isRole } = useAuth();
-  return items.filter((i) => (!i.perm || can(i.perm)) && (!i.roles || isRole(...i.roles)));
+  const zonesOn = useZonesOn();
+  const tasksOn = useSettings().data?.settings.features?.tasks !== false; // on by default
+  return items.filter(
+    (i) => (!i.perm || can(i.perm)) && (!i.roles || isRole(...i.roles)) && (i.feature !== "zones" || zonesOn) && (i.feature !== "tasks" || tasksOn),
+  );
 }
 
 function isActive(pathname: string, href: string) {
@@ -40,39 +46,80 @@ function isActive(pathname: string, href: string) {
   return pathname === href || pathname.startsWith(`${href}/`);
 }
 
+const NAV_OPEN_KEY = "ct.nav.open";
+
 function NavList({ items, onNavigate }: { items: NavItem[]; onNavigate?: () => void }) {
   const pathname = usePathname();
   const sections = [...new Set(items.map((i) => i.section ?? ""))];
+  // Only the first section (Overview) is open at first; the rest fold away. What the user opens is remembered.
+  const [open, setOpen] = useState<Record<string, boolean>>({});
+  useEffect(() => {
+    try {
+      setOpen(JSON.parse(localStorage.getItem(NAV_OPEN_KEY) ?? "{}"));
+    } catch {}
+  }, []);
+  const toggle = (s: string, now: boolean) =>
+    setOpen((o) => {
+      const n = { ...o, [s]: !now };
+      try {
+        localStorage.setItem(NAV_OPEN_KEY, JSON.stringify(n));
+      } catch {}
+      return n;
+    });
   return (
-    <nav aria-label="Main" className="flex flex-col gap-5">
-      {sections.map((s) => (
-        <div key={s}>
-          {s && <p className="px-3 pb-1.5 text-[11px] font-semibold uppercase tracking-wider text-muted/80">{s}</p>}
-          <ul className="space-y-0.5">
-            {items
-              .filter((i) => (i.section ?? "") === s)
-              .map((i) => {
-                const active = isActive(pathname, i.href);
-                return (
-                  <li key={i.href}>
-                    <Link
-                      href={i.href}
-                      onClick={onNavigate}
-                      aria-current={active ? "page" : undefined}
-                      className={cn(
-                        "flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-medium transition-colors",
-                        active ? "bg-brand-50 text-brand-700" : "text-slate-600 hover:bg-surface hover:text-ink",
-                      )}
-                    >
-                      <i.icon className={cn("size-4 shrink-0", active ? "text-brand-500" : "text-muted")} />
-                      {i.label}
-                    </Link>
-                  </li>
-                );
-              })}
-          </ul>
-        </div>
-      ))}
+    <nav aria-label="Main" className="flex flex-col gap-2">
+      {sections.map((s, idx) => {
+        const list = items.filter((i) => (i.section ?? "") === s);
+        const hasActive = list.some((i) => isActive(pathname, i.href));
+        const fixed = idx === 0 || !s;
+        const isOpen = fixed || (open[s] ?? hasActive);
+        const id = `nav-sec-${idx}`;
+        return (
+          <div key={s}>
+            {s &&
+              (fixed ? (
+                <p className="px-3 pb-1.5 text-[11px] font-semibold uppercase tracking-wider text-muted/80">{s}</p>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => toggle(s, isOpen)}
+                  aria-expanded={isOpen}
+                  aria-controls={id}
+                  className="flex w-full items-center justify-between rounded-lg px-3 py-1.5 text-[11px] font-semibold uppercase tracking-wider text-muted/80 hover:bg-surface hover:text-ink"
+                >
+                  <span className="flex items-center gap-1.5">
+                    {s}
+                    {!isOpen && hasActive && <span className="size-1.5 rounded-full bg-brand-500" aria-label="current page is here" />}
+                  </span>
+                  <ChevronDown className={cn("size-4 transition-transform", isOpen ? "rotate-180" : "")} />
+                </button>
+              ))}
+            {isOpen && (
+              <ul id={id} className="space-y-0.5">
+                {list.map((i) => {
+                  const active = isActive(pathname, i.href);
+                  return (
+                    <li key={i.href}>
+                      <Link
+                        href={i.href}
+                        onClick={onNavigate}
+                        aria-current={active ? "page" : undefined}
+                        className={cn(
+                          "flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-medium transition-colors",
+                          active ? "bg-brand-50 text-brand-700" : "text-slate-600 hover:bg-surface hover:text-ink",
+                        )}
+                      >
+                        <i.icon className={cn("size-4 shrink-0", active ? "text-brand-500" : "text-muted")} />
+                        {i.label}
+                      </Link>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+          </div>
+        );
+      })}
     </nav>
   );
 }
@@ -259,33 +306,26 @@ function UserMenu() {
 function VerifyBanner() {
   const { me } = useAuth();
   const [dismissed, setDismissed] = useState(false);
-  const [devLink, setDevLink] = useState<string | null>(null);
-  const resend = useMutation({
-    mutationFn: () => api.post<{ ok: boolean; devLink?: string; alreadyVerified?: boolean }>("/auth/resend-verification"),
-    onSuccess: (r) => {
-      if (r.devLink) setDevLink(r.devLink);
-      toast.success(r.alreadyVerified ? "Your e-mail is already verified." : "Verification e-mail sent.");
-    },
-    onError: (e) => toast.error(errorMessage(e)),
-  });
-  if (!me || me.user.role !== "company_owner" || me.user.emailVerifiedAt || dismissed) return null;
+  const [open, setOpen] = useState(false);
+  const staff = !!me && (me.user.role === "company_owner" || me.user.role === "company_admin" || me.user.role === "supervisor");
+  const show = staff && !!me?.user.email && !me?.user.emailVerifiedAt && !dismissed;
   return (
-    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-accent-100 bg-accent-50 px-4 py-2 text-sm text-amber-900 sm:px-6">
-      <span>
-        Please verify <b>{me.user.email}</b> to keep your account secure.
-      </span>
-      <Button variant="link" size="sm" className="text-amber-900" onClick={() => resend.mutate()} loading={resend.isPending}>
-        Resend link
-      </Button>
-      {devLink && (
-        <a href={devLink} className="break-all text-xs font-medium underline">
-          Dev link: open verification
-        </a>
+    <>
+      {show && (
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-accent-100 bg-accent-50 px-4 py-2 text-sm text-amber-900 sm:px-6">
+          <span className="min-w-0 break-words">
+            Please verify <b>{me!.user.email}</b> to keep your account secure.
+          </span>
+          <Button variant="link" size="sm" className="text-amber-900" onClick={() => setOpen(true)}>
+            Verify with code
+          </Button>
+          <button type="button" onClick={() => setDismissed(true)} className="ml-auto rounded p-0.5 hover:bg-accent-100" aria-label="Dismiss">
+            <X className="size-4" />
+          </button>
+        </div>
       )}
-      <button type="button" onClick={() => setDismissed(true)} className="ml-auto rounded p-0.5 hover:bg-accent-100" aria-label="Dismiss">
-        <X className="size-4" />
-      </button>
-    </div>
+      {staff && <VerifyEmailDialog open={open} onOpenChange={setOpen} email={me?.user.email} />}
+    </>
   );
 }
 

@@ -3,6 +3,7 @@ package `in`.chefotech.chefotrack.field.data.api
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
 
 /*
  * Wire shapes for the endpoints this app uses (documentation/API.md). Every field the server may
@@ -117,6 +118,8 @@ data class DeviceRegistration(
 /* ---------------- attendance ---------------- */
 @Serializable
 data class FixRequest(
+    /** Only when checking in again after checking out the same day. */
+    val resume: ResumeRequest? = null,
     val lat: Double? = null,
     val lng: Double? = null,
     val accuracy: Double? = null,
@@ -135,8 +138,10 @@ data class FixDto(
     val lat: Double? = null,
     val lng: Double? = null,
     val accuracy: Double? = null,
+    val address: String? = null,
     val zoneName: String? = null,
     val insideZone: Boolean? = null,
+    val zoneDistance: Double? = null,
     val source: String? = null,
 )
 
@@ -158,6 +163,9 @@ data class AttendanceDto(
     val status: String = Contract.AttendanceStatus.PENDING,
     val checkIn: FixDto? = null,
     val checkOut: FixDto? = null,
+    /** Each check-in again after a check-out the same day; the gaps are off duty. */
+    val resumes: List<ResumeDto> = emptyList(),
+    val offDutyMinutes: Int = 0,
     val workedMinutes: Int = 0,
     val breakMinutes: Int = 0,
     val overtimeMinutes: Int = 0,
@@ -217,6 +225,40 @@ data class TodayResponse(
     val requireLocation: Boolean = true,
     val requireGeofence: Boolean = false,
     val consentAccepted: Boolean = false,
+    /** What the owner has switched on for this company. */
+    val features: FeaturesDto = FeaturesDto(),
+    /** "on_leave" | "holiday" | "weekly_off" when no check-in is expected today, else null. */
+    val dayOff: String? = null,
+    /** Shift working days, 1 = Monday … 7 = Sunday; null = use [weeklyOffDays]. */
+    val workingDays: List<Int>? = null,
+    val weeklyOffDays: List<Int> = emptyList(),
+)
+
+@Serializable
+data class FeaturesDto(
+    val leaves: Boolean = true,
+    val breaks: Boolean = false, // opt-in on the server: off unless the owner turned it on
+    val sops: Boolean = true,
+    val corrections: Boolean = true,
+    val recheckIn: Boolean = true,
+    val voiceAnnouncements: Boolean = true,
+    val missedCheckInAlarm: Boolean = true,
+    val missedCheckInAlarmMinutes: Int = 15,
+    /** Work zones are opt-in: off unless the owner turned them on. */
+    val zones: Boolean = false,
+    /** Tasks from the owner, with photo proof. On unless the owner turns them off. */
+    val tasks: Boolean = true,
+)
+
+@Serializable
+data class ResumeRequest(val reason: String, val note: String)
+
+@Serializable
+data class ResumeDto(
+    val checkedOutAt: String? = null,
+    val at: String? = null,
+    val reason: String = "",
+    val note: String = "",
 )
 
 @Serializable
@@ -360,6 +402,8 @@ data class NotificationDto(
     val body: String = "",
     val readAt: String? = null,
     val createdAt: String? = null,
+    /** Type-specific payload, e.g. `{sopId}` for `sop.published`. */
+    val data: JsonObject? = null,
 )
 
 @Serializable
@@ -371,9 +415,202 @@ data class NotificationsResponse(
     val unread: Int = 0,
 )
 
+/* ---------------- password: e-mail code (documentation/AUTH_OTP_AND_SOPS.md) ---------------- */
+@Serializable
+data class OtpRequest(val email: String)
+
+@Serializable
+data class OtpRequestResponse(
+    val ok: Boolean = true,
+    val message: String? = null,
+    val expiresInSeconds: Int = 600,
+    val resendAfterSeconds: Int = 60,
+    val devCode: String? = null,
+)
+
+@Serializable
+data class OtpVerifyRequest(val email: String, val code: String)
+
+@Serializable
+data class OtpVerifyResponse(val resetToken: String, val expiresInSeconds: Int = 600)
+
+@Serializable
+data class ResetPasswordRequest(val token: String, val password: String, val confirmPassword: String)
+
+@Serializable
+data class ResetPasswordResponse(val ok: Boolean = true, val role: String? = null)
+
+@Serializable
+data class ChangePasswordRequest(val currentPassword: String, val newPassword: String)
+
+/** `POST /me/support`; kind is "general" or "account_deletion". */
+@Serializable
+data class SupportRequestBody(val subject: String, val message: String, val kind: String = "general")
+
+/* ---------------- SOPs ---------------- */
+@Serializable
+data class SopSummaryDto(
+    @SerialName("_id") val id: String = "",
+    val title: String = "",
+    val category: String = "General",
+    val version: Int = 1,
+    val publishedAt: String? = null,
+    val requireAck: Boolean = false,
+    val acknowledged: Boolean = false,
+    val updatedAt: String? = null,
+)
+
+@Serializable
+data class SopListResponse(val items: List<SopSummaryDto> = emptyList())
+
+@Serializable
+data class SopAttachment(val url: String = "", val name: String = "")
+
+@Serializable
+data class SopDto(
+    @SerialName("_id") val id: String = "",
+    val title: String = "",
+    val category: String = "General",
+    val body: String = "",
+    val attachments: List<SopAttachment> = emptyList(),
+    val version: Int = 1,
+    val publishedAt: String? = null,
+    val requireAck: Boolean = false,
+)
+
+@Serializable
+data class SopDetailResponse(val sop: SopDto, val acknowledged: Boolean = false, val acknowledgedAt: String? = null)
+
+@Serializable
+data class SopAckResponse(val ok: Boolean = true, val acknowledgedAt: String? = null)
+
 /* ---------------- errors ---------------- */
 @Serializable
 data class ErrorEnvelope(val error: ErrorBody? = null)
 
 @Serializable
 data class ErrorBody(val code: String = Contract.ErrorCode.UNKNOWN, val message: String = "", val details: JsonElement? = null)
+
+/* ---------------- tasks (/me/tasks) ---------------- */
+@Serializable
+data class TaskSummaryDto(
+    val open: Int = 0,
+    val rework: Int = 0,
+    val submitted: Int = 0,
+    val approved: Int = 0,
+    val total: Int = 0,
+    val unseen: Int = 0,
+    val overdue: Int = 0,
+) {
+    /** Still the employee's to do: new or sent back. */
+    val toDo: Int get() = open + rework
+}
+
+@Serializable
+data class TaskListItemDto(
+    @SerialName("_id") val id: String = "",
+    val ref: String = "",
+    val title: String = "",
+    val priority: String = "normal",
+    val deadline: String? = null,
+    val status: String = "open",
+    val overdue: Boolean = false,
+    val seen: Boolean = true,
+    val createdAt: String? = null,
+    val submittedAt: String? = null,
+    val completedAt: String? = null,
+    val attachmentCount: Int = 0,
+    val reviewNote: String? = null,
+)
+
+@Serializable
+data class TaskListResponse(val items: List<TaskListItemDto> = emptyList())
+
+@Serializable
+data class TaskFileDto(val url: String = "", val name: String = "", val mime: String = "", val size: Long = 0)
+
+@Serializable
+data class TaskAnswerDto(val key: String = "", val label: String = "", val type: String = "text", val value: JsonElement? = null)
+
+@Serializable
+data class TaskFieldDefDto(
+    val key: String = "",
+    val label: String = "",
+    val type: String = "text",
+    val required: Boolean = false,
+    val options: List<String> = emptyList(),
+    val hint: String? = null,
+)
+
+@Serializable
+data class TaskProofDto(
+    val photosMin: Int = 1,
+    val photosMax: Int = 5,
+    val cameraOnly: Boolean = true,
+    /** "off" | "optional" | "required" */
+    val note: String = "optional",
+    val fields: List<TaskFieldDefDto> = emptyList(),
+    val requireApproval: Boolean = true,
+    val allowLate: Boolean = true,
+)
+
+@Serializable
+data class TaskPhotoDto(val url: String = "", val capturedAt: String? = null, val lat: Double? = null, val lng: Double? = null)
+
+@Serializable
+data class TaskSubmissionDto(
+    val at: String? = null,
+    val photos: List<TaskPhotoDto> = emptyList(),
+    val note: String = "",
+    val answers: List<TaskAnswerDto> = emptyList(),
+    val late: Boolean = false,
+    val decision: String? = null,
+    val decidedAt: String? = null,
+    val reviewNote: String = "",
+)
+
+@Serializable
+data class TaskDetailDto(
+    @SerialName("_id") val id: String = "",
+    val ref: String = "",
+    val title: String = "",
+    val description: String = "",
+    val keyPoints: List<String> = emptyList(),
+    val attachments: List<TaskFileDto> = emptyList(),
+    val priority: String = "normal",
+    val deadline: String? = null,
+    val details: List<TaskAnswerDto> = emptyList(),
+    val status: String = "open",
+    val overdue: Boolean = false,
+    val proof: TaskProofDto = TaskProofDto(),
+    val assignedBy: String? = null,
+    val createdAt: String? = null,
+    val submittedAt: String? = null,
+    val completedAt: String? = null,
+    val submissions: List<TaskSubmissionDto> = emptyList(),
+) {
+    val canSubmit: Boolean get() = status == "open" || status == "rework"
+}
+
+@Serializable
+data class TaskDetailResponse(val task: TaskDetailDto)
+
+@Serializable
+data class TaskSubmitResponse(val ok: Boolean = true, val status: String = "submitted")
+
+/** The `meta` part of a submission: note, answers, and one entry per photo (same order as the files). */
+@Serializable
+data class TaskSubmitMeta(
+    val note: String,
+    val answers: Map<String, JsonElement>,
+    val photos: List<TaskPhotoMeta>,
+)
+
+@Serializable
+data class TaskPhotoMeta(
+    val capturedAt: String,
+    val lat: Double? = null,
+    val lng: Double? = null,
+    val accuracy: Double? = null,
+    val source: String = "camera",
+)

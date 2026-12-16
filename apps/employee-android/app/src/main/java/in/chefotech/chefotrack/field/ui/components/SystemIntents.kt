@@ -34,12 +34,12 @@ object SystemIntents {
     }
 
     /**
-     * The battery optimisation list. We deliberately do NOT use REQUEST_IGNORE_BATTERY_OPTIMIZATIONS:
-     * the user decides in system settings, after reading our explanation.
+     * This app's own settings page, where "App battery usage" / "Battery" → "Unrestricted" lives.
+     * The system-wide optimisation list made people hunt through every installed app (seen on a
+     * moto g85, Android 16). We deliberately do NOT use REQUEST_IGNORE_BATTERY_OPTIMIZATIONS: the
+     * user decides in system settings, after reading our explanation.
      */
-    fun batteryOptimization(context: Context) {
-        if (!context.launch(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS))) appDetails(context)
-    }
+    fun batteryOptimization(context: Context) = appDetails(context)
 
     fun openUrl(context: Context, url: String) {
         context.launch(Intent(Intent.ACTION_VIEW, Uri.parse(url)))

@@ -9,7 +9,7 @@ import { ah, badRequest, conflict, notFound } from "../../utils/errors";
 import { escapeRegex, pageQuery, paged } from "../../utils/pagination";
 import { audit } from "../../utils/audit";
 import { imageUpload, storeImage } from "../../services/uploads";
-import { assertEmployeeCapacity } from "../subscriptions/subscriptions.service";
+import { noteChange } from "../billing/billing.service";
 import { consumeOneTime, hashPassword } from "../auth/auth.service";
 import { password } from "../auth/auth.schemas";
 import { assertLoginFree, employeeView, revokeUserSessions, sendInvitation } from "./employees.service";
@@ -34,7 +34,10 @@ r.post(
       { new: true },
     ).lean();
     if (!user) throw notFound("Account");
-    if (user.employeeId) await Employee.updateOne({ _id: user.employeeId, status: "invited" }, { $set: { status: "active" } });
+    if (user.employeeId) {
+      await Employee.updateOne({ _id: user.employeeId, status: "invited" }, { $set: { status: "active" } });
+      if (user.companyId) noteChange(user.companyId as Types.ObjectId);
+    }
     await audit(null, { companyId: user.companyId as Types.ObjectId, action: "account.activated", entity: "User", entityId: user._id });
     res.json({ ok: true, role: user.role });
   }),
@@ -77,7 +80,6 @@ r.post(
     const companyId = cid(req);
     const b = req.body;
     if (!b.email && !b.phone) throw badRequest("Give the employee an e-mail or a mobile number so they can sign in.");
-    await assertEmployeeCapacity(companyId);
     await assertRefs(companyId, b);
     if (await Employee.exists({ companyId, code: b.code.toUpperCase() })) throw conflict("This employee ID is already used in your company.", "CODE_IN_USE");
     await assertLoginFree(b.email, b.phone);
@@ -215,11 +217,9 @@ r.patch(
     if (!e) throw notFound("Employee");
     const before = e.status;
     const user = e.userId ? await User.findById(e.userId) : null;
-    if (req.body.status === "active") {
-      if (before === "inactive") await assertEmployeeCapacity(companyId);
-    }
     e.status = req.body.status;
     await e.save();
+    if (e.status === "active") noteChange(companyId);
     if (user) {
       const hasPassword = !!(await User.exists({ _id: user._id, passwordHash: { $type: "string" } }));
       user.status = req.body.status === "active" ? (hasPassword ? "active" : "invited") : req.body.status;

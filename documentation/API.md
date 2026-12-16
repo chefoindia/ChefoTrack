@@ -30,7 +30,11 @@ Base URL: `http://localhost:5070/api/v1` (development). Interactive docs at
 | POST | `/auth/refresh` | Web: empty body, cookie sent (`credentials:"include"`). Android: `{refreshToken}`. → new `{accessToken}` (+ new `refreshToken` for Android). Rotation: re-using an old refresh token revokes the whole session family (401 `REFRESH_REVOKED`). |
 | POST | `/auth/logout` | Revokes the refresh token (cookie or body). |
 | POST | `/auth/forgot-password` | `{email}` → always `{ok, message}` (no enumeration); `devLink` in dev. |
-| POST | `/auth/reset-password` | `{token, password, confirmPassword}` — revokes all sessions. |
+| POST | `/auth/otp/request` | `{email}` → e-mails a **4-digit code** (10 min, 5 tries, resend after 60 s); same answer for unknown e-mails; `devCode` in dev. Used for forgot password **and** first-time activation of invited accounts. |
+| POST | `/auth/otp/verify` | `{email, code}` → `{resetToken}`; `OTP_INVALID` (`details.attemptsLeft`) / `OTP_EXPIRED`. |
+| POST | `/auth/reset-password` | `{token, password, confirmPassword}` — token from the old link or from `/otp/verify`; activates an invited account; revokes all sessions. |
+| POST | `/auth/verify-email/send` | signed in → e-mails a 4-digit verification code (alias: `/auth/resend-verification`). |
+| POST | `/auth/verify-email/code` | signed in, `{code}` → marks the e-mail verified. |
 | POST | `/auth/verify-email` | `{token}` |
 | POST | `/auth/resend-verification` | auth |
 | GET | `/auth/me` | → `{user, company, employee, permissions: string[]}` |
@@ -69,6 +73,9 @@ Departments/designations: `GET/POST /settings/{departments|designations}`, `PATC
 
 Employee (Field app):
 - `POST /attendance/check-in` `{lat, lng, accuracy, isMock?, deviceTime?, address?, deviceId?}` → 201 `{attendance, trackingSession, serverTime}`.
+  - **Checking in again** the same day after a check-out: without `resume` → 409 `RECHECKIN_REASON_REQUIRED` (`details.reasons`). Send `resume: {reason: more_work|called_back|checked_out_by_mistake|travel_for_work|other, note (3–300 chars)}` → 201; the first check-in is kept, a new tracking session starts, `attendance.resumes[]` records `{checkedOutAt, at, reason, note}` and the gap is `offDutyMinutes` (not worked). Owners/admins get a "checked in again" notification with the reason. Off when `features.recheckIn` is false → 409 `ALREADY_CHECKED_OUT`.
+- `GET /attendance/today` also returns `features` (see below), `dayOff` (`on_leave`|`holiday`|`weekly_off`|null), `workingDays`, `weeklyOffDays` — the phone uses them for its missed-check-in alarm.
+- **Company feature switches** — `PATCH /settings/features` (settings.manage) `{leaves, breaks, sops, corrections, recheckIn, voiceAnnouncements, missedCheckInAlarm: boolean, missedCheckInAlarmMinutes: 0–240}`. A switched-off feature is hidden in the app and its employee routes answer 403 `FEATURE_DISABLED` (leave apply, break start, `/me/sops`, correction requests). Missing keys on older companies count as on; minutes default to 15.
   Errors: `CONSENT_REQUIRED`, `ALREADY_CHECKED_IN`, `ALREADY_CHECKED_OUT`, `ON_LEAVE`, `TOO_EARLY`, `LOCATION_REQUIRED`, `OUTSIDE_ZONE` (details `{distance, zone}`), `NO_ZONE`.
   **The server's clock decides the time**; `deviceTime` is kept for reference only.
 - `POST /attendance/check-out` same body → `{attendance, serverTime}`. Ends any open break and the tracking session.
@@ -120,6 +127,12 @@ Staff:
 ## Leaves
 Employee: `POST /leaves {type: casual|sick|paid|unpaid, from, to, halfDay?, reason}` (`INSUFFICIENT_BALANCE`, `LEAVE_OVERLAP`), `GET /leaves/me` → `{items, balances:[{type, quota, used, pending, available}]}`, `POST /leaves/:id/cancel`.
 Staff: `GET /leaves?status&employeeId&from&to`, `GET /leaves/balance/:employeeId`, `POST /leaves/:id/approve|reject {note?}`.
+
+## SOPs (`/sops` staff, `/me/sops` employee)
+
+Owner/admin write, supervisors read, employees read and acknowledge published SOPs addressed to
+them (all employees or chosen departments). Editing a published SOP's title/body raises its version
+and asks everyone to acknowledge again. Full contract: [AUTH_OTP_AND_SOPS.md](AUTH_OTP_AND_SOPS.md).
 
 ## Notifications (any signed-in user)
 `GET /notifications?unread&type&page` → paged + `unread`; `GET /notifications/unread-count`; `POST /notifications/:id/read`; `POST /notifications/read-all`.

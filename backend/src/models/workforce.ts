@@ -13,6 +13,7 @@ const fix = {
   zoneId: { type: ObjectId, ref: "Zone", default: null },
   zoneName: { type: String, default: null },
   insideZone: { type: Boolean, default: null },
+  zoneDistance: { type: Number, default: null }, // metres from the zone centre
   source: { type: String, enum: ["app", "manual", "correction", "system"], default: "app" },
 };
 
@@ -46,6 +47,26 @@ const attendanceSchema = new Schema(
     flags: { type: [String], default: [] }, // e.g. poor_accuracy, outside_zone, mock_location
     manual: { type: Boolean, default: false },
     note: { type: String, default: "" },
+    /**
+     * Each time the employee checked in again after checking out the same day. The time between
+     * checkedOutAt and at is off duty and is not counted as worked.
+     */
+    resumes: {
+      type: [
+        {
+          checkedOutAt: Date,
+          at: Date,
+          reason: String,
+          note: String,
+          lat: Number,
+          lng: Number,
+          accuracy: Number,
+          _id: false,
+        },
+      ],
+      default: [],
+    },
+    offDutyMinutes: { type: Number, default: 0 },
   },
   { timestamps: true },
 );
@@ -255,3 +276,90 @@ const leaveSchema = new Schema(
 leaveSchema.index({ companyId: 1, status: 1, from: 1 });
 leaveSchema.index({ companyId: 1, employeeId: 1, from: 1 });
 export const LeaveRequest = model("LeaveRequest", leaveSchema);
+
+/* ---------------- Tasks ----------------
+   The owner (or an admin / supervisor) assigns a piece of work to one employee; the employee
+   submits proof, photos taken with the camera plus whatever the company's task settings ask for,
+   and the owner approves it or sends it back. The proof rules and the custom fields are copied
+   onto the task when it is created, so changing the settings later never breaks an open task. */
+const taskAnswerSchema = new Schema(
+  { key: String, label: String, type: { type: String }, value: Schema.Types.Mixed },
+  { _id: false },
+);
+const taskFieldDefSchema = new Schema(
+  { key: String, label: String, type: { type: String }, required: Boolean, options: [String], hint: String },
+  { _id: false },
+);
+const taskSubmissionSchema = new Schema(
+  {
+    at: { type: Date, required: true },
+    photos: {
+      type: [
+        {
+          url: String,
+          capturedAt: { type: Date, default: null },
+          lat: { type: Number, default: null },
+          lng: { type: Number, default: null },
+          accuracy: { type: Number, default: null },
+          source: { type: String, default: "camera" },
+          _id: false,
+        },
+      ],
+      default: [],
+    },
+    note: { type: String, default: "" },
+    answers: { type: [taskAnswerSchema], default: [] },
+    late: { type: Boolean, default: false },
+    address: { type: String, default: null },
+    decision: { type: String, enum: [null, "approved", "rework"], default: null },
+    decidedAt: { type: Date, default: null },
+    decidedBy: { type: ObjectId, ref: "User", default: null },
+    reviewNote: { type: String, default: "" },
+  },
+  { _id: true },
+);
+export const TASK_STATUSES = ["open", "submitted", "rework", "approved", "cancelled"] as const;
+export const TASK_PRIORITIES = ["low", "normal", "high", "urgent"] as const;
+const taskSchema = new Schema(
+  {
+    companyId: { type: ObjectId, ref: "Company", required: true },
+    /** Per-company running number, shown as T-0001. */
+    number: { type: Number, required: true },
+    title: { type: String, required: true, trim: true },
+    description: { type: String, default: "" },
+    keyPoints: { type: [String], default: [] },
+    attachments: { type: [{ url: String, name: String, mime: String, size: Number, _id: false }], default: [] },
+    assigneeId: { type: ObjectId, ref: "Employee", required: true },
+    priority: { type: String, enum: TASK_PRIORITIES, default: "normal" },
+    deadline: { type: Date, default: null },
+    /** Answers to the company's custom task-form fields. */
+    details: { type: [taskAnswerSchema], default: [] },
+    status: { type: String, enum: TASK_STATUSES, default: "open" },
+    /** What the employee must hand in, as set when the task was created. */
+    proof: {
+      photosMin: { type: Number, default: 1 },
+      photosMax: { type: Number, default: 5 },
+      cameraOnly: { type: Boolean, default: true },
+      note: { type: String, default: "optional" },
+      fields: { type: [taskFieldDefSchema], default: [] },
+      requireApproval: { type: Boolean, default: true },
+      allowLate: { type: Boolean, default: true },
+    },
+    submissions: { type: [taskSubmissionSchema], default: [] },
+    seenAt: { type: Date, default: null },
+    submittedAt: { type: Date, default: null },
+    completedAt: { type: Date, default: null },
+    cancelledAt: { type: Date, default: null },
+    cancelReason: { type: String, default: "" },
+    reminderSentAt: { type: Date, default: null },
+    overdueNotifiedAt: { type: Date, default: null },
+    createdBy: { type: ObjectId, ref: "User", required: true },
+    updatedBy: { type: ObjectId, ref: "User", default: null },
+  },
+  { timestamps: true },
+);
+taskSchema.index({ companyId: 1, number: 1 }, { unique: true });
+taskSchema.index({ companyId: 1, status: 1, deadline: 1 });
+taskSchema.index({ assigneeId: 1, status: 1, createdAt: -1 });
+export type TaskDoc = HydratedDocument<InferSchemaType<typeof taskSchema>>;
+export const Task = model("Task", taskSchema);

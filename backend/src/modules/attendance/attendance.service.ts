@@ -1,3 +1,4 @@
+import { reverseGeocode } from "../../services/geocode";
 import { Types } from "mongoose";
 import { SOCKET_EVENTS } from "@chefotrack/shared-types";
 import {
@@ -59,6 +60,12 @@ export async function recompute(att: AttendanceDoc, settings: SettingsDoc) {
   const rules = settings.attendance as unknown as Record<string, number | boolean>;
   const breaks = await BreakRecord.find({ attendanceId: att._id }).lean();
   const end = att.checkOut?.at ?? null;
+  // Off duty between a check-out and checking in again the same day.
+  let offDuty = 0;
+  for (const r of (att.resumes ?? []) as { checkedOutAt?: Date | null; at?: Date | null }[]) {
+    if (r.checkedOutAt && r.at) offDuty += minutesBetween(r.checkedOutAt, r.at);
+  }
+  att.offDutyMinutes = offDuty;
   let breakMinutes = 0;
   for (const b of breaks) breakMinutes += minutesBetween(b.startAt, b.endAt ?? end ?? new Date());
   att.breakMinutes = breakMinutes;
@@ -70,7 +77,7 @@ export async function recompute(att: AttendanceDoc, settings: SettingsDoc) {
     att.lateMinutes = att.late ? lateBy : 0;
   }
   if (att.checkIn?.at && end) {
-    att.workedMinutes = Math.max(0, minutesBetween(att.checkIn.at, end) - breakMinutes);
+    att.workedMinutes = Math.max(0, minutesBetween(att.checkIn.at, end) - breakMinutes - offDuty);
     const endAt = att.shift?.endAt ?? null;
     att.earlyDeparture = !!endAt && end.getTime() < endAt.getTime() - (rules.earlyDepartureMinutes as number) * 60000;
     att.earlyMinutes = att.earlyDeparture && endAt ? minutesBetween(end, endAt) : 0;
@@ -78,9 +85,32 @@ export async function recompute(att: AttendanceDoc, settings: SettingsDoc) {
     att.status = finalStatus({ workedMinutes: att.workedMinutes, late: att.late }, settings.attendance) as never;
     att.state = "closed";
   } else if (att.checkIn?.at) {
-    att.workedMinutes = Math.max(0, minutesBetween(att.checkIn.at, new Date()) - breakMinutes);
+    att.workedMinutes = Math.max(0, minutesBetween(att.checkIn.at, new Date()) - breakMinutes - offDuty);
+    att.earlyDeparture = false;
+    att.earlyMinutes = 0;
     att.status = (att.late ? "late" : "present") as never;
   }
+}
+
+/**
+ * workedMinutes / breakMinutes are stored when a record is saved (check-in, break, check-out), so a day
+ * that is still open would show the figure from its last save — "0m" right after checking in. This fills
+ * in the live figures for open days at read time. Closed days are returned unchanged. Mutates and returns.
+ */
+export async function withLiveFigures<T extends { _id: unknown; checkIn?: { at?: Date | null } | null; checkOut?: { at?: Date | null } | null; resumes?: unknown; workedMinutes?: number; breakMinutes?: number; offDutyMinutes?: number }>(
+  rows: T[],
+): Promise<T[]> {
+  const open = rows.filter((a) => a?.checkIn?.at && !a.checkOut?.at);
+  if (!open.length) return rows;
+  const now = new Date();
+  const breaks = await BreakRecord.find({ attendanceId: { $in: open.map((a) => a._id) } }, { attendanceId: 1, startAt: 1, endAt: 1 }).lean();
+  for (const a of open) {
+    const mine = breaks.filter((b) => String(b.attendanceId) === String(a._id));
+    const breakMinutes = mine.reduce((m, b) => m + minutesBetween(b.startAt, b.endAt ?? now), 0);
+    a.breakMinutes = breakMinutes;
+    a.workedMinutes = Math.max(0, minutesBetween(a.checkIn!.at!, now) - breakMinutes - (a.offDutyMinutes ?? 0));
+  }
+  return rows;
 }
 
 /** Zones an employee is checked against: assigned zones, or every active company zone when none are assigned. */
@@ -88,6 +118,14 @@ export async function zonesForEmployee(e: Pick<EmployeeDoc, "companyId" | "zoneI
   const base = { companyId: e.companyId, deletedAt: null, active: true };
   if (e.zoneIds?.length) return Zone.find({ ...base, _id: { $in: e.zoneIds } }).lean();
   return Zone.find(base).lean();
+}
+
+/** Looks up the street address in the background; the check-in/out itself never waits for it. */
+export function fillAddress(attendanceId: unknown, which: "checkIn" | "checkOut", fix: Pick<Fix, "lat" | "lng">) {
+  if (fix.lat == null || fix.lng == null) return;
+  void reverseGeocode(fix.lat, fix.lng).then((address) => {
+    if (address) return Attendance.updateOne({ _id: attendanceId, [`${which}.address`]: null }, { $set: { [`${which}.address`]: address } });
+  });
 }
 
 /** Nearest zone verdict for a fix (for check-in/out stamping). */
@@ -127,7 +165,17 @@ export async function openAttendance(employeeId: Types.ObjectId) {
 }
 
 /* ---------------- check in ---------------- */
-export async function checkIn(employee: EmployeeDoc, fix: Fix, deviceId: string | null) {
+export const RECHECKIN_REASONS = ["more_work", "called_back", "checked_out_by_mistake", "travel_for_work", "other"] as const;
+export type Resume = { reason: (typeof RECHECKIN_REASONS)[number]; note: string };
+const RECHECKIN_LABEL: Record<Resume["reason"], string> = {
+  more_work: "more work to finish",
+  called_back: "called back to work",
+  checked_out_by_mistake: "checked out by mistake",
+  travel_for_work: "travel for work",
+  other: "other",
+};
+
+export async function checkIn(employee: EmployeeDoc, fix: Fix, deviceId: string | null, resume?: Resume) {
   const companyId = employee.companyId as Types.ObjectId;
   const { settings, tz } = await loadSettings(companyId);
   const rules = settings.attendance as unknown as Record<string, unknown>;
@@ -138,11 +186,21 @@ export async function checkIn(employee: EmployeeDoc, fix: Fix, deviceId: string 
 
   if (await openAttendance(employee._id)) throw conflict("You are already checked in.", "ALREADY_CHECKED_IN");
   const existing = await Attendance.findOne({ companyId, employeeId: employee._id, date });
-  if (existing?.checkIn?.at) throw conflict("You have already completed attendance for today.", "ALREADY_CHECKED_OUT");
-  if (await onLeaveOn(companyId, employee._id, date)) throw conflict("You are on approved leave today.", "ON_LEAVE");
+  const again = !!existing?.checkIn?.at;
+  if (again) {
+    const features = ((settings as unknown as { features?: Record<string, unknown> }).features ?? {}) as Record<string, unknown>;
+    if (features.recheckIn === false) throw conflict("You have already completed attendance for today.", "ALREADY_CHECKED_OUT");
+    if (!resume) {
+      throw conflict("You checked out earlier today. To check in again, tell us why.", "RECHECKIN_REASON_REQUIRED", {
+        checkedOutAt: existing!.checkOut?.at ?? null,
+        reasons: RECHECKIN_REASONS,
+      });
+    }
+  }
+  if (!again && (await onLeaveOn(companyId, employee._id, date))) throw conflict("You are on approved leave today.", "ON_LEAVE");
 
   let win: { startAt: Date; endAt: Date } | null = null;
-  if (shift) {
+  if (shift && !again) {
     win = shiftWindow(tz, date, shift);
     const earliest = win.startAt.getTime() - (rules.earliestCheckInMinutes as number) * 60000;
     if (now.getTime() < earliest) {
@@ -150,7 +208,8 @@ export async function checkIn(employee: EmployeeDoc, fix: Fix, deviceId: string 
     }
   }
   const stamp = await zoneStamp(employee, fix);
-  if (rules.requireGeofence) {
+  const zonesOn = ((settings as unknown as { features?: { zones?: boolean } }).features?.zones ?? false) === true;
+  if (zonesOn && rules.requireGeofence) {
     if (!stamp.zoneId) throw badRequest("No work zone is set up for you. Ask your administrator.", undefined, "NO_ZONE");
     if (!stamp.insideZone) {
       throw badRequest(
@@ -161,7 +220,7 @@ export async function checkIn(employee: EmployeeDoc, fix: Fix, deviceId: string 
     }
   }
   const flags = flagsFor(fix, rules);
-  if (stamp.zoneId && stamp.insideZone === false) flags.push("outside_zone");
+  if (zonesOn && stamp.zoneId && stamp.insideZone === false) flags.push("outside_zone");
 
   const isWorkingDay = !shift || (shift.workingDays ?? []).includes(weekdayOf(date));
   if (!isWorkingDay) flags.push("non_working_day");
@@ -169,6 +228,14 @@ export async function checkIn(employee: EmployeeDoc, fix: Fix, deviceId: string 
   const att =
     existing ??
     new Attendance({ companyId, employeeId: employee._id, date });
+  if (again) {
+    // Keep the first check-in (lateness is judged on it); the gap since check-out is off duty.
+    att.resumes.push({
+      checkedOutAt: att.checkOut?.at ?? now, at: now, reason: resume!.reason, note: resume!.note,
+      lat: fix.lat ?? undefined, lng: fix.lng ?? undefined, accuracy: fix.accuracy ?? undefined,
+    } as never);
+    att.checkOut = undefined as never;
+  } else {
   att.shift = shift
     ? { shiftId: shift._id, name: shift.name, start: shift.start, end: shift.end, graceMinutes: shift.graceMinutes, startAt: win!.startAt, endAt: win!.endAt }
     : (undefined as never);
@@ -182,8 +249,10 @@ export async function checkIn(employee: EmployeeDoc, fix: Fix, deviceId: string 
     zoneId: stamp.zoneId,
     zoneName: stamp.zoneName,
     insideZone: stamp.insideZone,
+    zoneDistance: stamp.distance,
     source: "app",
   } as never;
+  }
   att.state = "open";
   att.flags = [...new Set([...(att.flags ?? []), ...flags])];
   await recompute(att, settings);
@@ -194,6 +263,7 @@ export async function checkIn(employee: EmployeeDoc, fix: Fix, deviceId: string 
     throw e;
   }
 
+  if (!fix.address) fillAddress(att._id, "checkIn", fix);
   const session = await TrackingSession.create({ companyId, employeeId: employee._id, attendanceId: att._id, deviceId, state: "active", startedAt: now });
   att.trackingSessionId = session._id;
   await att.save();
@@ -222,11 +292,13 @@ export async function checkIn(employee: EmployeeDoc, fix: Fix, deviceId: string 
   await emitEmployeeEvent(employee, SOCKET_EVENTS.checkedIn, payload);
   await notifyStaff({
     companyId, rule: "checkIn", type: "check_in", employee,
-    title: `${employee.name} checked in`,
-    body: `${employee.name} checked in at ${fmtTime(now, tz)}${stamp.zoneName ? (stamp.insideZone ? ` at ${stamp.zoneName}` : `, outside ${stamp.zoneName}`) : ""}.`,
+    title: again ? `${employee.name} checked in again` : `${employee.name} checked in`,
+    body: again
+      ? `${employee.name} checked in again at ${fmtTime(now, tz)} — ${RECHECKIN_LABEL[resume!.reason]}: "${resume!.note}".`
+      : `${employee.name} checked in at ${fmtTime(now, tz)}${zonesOn && stamp.zoneName ? (stamp.insideZone ? ` at ${stamp.zoneName}` : `, outside ${stamp.zoneName}`) : ""}.`,
     data: { attendanceId: String(att._id) },
   });
-  if (att.late) {
+  if (att.late && !again) {
     await notifyStaff({
       companyId, rule: "late", type: "late", employee,
       title: `${employee.name} is late`,
@@ -260,11 +332,13 @@ export async function checkOut(employee: EmployeeDoc, fix: Fix) {
     zoneId: stamp.zoneId,
     zoneName: stamp.zoneName,
     insideZone: stamp.insideZone,
+    zoneDistance: stamp.distance,
     source: "app",
   } as never;
   att.flags = [...new Set([...(att.flags ?? []), ...flagsFor(fix, rules)])];
   await recompute(att, settings);
   await att.save();
+  if (!fix.address) fillAddress(att._id, "checkOut", fix);
   await TrackingSession.updateMany({ attendanceId: att._id, stoppedAt: null }, { $set: { stoppedAt: now, state: "stopped" } });
 
   const payload = { employeeId: String(employee._id), name: employee.name, code: employee.code, at: now, attendance: att.toObject() };

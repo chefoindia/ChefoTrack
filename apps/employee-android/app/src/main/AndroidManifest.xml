@@ -18,6 +18,13 @@
     <!-- Restart the (visible) tracking service after a reboot only if the employee is still checked in. -->
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
 
+    <!-- Android 11+ package visibility: lets TextToSpeech find the installed speech engine. -->
+    <queries>
+        <intent>
+            <action android:name="android.intent.action.TTS_SERVICE" />
+        </intent>
+    </queries>
+
     <application
         android:name=".ChefoTrackApp"
         android:allowBackup="false"
@@ -56,6 +63,27 @@
                 <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
             </intent-filter>
         </receiver>
+
+        <!-- Missed check-in reminder (AlarmManager.setAndAllowWhileIdle; no exact-alarm permission). -->
+        <receiver
+            android:name=".tracking.CheckInReminderReceiver"
+            android:exported="false" />
+
+        <!-- Home map card. The key comes from local.properties (chefotrack.mapsApiKey), never from git. -->
+        <meta-data
+            android:name="com.google.android.geo.API_KEY"
+            android:value="${mapsApiKey}" />
+
+        <!-- Task proof: the camera writes each photo into cache/proof through this provider. -->
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.proof"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/proof_paths" />
+        </provider>
 
         <service
             android:name=".push.ChefoMessagingService"

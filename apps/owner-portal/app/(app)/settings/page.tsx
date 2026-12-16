@@ -10,8 +10,9 @@ import { Select } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ErrorState } from "@/components/ui/states";
 import { CompanyProfile, OrgLists, Shifts } from "@/components/settings/company-sections";
-import { AttendanceRules, BreakRules, Holidays, LeaveQuotas, NotificationRules, Retention, RolePermissions, TrackingRules } from "@/components/settings/rules-sections";
+import { AttendanceRules, BreakRules, FeatureSwitches, Holidays, LeaveQuotas, NotificationRules, Retention, RolePermissions, TrackingRules } from "@/components/settings/rules-sections";
 import { AccountSecurity, DataAndCompany, Support } from "@/components/settings/account-sections";
+import { TaskSettingsSection } from "@/components/settings/task-sections";
 import type { SettingsResponse } from "@/lib/types";
 
 type Tab = { key: string; label: string; group: string; ownerOnly?: boolean; needsSettings: boolean; render: (d: SettingsResponse) => React.ReactNode };
@@ -21,8 +22,10 @@ const TABS: Tab[] = [
   { key: "shifts", label: "Shifts", group: "Company", needsSettings: true, render: (d) => <Shifts data={d} /> },
   { key: "org", label: "Departments & designations", group: "Company", needsSettings: true, render: (d) => <OrgLists data={d} /> },
   { key: "holidays", label: "Holidays", group: "Company", needsSettings: true, render: (d) => <Holidays data={d} /> },
+  { key: "features", label: "Features", group: "Rules", needsSettings: true, render: (d) => <FeatureSwitches data={d} /> },
   { key: "attendance", label: "Attendance rules", group: "Rules", needsSettings: true, render: (d) => <AttendanceRules data={d} /> },
   { key: "tracking", label: "Tracking", group: "Rules", needsSettings: true, render: (d) => <TrackingRules data={d} /> },
+  { key: "tasks", label: "Tasks", group: "Rules", needsSettings: true, render: (d) => <TaskSettingsSection data={d} /> },
   { key: "breaks", label: "Breaks", group: "Rules", needsSettings: true, render: (d) => <BreakRules data={d} /> },
   { key: "leave", label: "Leave quotas", group: "Rules", needsSettings: true, render: (d) => <LeaveQuotas data={d} /> },
   { key: "notifications", label: "Notifications", group: "Rules", needsSettings: true, render: (d) => <NotificationRules data={d} /> },

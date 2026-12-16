@@ -4,17 +4,26 @@ import { Suspense, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
-import { Check, ChevronLeft, ChevronRight, ClipboardList, History, Pencil, Plus, Search, X } from "lucide-react";
+import { Check, ChevronLeft, ChevronRight, ClipboardList, History, MapPin, Pencil, Plus, Search, X } from "lucide-react";
 import { ATTENDANCE_STATUSES } from "@chefotrack/shared-types";
 import { api } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { addDays, minutes } from "@/lib/format";
+
+const RECHECKIN_LABEL: Record<string, string> = {
+  more_work: "More work to finish",
+  called_back: "Called back to work",
+  checked_out_by_mistake: "Checked out by mistake",
+  travel_for_work: "Travel for work",
+  other: "Other",
+};
 import { attendanceFlag, attendanceState, attendanceStatus, trackingState } from "@/lib/labels";
-import { useApiMutation, useEmployeeOptions, useSettings } from "@/lib/queries";
+import { useApiMutation, useEmployeeOptions, useSettings, useZonesOn } from "@/lib/queries";
 import { refName, type Attendance, type BreakRecord, type Correction, type Employee, type Paged, type Ref, type TrackingSession } from "@/lib/types";
 import { cn, titleCase } from "@/lib/utils";
 import { RequirePerm } from "@/components/shell/guard";
 import { ManualEntryDialog, type ManualPreset } from "@/components/attendance/manual-entry";
+import { DetailSheet, Flags } from "@/components/attendance/day-detail-sheet";
 import { Avatar } from "@/components/ui/avatar";
 import { Badge, StatusBadge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -179,11 +188,16 @@ function DailyRegister({ onOpen, onManual }: { onOpen: (id: string) => void; onM
                   </TD>
                   <TD className="whitespace-nowrap">
                     {fmt.time(a?.checkIn?.at)}
-                    {a?.late && <span className="block text-xs text-amber-700">{a.lateMinutes} min late</span>}
+                    {a?.late && <span className="block text-xs text-amber-700">{minutes(a.lateMinutes)} late</span>}
+                    {!!a?.resumes?.length && (
+                      <span className="block text-xs text-blue-700">
+                        Checked in again{a.resumes.length > 1 ? ` ×${a.resumes.length}` : ""}
+                      </span>
+                    )}
                   </TD>
                   <TD className="whitespace-nowrap">
                     {fmt.time(a?.checkOut?.at)}
-                    {a?.earlyDeparture && <span className="block text-xs text-amber-700">{a.earlyMinutes} min early</span>}
+                    {a?.earlyDeparture && <span className="block text-xs text-amber-700">{minutes(a.earlyMinutes)} early</span>}
                   </TD>
                   <TD>{a ? minutes(a.workedMinutes) : "—"}</TD>
                   <TD>{a ? minutes(a.breakMinutes) : "—"}</TD>
@@ -214,21 +228,6 @@ function DailyRegister({ onOpen, onManual }: { onOpen: (id: string) => void; onM
 
 const chip = (on: boolean) =>
   cn("inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium", on ? "border-brand-500 bg-brand-50 text-brand-700" : "border-line text-muted hover:text-ink");
-
-function Flags({ a }: { a: Attendance | null }) {
-  if (!a) return <span className="text-muted">—</span>;
-  if (!a.flags.length && !a.manual) return <span className="text-muted">—</span>;
-  return (
-    <span className="flex flex-wrap gap-1">
-      {a.flags.map((f) => (
-        <Badge key={f} tone={attendanceFlag[f]?.tone ?? "neutral"} title={attendanceFlag[f]?.hint}>
-          {attendanceFlag[f]?.label ?? titleCase(f)}
-        </Badge>
-      ))}
-      {a.manual && <Badge tone="info">Manual</Badge>}
-    </span>
-  );
-}
 
 function Records({ onOpen }: { onOpen: (id: string) => void }) {
   const { fmt } = useAuth();
@@ -319,153 +318,6 @@ function Records({ onOpen }: { onOpen: (id: string) => void }) {
         </>
       )}
     </Card>
-  );
-}
-
-function DetailSheet({ id, onClose, onEdit }: { id: string | null; onClose: () => void; onEdit: (p: ManualPreset) => void }) {
-  const { fmt, can } = useAuth();
-  const q = useQuery({
-    queryKey: ["attendance", "detail", id],
-    queryFn: () => api.get<{ attendance: Attendance; breaks: BreakRecord[]; trackingSession: TrackingSession | null; corrections: Correction[] }>(`/attendance/${id}`),
-    enabled: !!id,
-  });
-  const d = q.data;
-  const emp = d && typeof d.attendance.employeeId === "object" ? d.attendance.employeeId : null;
-  return (
-    <Sheet
-      open={!!id}
-      onOpenChange={(o) => !o && onClose()}
-      title={emp ? emp.name : "Attendance"}
-      description={d ? fmt.day(d.attendance.date, "EEEE, d LLLL yyyy") : undefined}
-      footer={
-        d && (
-          <>
-            {can("history.view") && emp && (
-              <Button asChild variant="outline">
-                <Link href={`/history?employeeId=${emp._id}&date=${d.attendance.date}`}>
-                  <History /> Route
-                </Link>
-              </Button>
-            )}
-            {can("attendance.manage") && emp && (
-              <Button onClick={() => (onClose(), onEdit({ employeeId: emp._id, employeeName: emp.name, date: d.attendance.date, attendance: d.attendance }))}>
-                <Pencil /> Edit
-              </Button>
-            )}
-          </>
-        )
-      }
-    >
-      <div className="space-y-5 p-5">
-        {q.isError && <ErrorState error={q.error} onRetry={() => q.refetch()} />}
-        {q.isLoading && <Skeleton className="h-64" />}
-        {d && (
-          <>
-            <div className="flex flex-wrap gap-2">
-              <StatusBadge map={attendanceStatus} value={d.attendance.status} />
-              <StatusBadge map={attendanceState} value={d.attendance.state} />
-              {(d.attendance.flags.length > 0 || d.attendance.manual) && <Flags a={d.attendance} />}
-            </div>
-            <div className="grid grid-cols-2 gap-3">
-              <FixCard title="Check-in" fix={d.attendance.checkIn} extra={d.attendance.late ? `${d.attendance.lateMinutes} min late` : undefined} />
-              <FixCard title="Check-out" fix={d.attendance.checkOut} extra={d.attendance.earlyDeparture ? `${d.attendance.earlyMinutes} min early` : undefined} />
-            </div>
-            <dl className="grid grid-cols-3 gap-3 rounded-xl border border-line p-3 text-sm">
-              <div>
-                <dt className="text-xs text-muted">Worked</dt>
-                <dd className="font-medium">{minutes(d.attendance.workedMinutes)}</dd>
-              </div>
-              <div>
-                <dt className="text-xs text-muted">Breaks</dt>
-                <dd className="font-medium">{minutes(d.attendance.breakMinutes)}</dd>
-              </div>
-              <div>
-                <dt className="text-xs text-muted">Overtime</dt>
-                <dd className="font-medium">{minutes(d.attendance.overtimeMinutes)}</dd>
-              </div>
-            </dl>
-            {d.attendance.shift?.name && (
-              <p className="text-sm text-muted">
-                Shift: <span className="text-ink">{d.attendance.shift.name}</span> ({d.attendance.shift.start}–{d.attendance.shift.end})
-              </p>
-            )}
-            {d.attendance.note && <p className="rounded-lg bg-sky-50 px-3 py-2 text-sm text-sky-900">Note: {d.attendance.note}</p>}
-            <div>
-              <p className="mb-2 text-sm font-medium text-ink">Breaks</p>
-              {d.breaks.length ? (
-                <ul className="divide-y divide-line rounded-lg border border-line text-sm">
-                  {d.breaks.map((b) => (
-                    <li key={b._id} className="flex justify-between px-3 py-2">
-                      <span className="capitalize">{b.type}</span>
-                      <span className="text-muted">
-                        {fmt.time(b.startAt)} – {b.endAt ? fmt.time(b.endAt) : "ongoing"} · {b.minutes} min
-                      </span>
-                    </li>
-                  ))}
-                </ul>
-              ) : (
-                <p className="text-sm text-muted">No breaks.</p>
-              )}
-            </div>
-            <div>
-              <p className="mb-2 text-sm font-medium text-ink">Tracking</p>
-              {d.trackingSession ? (
-                <div className="space-y-1 rounded-lg border border-line p-3 text-sm">
-                  <p className="flex justify-between">
-                    <span className="text-muted">State</span> <StatusBadge map={trackingState} value={d.trackingSession.state} />
-                  </p>
-                  <p className="flex justify-between">
-                    <span className="text-muted">Points</span> {d.trackingSession.pointCount ?? 0}
-                  </p>
-                  <p className="flex justify-between">
-                    <span className="text-muted">Interruptions</span> {d.trackingSession.interruptions?.length ?? 0}
-                  </p>
-                </div>
-              ) : (
-                <p className="text-sm text-muted">No tracking session.</p>
-              )}
-            </div>
-            {d.corrections.length > 0 && (
-              <div>
-                <p className="mb-2 text-sm font-medium text-ink">Correction requests</p>
-                <ul className="space-y-2">
-                  {d.corrections.map((c) => (
-                    <li key={c._id} className="rounded-lg border border-line p-3 text-sm">
-                      <p className="flex justify-between">
-                        <span>{c.reason}</span> <Badge tone={c.status === "approved" ? "success" : c.status === "rejected" ? "danger" : "warning"}>{titleCase(c.status)}</Badge>
-                      </p>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            )}
-          </>
-        )}
-      </div>
-    </Sheet>
-  );
-}
-
-function FixCard({ title, fix, extra }: { title: string; fix?: Attendance["checkIn"]; extra?: string }) {
-  const { fmt } = useAuth();
-  return (
-    <div className="rounded-xl border border-line p-3 text-sm">
-      <p className="text-xs text-muted">{title}</p>
-      <p className="text-lg font-semibold text-ink">{fmt.time(fix?.at)}</p>
-      {extra && <p className="text-xs text-amber-700">{extra}</p>}
-      {fix?.at && (
-        <div className="mt-1 space-y-0.5 text-xs text-muted">
-          {fix.zoneName && <p>{fix.insideZone ? "Inside" : "Near"} {fix.zoneName}</p>}
-          {fix.accuracy != null && <p>Accuracy ±{Math.round(fix.accuracy)} m</p>}
-          {fix.source && fix.source !== "app" && <p>Source: {fix.source}</p>}
-          {fix.lat != null && fix.lng != null && (
-            <a className="text-brand-600 hover:underline" href={`https://www.openstreetmap.org/?mlat=${fix.lat}&mlon=${fix.lng}#map=17/${fix.lat}/${fix.lng}`} target="_blank" rel="noreferrer">
-              View on map
-            </a>
-          )}
-        </div>
-      )}
-    </div>
   );
 }
 
@@ -581,3 +433,4 @@ function Corrections() {
     </Card>
   );
 }
+

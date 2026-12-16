@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Proof photos: the camera app writes into the app's private cache, shared only for that one capture. -->
+<paths>
+    <cache-path name="proof" path="proof/" />
+</paths>

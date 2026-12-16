@@ -4,6 +4,8 @@ import android.os.Build
 import `in`.chefotech.chefotrack.field.BuildConfig
 import `in`.chefotech.chefotrack.field.data.api.ApiErrors
 import `in`.chefotech.chefotrack.field.data.api.AuthApi
+import `in`.chefotech.chefotrack.field.data.api.ChangePasswordRequest
+import `in`.chefotech.chefotrack.field.data.api.SupportRequestBody
 import `in`.chefotech.chefotrack.field.data.api.ChefoTrackApi
 import `in`.chefotech.chefotrack.field.data.api.ConsentRequest
 import `in`.chefotech.chefotrack.field.data.api.DeviceInfo
@@ -57,7 +59,7 @@ class AccountRepository @Inject constructor(
         }.mapCatching { r ->
             val refresh = r.refreshToken ?: throw IllegalStateException("The server did not return a refresh token for this app.")
             tokens.saveTokens(r.accessToken, refresh)
-            settings.rememberLogin(code ?: "", ident, r.employee?.name ?: r.user?.name ?: "", r.company?.name ?: "", r.company?.timezone)
+            settings.rememberLogin(r.company?.code ?: code ?: "", ident, r.employee?.name ?: r.user?.name ?: "", r.company?.name ?: "", r.company?.timezone)
             settings.setConsent(r.employee?.trackingConsentAt != null)
             r.employee?.let { save(KEY_PROFILE, EmployeeDto.serializer(), it) }
             r
@@ -97,6 +99,13 @@ class AccountRepository @Inject constructor(
     suspend fun notifications(): Result<NotificationsResponse> = apiCall { api.notifications() }
     suspend fun markRead(id: String) = apiCall { api.markRead(id) }
     suspend fun markAllRead() = apiCall { api.markAllRead() }
+
+    /** Signed in: `POST /auth/change-password`. Wrong current password → 400 `BAD_PASSWORD`. */
+    suspend fun changePassword(current: String, next: String) = apiCall { api.changePassword(ChangePasswordRequest(current, next)) }
+
+    /** `POST /me/support`: a question, or a request to delete the account. */
+    suspend fun sendSupport(subject: String, message: String, deletion: Boolean) =
+        apiCall { api.sendSupport(SupportRequestBody(subject, message, if (deletion) "account_deletion" else "general")) }
 
     /** Diagnostics: any HTTP answer from /health means the server is reachable. */
     suspend fun ping(): Result<Int> = apiCall { authApi.ping().code() }

@@ -25,6 +25,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
@@ -73,64 +74,50 @@ fun ConsentScreen(vm: ConsentViewModel, onAccepted: () -> Unit, onSignOut: () ->
     var understood by remember { mutableStateOf(false) }
     val employer = company.ifBlank { "your employer" }
 
-    Column(
-        Modifier
-            .fillMaxSize()
-            .systemBarsPadding()
-            .verticalScroll(rememberScrollState())
-            .padding(20.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp),
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            BrandMark(44.dp)
-            Spacer(Modifier.width(12.dp))
-            Column {
-                Text("Location tracking notice", style = MaterialTheme.typography.headlineSmall)
-                Text("Please read before your first check-in", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    // The points sit in one short card and the answer buttons are pinned to the bottom, so Accept is
+    // always on screen without scrolling (the list still scrolls on very small phones).
+    Column(Modifier.fillMaxSize().systemBarsPadding()) {
+        Column(
+            Modifier
+                .weight(1f)
+                .verticalScroll(rememberScrollState())
+                .padding(start = 20.dp, end = 20.dp, top = 20.dp),
+            verticalArrangement = Arrangement.spacedBy(24.dp),
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                BrandMark(54.dp)
+                Spacer(Modifier.width(12.dp))
+                Column {
+                    Text("Location tracking notice", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold)
+                    Text("Please read before your first check-in", style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
             }
+            SectionCard {
+                NoticePoint("What", "Your location, battery and network, and whether GPS and tracking are on.")
+                NoticePoint("When", "Only from check-in to check-out. A notification shows while it is shared.")
+                NoticePoint("Who sees it", "$employer and the people they allow. Never sold or used for ads.")
+                NoticePoint("Why", "Attendance, work-site visits and your route. Fake locations are reported.")
+                NoticePoint("To stop", "Check out. If you turn off location, $employer is told it was interrupted.")
+                NoticePoint("Kept for", "As long as $employer sets; older location points are deleted automatically.")
+            }
+            ui.error?.let { Banner(BannerKind.ERROR, "Could not save your answer", it) }
         }
-
-        NoticeSection(
-            "What is collected",
-            "Your phone's location (latitude, longitude, accuracy, speed and direction), battery level, network type, " +
-                "and whether location permission, GPS and this app's tracking service are working. " +
-                "Check-in and check-out also record your location at that moment.",
-        )
-        NoticeSection(
-            "When",
-            "Only between check-in and check-out. Nothing is collected before you check in or after you check out. " +
-                "While location is being shared you will always see a notification that says so.",
-        )
-        NoticeSection(
-            "Who sees it",
-            "$employer — the owner, and the admins or supervisors they allow. ChefoTech (the maker of ChefoTrack) processes " +
-                "it for $employer and does not sell it or use it for advertising.",
-        )
-        NoticeSection(
-            "Why",
-            "To record attendance, confirm work-site visits, and show your route during working hours. " +
-                "Fake (mock) locations are detected and reported.",
-        )
-        NoticeSection(
-            "How to stop",
-            "Check out in the app. That ends location sharing immediately. You can also turn off location permission at any " +
-                "time; the app will tell you and $employer that tracking was interrupted.",
-        )
-        NoticeSection(
-            "How long it is kept",
-            "$employer sets how long location history is kept; older points are deleted automatically. " +
-                "Attendance records are kept as employment records.",
-        )
-
-        ui.error?.let { Banner(BannerKind.ERROR, "Could not save your answer", it) }
-
-        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-            Checkbox(checked = understood, onCheckedChange = { understood = it })
-            Text("I have read and understood this notice.", style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium)
+        Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+                Checkbox(checked = understood, onCheckedChange = { understood = it })
+                Text("I have read and understood this notice.", style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium)
+            }
+            LoadingButton("Accept and continue", ui.loading, enabled = understood, onClick = { vm.accept(onAccepted) })
+            TextButton(onClick = onSignOut, modifier = Modifier.fillMaxWidth()) { Text("Not now — sign out") }
         }
-        LoadingButton("Accept and continue", ui.loading, enabled = understood, onClick = { vm.accept(onAccepted) })
-        TextButton(onClick = onSignOut, modifier = Modifier.fillMaxWidth()) { Text("Not now — sign out") }
-        Spacer(Modifier.height(8.dp))
+    }
+}
+
+@Composable
+private fun NoticePoint(label: String, body: String) {
+    Row(Modifier.fillMaxWidth().padding(vertical = 14.dp)) {
+        Text(label, style = MaterialTheme.typography.titleMedium, fontSize = 18.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.width(120.dp))
+        Text(body, style = MaterialTheme.typography.bodyLarge, fontSize = 18.sp, lineHeight = 27.sp)
     }
 }
 

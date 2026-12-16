@@ -65,6 +65,7 @@ class ChefoMessagingService : FirebaseMessagingService() {
     override fun onMessageReceived(message: RemoteMessage) {
         val title = message.notification?.title ?: message.data["title"] ?: return
         val body = message.notification?.body ?: message.data["body"] ?: ""
-        Notifications.postGeneral(this, title, body, (message.messageId ?: title).hashCode())
+        // Tasks get the heads-up "Tasks" channel and open the task; everything else the general one.
+        NotificationAlerts.show(this, message.data["type"] ?: "", title, body, message.data["taskId"], message.messageId ?: title)
     }
 }

@@ -9,6 +9,7 @@ import {
   BreakRecord,
   Company,
   CompanySettings,
+  TASK_FIELD_TYPES,
   Department,
   Designation,
   Employee,
@@ -23,7 +24,7 @@ import { ah, badRequest, conflict, notFound } from "../../utils/errors";
 import { audit } from "../../utils/audit";
 import { imageUpload, storeImage } from "../../services/uploads";
 import { invalidateSettings, loadSettings } from "./settings.service";
-import { entitlements } from "../subscriptions/subscriptions.service";
+import { pricing } from "../billing/billing.service";
 
 const r = Router();
 r.use(authenticate);
@@ -36,15 +37,14 @@ r.get(
   requireRole("company_owner", "company_admin", "supervisor"),
   ah(async (req, res) => {
     const companyId = cid(req);
-    const [company, { settings }, shifts, departments, designations, plan] = await Promise.all([
+    const [company, { settings }, shifts, departments, designations] = await Promise.all([
       Company.findById(companyId).lean(),
       loadSettings(companyId),
       Shift.find({ companyId }).sort({ isDefault: -1, name: 1 }).lean(),
       Department.find({ companyId }).sort({ name: 1 }).lean(),
       Designation.find({ companyId }).sort({ name: 1 }).lean(),
-      entitlements(companyId),
     ]);
-    res.json({ company, settings, shifts, departments, designations, subscription: plan, permissionCatalog: PERMISSIONS });
+    res.json({ company, settings, shifts, departments, designations, billing: pricing(), permissionCatalog: PERMISSIONS });
   }),
 );
 
@@ -92,6 +92,31 @@ r.post(
 );
 
 /* ---------- settings sections ---------- */
+/** Owner-defined task inputs. Keys are made from labels when missing and must be unique. */
+const taskFields = z
+  .array(
+    z.object({
+      key: z.string().trim().max(40).optional(),
+      label: z.string().trim().min(1, "Every field needs a label").max(60),
+      type: z.enum(TASK_FIELD_TYPES),
+      required: z.boolean().default(false),
+      options: z.array(z.string().trim().min(1).max(60)).max(30).default([]),
+      hint: z.string().trim().max(120).default(""),
+    }),
+  )
+  .max(20)
+  .transform((list) => {
+    const used = new Set<string>();
+    return list.map((f) => {
+      let base = (f.key || f.label).toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, "").slice(0, 32) || "field";
+      let k = base;
+      for (let n = 2; used.has(k); n++) k = `${base}_${n}`;
+      used.add(k);
+      return { ...f, key: k, options: f.type === "select" ? f.options : [] };
+    });
+  })
+  .refine((list) => list.every((f) => f.type !== "select" || f.options.length >= 2), { message: "A choice field needs at least two options." });
+
 const sections = {
   attendance: z
     .object({
@@ -135,7 +160,7 @@ const sections = {
     })
     .partial(),
   notifications: z.record(
-    z.enum(["checkIn", "checkOut", "zoneEnter", "zoneExit", "notCheckedIn", "late", "leaveRequest", "correctionRequest", "locationUnavailable", "locationStale"]),
+    z.enum(["checkIn", "checkOut", "zoneEnter", "zoneExit", "notCheckedIn", "late", "leaveRequest", "correctionRequest", "locationUnavailable", "locationStale", "taskSubmitted", "taskOverdue"]),
     z.object({ inApp: z.boolean(), email: z.boolean() }),
   ),
   leave: z.object({
@@ -149,6 +174,40 @@ const sections = {
     })
     .partial(),
   retention: z.object({ locationDays: z.number().int().min(7).max(3650) }),
+  features: z
+    .object({
+      leaves: z.boolean(),
+      breaks: z.boolean(),
+      sops: z.boolean(),
+      corrections: z.boolean(),
+      recheckIn: z.boolean(),
+      voiceAnnouncements: z.boolean(),
+      missedCheckInAlarm: z.boolean(),
+      missedCheckInAlarmMinutes: z.number().int().min(0).max(240),
+      zones: z.boolean(),
+      tasks: z.boolean(),
+    })
+    .partial(),
+  tasks: z
+    .object({
+      requireDeadline: z.boolean(),
+      usePriority: z.boolean(),
+      allowKeyPoints: z.boolean(),
+      allowAttachments: z.boolean(),
+      createFields: taskFields,
+      proofPhotosMin: z.number().int().min(0).max(10),
+      proofPhotosMax: z.number().int().min(1).max(10),
+      cameraOnly: z.boolean(),
+      proofNote: z.enum(["off", "optional", "required"]),
+      submitFields: taskFields,
+      requireApproval: z.boolean(),
+      allowLateSubmission: z.boolean(),
+      reminderMinutes: z.number().int().min(0).max(1440),
+    })
+    .partial()
+    .refine((t) => t.proofPhotosMin === undefined || t.proofPhotosMax === undefined || t.proofPhotosMin <= t.proofPhotosMax, {
+      message: "The minimum number of photos cannot be more than the maximum.",
+    }),
 } as const;
 
 for (const [name, schema] of Object.entries(sections)) {
@@ -159,12 +218,6 @@ for (const [name, schema] of Object.entries(sections)) {
     ah(async (req, res) => {
       const companyId = cid(req);
       if (name === "permissions" && req.auth!.role !== "company_owner") throw badRequest("Only the company owner can change permissions.");
-      if (name === "retention") {
-        const { limits, planKey } = await entitlements(companyId);
-        if (req.body.locationDays > limits.historyRetentionDays) {
-          throw badRequest(`Your ${planKey} plan keeps location history for at most ${limits.historyRetentionDays} days.`, undefined, "PLAN_RETENTION");
-        }
-      }
       const before = await CompanySettings.findOne({ companyId }).lean();
       const set: Record<string, unknown> = {};
       const body = name === "holidays" ? { holidays: req.body.holidays } : req.body;

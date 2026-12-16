@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">ChefoTrack Field</string>
-    <string name="channel_tracking_id" translatable="false">tracking</string>
+    <string name="channel_tracking_id" translatable="false">tracking_live</string>
     <string name="channel_tracking_name">Location sharing while checked in</string>
     <string name="channel_tracking_desc">Shown the whole time ChefoTrack shares your location. It cannot be hidden while you are checked in.</string>
     <string name="channel_general_id" translatable="false">general</string>
@@ -13,6 +13,16 @@
     <string name="tracking_notification_title">ChefoTrack is sharing your location while you are checked in</string>
     <string name="tracking_notification_text">Checked in at %1$s. Check out in the app to stop.</string>
     <string name="tracking_notification_text_no_time">Check out in the app to stop.</string>
+    <string name="channel_tasks_id" translatable="false">tasks</string>
+    <string name="channel_tasks_name">Tasks</string>
+    <string name="channel_tasks_desc">New tasks from your company, deadline reminders, and when your proof is approved or sent back.</string>
+    <string name="channel_reminder_id" translatable="false">checkin_reminders</string>
+    <string name="channel_reminder_name">Check-in reminders</string>
+    <string name="channel_reminder_desc">Rings when your office time has started and you have not checked in.</string>
+    <string name="reminder_title">You have not checked in yet</string>
+    <string name="reminder_text_time">Your office time started at %1$s. Open ChefoTrack and check in.</string>
+    <string name="reminder_text">Your office time has started. Open ChefoTrack and check in.</string>
+    <string name="reminder_action">Check in</string>
     <string name="resume_tracking_title">Open ChefoTrack to resume location sharing</string>
     <string name="resume_tracking_text">You are still checked in, but Android did not let ChefoTrack restart location sharing after the phone restarted. Tap to open the app.</string>
 </resources>

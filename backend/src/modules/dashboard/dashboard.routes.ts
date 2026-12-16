@@ -12,6 +12,7 @@ import {
   GeofenceEvent,
   LeaveRequest,
   Shift,
+  Subscription,
   TrackingSession,
   Zone,
   type SettingsDoc,
@@ -22,7 +23,7 @@ import { addDays, dateIn, instantAt } from "../../utils/time";
 import { loadSettings } from "../settings/settings.service";
 import { expectedStatus, leaveDateSet } from "../attendance/attendance.service";
 import { liveRows, scopedEmployees } from "../tracking/tracking.service";
-import { entitlements } from "../subscriptions/subscriptions.service";
+import { BILLABLE, pricing } from "../billing/billing.service";
 
 /* =================== /dashboard =================== */
 export const dashboard = Router();
@@ -126,7 +127,7 @@ dashboard.get(
 
     res.json({
       date: today, timezone: tz, counts: c, tracking, pending: { leaves: pendingLeaves, corrections: pendingCorrections },
-      zones: zonesCount, trend, activity, subscription: await entitlements(companyId),
+      zones: zonesCount, trend, activity, billing: await billingLine(companyId),
     });
   }),
 );
@@ -212,3 +213,17 @@ auditRoutes.get(
     res.json(paged(items, q.page, q.limit, total));
   }),
 );
+
+/** One line for the dashboard: what the team costs this month at today's size. */
+async function billingLine(companyId: Types.ObjectId) {
+  const { pricePerEmployee, gstPercent } = pricing();
+  const activeEmployees = await Employee.countDocuments({ companyId, ...BILLABLE });
+  const sub = await Subscription.findOne({ companyId }, { trialEndsAt: 1 }).lean();
+  return {
+    pricePerEmployee,
+    gstPercent,
+    activeEmployees,
+    monthlyEstimate: Math.round(activeEmployees * pricePerEmployee * (1 + gstPercent / 100) * 100) / 100,
+    trialEndsAt: sub?.trialEndsAt && sub.trialEndsAt > new Date() ? sub.trialEndsAt : null,
+  };
+}

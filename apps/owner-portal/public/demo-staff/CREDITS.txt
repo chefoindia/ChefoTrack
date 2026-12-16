@@ -1,0 +1,5 @@
+Demo-only staff photos for the seeded "Kalinga Field Services" company (scripts/seed-demo.ts).
+Free stock photos from Pexels (https://www.pexels.com/license/ — free to use, no attribution required).
+Pexels photo ids: kfs001 7752790, kfs002 15827758, kfs003 7515076, kfs004 7752820, kfs005 25851303,
+kfs006 5528969, kfs007 17265016, kfs008 37580515, kfs009 9271168, kfs010 7275701, kfs011 4295983,
+kfs012 24551876, kfs013 5308640, kfs014 7131255. The people pictured are models, not employees.

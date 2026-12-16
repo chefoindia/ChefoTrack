@@ -1,3 +1,4 @@
+import { requireFeature } from "../settings/settings.service";
 import { Router } from "express";
 import { Types } from "mongoose";
 import { z } from "zod";
@@ -47,6 +48,7 @@ export async function balances(companyId: Types.ObjectId, employeeId: Types.Obje
 r.post(
   "/",
   requireEmployee,
+  requireFeature("leaves"),
   validate(
     z
       .object({ type: z.enum(LEAVE_TYPES), from: DATE, to: DATE, halfDay: z.boolean().default(false), reason: z.string().trim().min(3).max(500) })

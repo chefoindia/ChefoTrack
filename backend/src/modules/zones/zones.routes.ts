@@ -8,7 +8,6 @@ import { ah, badRequest, notFound } from "../../utils/errors";
 import { audit } from "../../utils/audit";
 import { invalidateAuthCache } from "../../middleware/auth";
 import { invalidateZoneSupervisors } from "../../sockets";
-import { assertZoneCapacity } from "../subscriptions/subscriptions.service";
 
 const r = Router();
 r.use(authenticate);
@@ -62,7 +61,6 @@ r.post(
   validate(zoneBody),
   ah(async (req, res) => {
     const companyId = cid(req);
-    await assertZoneCapacity(companyId);
     await assertSupervisors(companyId, req.body.supervisorUserIds);
     const z = await Zone.create({ ...req.body, companyId });
     invalidateZoneSupervisors(companyId);

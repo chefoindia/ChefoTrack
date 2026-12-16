@@ -58,6 +58,27 @@ export const leaveStatus: Record<string, { label: string; tone: Tone }> = {
   cancelled: { label: "Cancelled", tone: "neutral" },
 };
 
+export const sopStatus: Record<string, { label: string; tone: Tone }> = {
+  draft: { label: "Draft", tone: "neutral" },
+  published: { label: "Published", tone: "success" },
+  archived: { label: "Archived", tone: "warning" },
+};
+
+export const taskStatus: Record<string, { label: string; tone: Tone }> = {
+  open: { label: "To do", tone: "info" },
+  submitted: { label: "Waiting review", tone: "accent" },
+  rework: { label: "Sent back", tone: "warning" },
+  approved: { label: "Completed", tone: "success" },
+  cancelled: { label: "Cancelled", tone: "neutral" },
+};
+
+export const taskPriority: Record<string, { label: string; tone: Tone }> = {
+  low: { label: "Low", tone: "neutral" },
+  normal: { label: "Normal", tone: "brand" },
+  high: { label: "High", tone: "warning" },
+  urgent: { label: "Urgent", tone: "danger" },
+};
+
 export const attendanceFlag: Record<string, { label: string; tone: Tone; hint: string }> = {
   mock_location: { label: "Mock location", tone: "danger", hint: "The phone reported a mock (fake) location provider." },
   poor_accuracy: { label: "Poor accuracy", tone: "warning", hint: "The location fix was less accurate than the company limit." },
@@ -97,6 +118,8 @@ export const notificationType: Record<string, { label: string; tone: Tone }> = {
   correction_request: { label: "Correction", tone: "info" },
   correction_decided: { label: "Correction", tone: "info" },
   auto_checkout: { label: "Auto check-out", tone: "danger" },
+  "sop.published": { label: "SOP", tone: "brand" },
+  "support.request": { label: "Support", tone: "warning" },
 };
 
 export const notificationRules: { key: string; label: string; hint: string }[] = [
@@ -110,6 +133,8 @@ export const notificationRules: { key: string; label: string; hint: string }[] =
   { key: "correctionRequest", label: "Correction request", hint: "An attendance correction is waiting" },
   { key: "locationUnavailable", label: "Location unavailable", hint: "Permission lost or GPS turned off" },
   { key: "locationStale", label: "Location stale", hint: "No updates for longer than the stale limit" },
+  { key: "taskSubmitted", label: "Task submitted", hint: "An employee sent proof for a task" },
+  { key: "taskOverdue", label: "Task overdue", hint: "A task passed its deadline without being submitted" },
 ];
 
 export const permissionLabel: Record<Permission, { label: string; group: string }> = {

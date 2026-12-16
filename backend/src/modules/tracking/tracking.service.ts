@@ -167,6 +167,8 @@ export async function ingestBatch(employee: EmployeeDoc, points: LocationPointIn
 
 /* ---------------- geofencing ---------------- */
 async function evaluateGeofences(employee: EmployeeDoc, pts: Record<string, unknown>[], settings: SettingsDoc, tz: string) {
+  // Zones switched off for the company: no enter/leave events or alerts.
+  if ((settings as unknown as { features?: { zones?: boolean } }).features?.zones !== true) return;
   const zones = await zonesForEmployee(employee);
   if (!zones.length) return;
   const last = await LastLocation.findOne({ employeeId: employee._id }, { zoneStates: 1 });

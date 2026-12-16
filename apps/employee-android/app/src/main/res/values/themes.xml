@@ -9,7 +9,7 @@
 
     <style name="Theme.ChefoTrack.Starting" parent="Theme.SplashScreen">
         <item name="windowSplashScreenBackground">@color/white</item>
-        <item name="windowSplashScreenAnimatedIcon">@drawable/ic_splash_mark</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/ic_splash_dot</item>
         <item name="postSplashScreenTheme">@style/Theme.ChefoTrack</item>
     </style>
 </resources>

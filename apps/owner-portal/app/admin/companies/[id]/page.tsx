@@ -8,10 +8,11 @@ import { DateTime } from "luxon";
 import { ArrowLeft, CircleSlash, PlayCircle, ShieldAlert } from "lucide-react";
 import { api, errorMessage } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
-import { companyStatus, subscriptionStatus } from "@/lib/labels";
+import { companyStatus } from "@/lib/labels";
+import { inr, invoiceStatus, monthName, type Invoice } from "@/lib/billing";
 import { km, makeFormatter } from "@/lib/format";
 import { useApiMutation } from "@/lib/queries";
-import type { Company, HistoryResponse, Plan } from "@/lib/types";
+import type { Company, HistoryResponse } from "@/lib/types";
 import { titleCase } from "@/lib/utils";
 import { MapView, type MapMarker, type MapPolyline } from "@/components/map/map-view";
 import { pinHtml } from "@/components/map/markers";
@@ -104,7 +105,7 @@ export default function CompanyDetailPage() {
             <p className="text-xs text-muted">Last sign-in {owner?.lastLoginAt ? fmt.ago(owner.lastLoginAt) : "never"}</p>
           </CardBody>
         </Card>
-        <SubscriptionEditor companyId={id} sub={subscription} />
+        <BillingCard companyId={id} sub={subscription} />
       </div>
       <HistoryAccess companyId={id} tz={c.timezone} />
       <StatusDialog companyId={id} name={c.name} to={statusOpen} onClose={() => setStatusOpen(null)} />
@@ -123,66 +124,56 @@ function UsageStat({ label, value }: { label: string; value: number }) {
 
 const toDateInput = (v?: string | null) => (v ? DateTime.fromISO(v).toISODate()! : "");
 
-function SubscriptionEditor({ companyId, sub }: { companyId: string; sub: SubscriptionDoc | null }) {
+function BillingCard({ companyId, sub }: { companyId: string; sub: SubscriptionDoc | null }) {
   const { fmt } = useAuth();
-  const plans = useQuery({ queryKey: ["admin", "plans"], queryFn: () => api.get<{ items: Plan[] }>("/admin/plans") });
-  const [planKey, setPlanKey] = useState(sub?.planKey ?? "");
-  const [status, setStatus] = useState(sub?.status ?? "trial");
   const [trialEndsAt, setTrial] = useState(toDateInput(sub?.trialEndsAt));
-  const [periodEnd, setPeriod] = useState(toDateInput(sub?.currentPeriodEnd));
-  useEffect(() => {
-    setPlanKey(sub?.planKey ?? "");
-    setStatus(sub?.status ?? "trial");
-    setTrial(toDateInput(sub?.trialEndsAt));
-    setPeriod(toDateInput(sub?.currentPeriodEnd));
-  }, [sub]);
-  const save = useApiMutation(
-    () =>
-      api.put(`/admin/companies/${companyId}/subscription`, {
-        planKey,
-        status,
-        trialEndsAt: trialEndsAt ? `${trialEndsAt}T23:59:59.000Z` : null,
-        currentPeriodEnd: periodEnd ? `${periodEnd}T23:59:59.000Z` : null,
-      }),
-    { success: "Subscription saved", invalidate: [["admin"]] },
-  );
-  const dirty = planKey !== (sub?.planKey ?? "") || status !== (sub?.status ?? "trial") || trialEndsAt !== toDateInput(sub?.trialEndsAt) || periodEnd !== toDateInput(sub?.currentPeriodEnd);
+  useEffect(() => setTrial(toDateInput(sub?.trialEndsAt)), [sub]);
+  const bills = useQuery({
+    queryKey: ["admin", "billing", "company", companyId],
+    queryFn: () => api.get<{ items: Invoice[] }>(`/admin/billing/invoices?companyId=${companyId}&limit=12`),
+  });
+  const save = useApiMutation(() => api.put(`/admin/companies/${companyId}/trial`, { trialEndsAt: trialEndsAt ? `${trialEndsAt}T18:29:59.000Z` : null }), {
+    success: "Free trial saved",
+    invalidate: [["admin"]],
+  });
+  const dirty = trialEndsAt !== toDateInput(sub?.trialEndsAt);
   return (
     <Card>
-      <CardHeader title="Subscription" />
-      <CardBody className="space-y-3">
-        {plans.isError && <ErrorState error={plans.error} onRetry={() => plans.refetch()} />}
-        <div className="grid grid-cols-2 gap-3">
-          <Field label="Plan" htmlFor="sub-plan">
-            <Select id="sub-plan" value={planKey} onChange={(e) => setPlanKey(e.target.value)}>
-              {!planKey && <option value="">Choose…</option>}
-              {(plans.data?.items ?? []).map((p) => (
-                <option key={p.key} value={p.key}>
-                  {p.name}
-                  {p.active ? "" : " (inactive)"}
-                </option>
-              ))}
-            </Select>
+      <CardHeader title="Billing" description="₹ per active employee per month. Nothing is ever blocked." />
+      <CardBody className="space-y-4">
+        <div className="flex items-end gap-2">
+          <Field label="Free trial until (inclusive)" htmlFor="trial-end" className="flex-1" hint="Days up to and including this date are not charged.">
+            <Input id="trial-end" type="date" value={trialEndsAt} onChange={(e) => setTrial(e.target.value)} />
           </Field>
-          <Field label="Status" htmlFor="sub-status">
-            <Select id="sub-status" value={status} onChange={(e) => setStatus(e.target.value)}>
-              {Object.entries(subscriptionStatus).map(([k, v]) => (
-                <option key={k} value={k}>
-                  {v.label}
-                </option>
-              ))}
-            </Select>
-          </Field>
-          <Field label="Trial ends" htmlFor="sub-trial">
-            <Input id="sub-trial" type="date" value={trialEndsAt} onChange={(e) => setTrial(e.target.value)} />
-          </Field>
-          <Field label="Period ends" htmlFor="sub-period">
-            <Input id="sub-period" type="date" value={periodEnd} onChange={(e) => setPeriod(e.target.value)} />
-          </Field>
+          <Button onClick={() => save.mutate(undefined)} loading={save.isPending} disabled={!dirty} className="mb-6">
+            Save
+          </Button>
         </div>
-        <Button onClick={() => save.mutate(undefined)} loading={save.isPending} disabled={!dirty || !planKey}>
-          Save subscription
-        </Button>
+        <div>
+          <p className="mb-1.5 text-xs font-semibold uppercase tracking-wide text-muted">Bills</p>
+          {bills.isError ? (
+            <ErrorState error={bills.error} onRetry={() => bills.refetch()} />
+          ) : !bills.data ? (
+            <Skeleton className="h-16" />
+          ) : !bills.data.items.length ? (
+            <p className="text-sm text-muted">No bills yet.</p>
+          ) : (
+            <ul className="divide-y divide-line rounded-lg border border-line text-sm">
+              {bills.data.items.map((i) => (
+                <li key={i._id}>
+                  <Link href={`/admin/billing/${i._id}`} className="flex items-center gap-3 px-3 py-2 hover:bg-surface">
+                    <span className="flex-1">
+                      <span className="font-medium text-ink">{monthName(i.period)}</span>
+                      <span className="ml-2 font-mono text-xs text-muted">{i.number}</span>
+                    </span>
+                    <span className="tabular-nums">{inr(i.total)}</span>
+                    <Badge tone={invoiceStatus[i.status].tone}>{invoiceStatus[i.status].label}</Badge>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
         {!!sub?.history?.length && (
           <details className="text-xs text-muted">
             <summary className="cursor-pointer">History ({sub.history.length})</summary>
@@ -192,7 +183,7 @@ function SubscriptionEditor({ companyId, sub }: { companyId: string; sub: Subscr
                 .reverse()
                 .map((h, i) => (
                   <li key={i}>
-                    {fmt.shortDateTime(h.at)} — {titleCase(h.planKey)} / {subscriptionStatus[h.status]?.label ?? h.status}
+                    {fmt.shortDateTime(h.at)} — {h.status}
                     {h.by ? ` by ${h.by}` : ""}
                   </li>
                 ))}

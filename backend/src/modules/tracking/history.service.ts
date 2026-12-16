@@ -22,7 +22,11 @@ export async function dayHistory(companyId: Types.ObjectId, employeeId: Types.Ob
   const { settings, tz } = await loadSettings(companyId);
   const tracking = settings.tracking as { stationaryIntervalSec: number; movingIntervalSec: number };
   const atts = await Attendance.find({ companyId, employeeId, date }).lean();
-  const sessionIds = atts.map((a) => a.trackingSessionId).filter(Boolean) as Types.ObjectId[];
+  // Every session of the day: checking in again after a check-out starts a new one.
+  const sessionIds = atts.length
+    ? ((await TrackingSession.distinct("_id", { attendanceId: { $in: atts.map((a) => a._id) } })) as Types.ObjectId[])
+    : [];
+  for (const a of atts) if (a.trackingSessionId && !sessionIds.some((id) => String(id) === String(a.trackingSessionId))) sessionIds.push(a.trackingSessionId as Types.ObjectId);
   // Day window: the attendance sessions' own span if any, else the calendar day.
   const dayStart = instantAt(tz, date, "00:00");
   const dayEnd = instantAt(tz, addDays(date, 1), "00:00");

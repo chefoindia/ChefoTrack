@@ -34,11 +34,12 @@ The base URL is compiled in as `BuildConfig.API_BASE_URL`. Set it in `local.prop
 | Where the app runs | `chefotrack.apiBaseUrl` |
 |---|---|
 | Android emulator, backend on this PC (default) | `http://10.0.2.2:5070/` |
+| Real phone over USB (`adb reverse tcp:5070 tcp:5070`) | `http://127.0.0.1:5070/` |
 | Real phone on the same Wi-Fi as the PC | `http://<PC-LAN-IP>:5070/` (e.g. `http://192.168.1.20:5070/`) — allow port 5070 in the Windows firewall |
 | Production | `https://api.your-domain/` |
 
-`chefotrack.portalUrl` (default `http://10.0.2.2:3060/`) is the Owner portal; "Forgot password?" opens
-`<portalUrl>forgot-password`.
+`chefotrack.portalUrl` (default `http://10.0.2.2:3060/`) is the Owner portal, named in the
+`USE_OWNER_PORTAL` sign-in message.
 
 **Clear-text HTTP** is allowed only in **debug** builds and only for `10.0.2.2`, `localhost`,
 `127.0.0.1` and the host of `chefotrack.apiBaseUrl` when that is `http://`. The
@@ -59,6 +60,18 @@ leave updates" channel. The backend also needs its Firebase service account conf
 
 ## Sign-in and session
 
+- **E-mail or mobile + password** is the main sign-in. "Sign in with employee ID" switches to company
+  code + employee ID + password. Server errors are shown with what to do next (`BAD_CREDENTIALS`,
+  `ACCOUNT_LOCKED`, `NOT_ACTIVATED` → "Set your password", `USE_OWNER_PORTAL`, `EMPLOYEE_INACTIVE`,
+  `COMPANY_SUSPENDED`, network).
+- **Forgot password / First time? Set your password** are the same in-app flow
+  (`documentation/AUTH_OTP_AND_SOPS.md`): e-mail → `POST /auth/otp/request` → 4-digit code
+  (`/auth/otp/verify`, attempts left on `OTP_INVALID`, new code on `OTP_EXPIRED`, resend after 60 s)
+  → new password (`/auth/reset-password`) → back to sign-in with the e-mail filled in. Debug builds
+  show the server's `devCode` when it sends one.
+- **Profile → Change password** (`POST /auth/change-password`). **Sign out**: a checked-in employee is
+  offered "Check out & sign out"; queued location points are uploaded first, and if some cannot be,
+  the app asks before deleting them; then `POST /auth/logout` and the local wipe.
 - `POST /auth/login` with `platform:"android"`, a random install `deviceId` (UUID generated once —
   never a hardware id) and device info. Employee ID sign-in needs the company code; e-mail and
   mobile do not.
@@ -140,6 +153,14 @@ service if the day was closed meanwhile.
 the worked-time counter tick from the last `serverTime` plus the phone's monotonic clock, so
 changing the phone clock changes nothing.
 
+## Company SOPs
+
+`GET /me/sops` lists the procedures the employer published for this employee (Home card "Company
+SOPs — N to read", Profile → Company SOPs, and tapping a `sop.published` notification). The detail
+screen (`GET /me/sops/:id`) shows the body as selectable plain text, opens attachments in the
+browser, and has a sticky "I have read and understood this" button (`POST /me/sops/:id/ack`) when
+the SOP asks for it.
+
 ## Known OEM caveats
 
 Some manufacturers kill foreground services despite Android's rules (Xiaomi/MIUI/HyperOS, Oppo/ColorOS,
@@ -165,4 +186,5 @@ app/src/main/java/in/chefotech/chefotrack/field/
 ```
 
 Unit tests (`app/src/test`): interval policy, queue ack handling, single-flight refresh (including
-through OkHttp with MockWebServer), tracking-status derivation, error-body parsing, point sanitising.
+through OkHttp with MockWebServer), tracking-status derivation, error-body parsing, point sanitising,
+the 4-digit code input (typing, backspace, paste) and the forgot-password state machine.

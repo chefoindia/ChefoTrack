@@ -24,12 +24,12 @@ import { api } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { BAD_TRACKING, freshness as freshnessMeta, liveAttendanceState, trackingState as trackingMeta } from "@/lib/labels";
 import { ageLabel, DEFAULT_FRESHNESS, effectiveFreshness, useNow } from "@/lib/live";
-import { useSettings, useZones } from "@/lib/queries";
+import { useSettings, useZones, useZonesOn } from "@/lib/queries";
 import type { LiveResponse } from "@/lib/types";
 import { cn, initials } from "@/lib/utils";
 import { RequirePerm } from "@/components/shell/guard";
 import { MapView, type MapCircle, type MapMarker } from "@/components/map/map-view";
-import { employeeMarkerHtml } from "@/components/map/markers";
+import { peopleOnMap } from "@/components/map/people";
 import { Avatar } from "@/components/ui/avatar";
 import { Badge, StatusBadge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -55,7 +55,8 @@ function LiveMap() {
   const now = useNow(15_000);
   const live = useQuery({ queryKey: ["live"], queryFn: () => api.get<LiveResponse>("/tracking/live"), refetchInterval: 60_000 });
   const settings = useSettings();
-  const zones = useZones(false);
+  const zonesOn = useZonesOn();
+  const zones = useZones(false, zonesOn);
   const cfg = settings.data?.settings.tracking ?? DEFAULT_FRESHNESS;
 
   const [q, setQ] = useState("");
@@ -74,7 +75,7 @@ function LiveMap() {
   const filtered = rows.filter((r) => {
     if (q && !`${r.name} ${r.code}`.toLowerCase().includes(q.toLowerCase())) return false;
     if (status === "problem") {
-      if (!(r.trackingState && BAD_TRACKING.includes(r.trackingState)) && !r.outsideAssignedZones) return false;
+      if (!(r.trackingState && BAD_TRACKING.includes(r.trackingState)) && !(zonesOn && r.outsideAssignedZones)) return false;
     } else if (status && r.attendanceState !== status) return false;
     if (dept && r.department !== dept) return false;
     if (zone === "__outside" ? !r.outsideAssignedZones : zone && r.zone?.id !== zone) return false;
@@ -92,35 +93,21 @@ function LiveMap() {
     return c;
   }, [rows]);
 
-  const markers: MapMarker[] = filtered
-    .filter((r) => r.location && r.eff !== "none")
-    .map((r) => {
-      const bad = !!r.trackingState && BAD_TRACKING.includes(r.trackingState);
-      return {
-        id: r.employeeId,
-        position: { lat: r.location!.lat, lng: r.location!.lng },
-        title: `${r.name} · ${freshnessMeta[r.eff].label}${r.eff !== "live" ? ` · ${ageLabel(r.location!.deviceTime, now)}` : ""}`,
-        zIndex: r.employeeId === selectedId ? 1000 : r.eff === "live" ? 500 : r.eff === "delayed" ? 300 : 100,
-        html: employeeMarkerHtml({
-          initials: initials(r.name),
-          color: freshnessMeta[r.eff].color,
-          pulse: r.eff === "live",
-          ring: bad,
-          selected: r.employeeId === selectedId,
-          faded: r.eff === "last_known",
-          label: r.eff === "live" ? (r.employeeId === selectedId ? r.name : null) : ageLabel(r.location!.deviceTime, now),
-        }),
-        onClick: () => select(r),
-      };
-    });
-  const circles: MapCircle[] = (zones.data ?? []).map((z) => ({ id: z._id, center: z.center, radius: z.radius, color: "#1F5FAF", label: z.name, fillOpacity: 0.08 }));
+  const people = peopleOnMap(filtered, now, { selectedId, onSelect: (r) => select(r as Row) });
+  const markers = people.markers;
+  const circles: MapCircle[] = [...(zonesOn ? zones.data ?? [] : []).map((z) => ({ id: z._id, center: z.center, radius: z.radius, color: "#1F5FAF", label: z.name, fillOpacity: 0.08 })), ...people.circles];
 
+  // A department, zone or status filter zooms the map to just those people; no filter shows everyone and every place.
+  const narrowed = !!(dept || zone || status);
+  const filterKey = `${dept}|${zone}|${status}`;
   const fitPoints = useMemo(
-    () => [
-      ...(live.data?.items ?? []).filter((r) => r.location).map((r) => ({ lat: r.location!.lat, lng: r.location!.lng })),
-      ...(zones.data ?? []).map((z) => z.center),
-    ],
-    [live.data, zones.data],
+    () => {
+      const located = (narrowed ? filtered : (live.data?.items ?? [])).filter((r) => r.location).map((r) => ({ lat: r.location!.lat, lng: r.location!.lng }));
+      if (narrowed && located.length) return located;
+      return [...located, ...(zonesOn ? zones.data ?? [] : []).map((z) => z.center)];
+    },
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [live.data, zones.data, filterKey],
   );
   // ?employee=<id> (from a notification or a profile) selects and centres that person once.
   const wanted = useSearchParams().get("employee");
@@ -132,7 +119,7 @@ function LiveMap() {
     if (r) select(r);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [wanted, live.isSuccess, rows]);
-  const fitKey = live.isSuccess && (zones.isSuccess || !can("zones.view")) ? "initial" : "";
+  const fitKey = live.isSuccess && (zones.isSuccess || !zonesOn || !can("zones.view")) ? `initial|${filterKey}` : "";
 
   function select(r: Row) {
     setSelectedId(r.employeeId);
@@ -194,6 +181,7 @@ function LiveMap() {
                     </option>
                   ))}
                 </Select>
+                {zonesOn && (
                 <Select aria-label="Zone" value={zone} onChange={(e) => setZone(e.target.value)} className="text-xs">
                   <option value="">All zones</option>
                   <option value="__outside">Outside assigned</option>
@@ -203,6 +191,7 @@ function LiveMap() {
                     </option>
                   ))}
                 </Select>
+                )}
               </div>
             </div>
             <div className="min-h-0 flex-1 overflow-y-auto lg:max-h-none">
@@ -242,7 +231,7 @@ function LiveMap() {
                             <StatusBadge map={liveAttendanceState} value={r.attendanceState} />
                             {r.trackingState && BAD_TRACKING.includes(r.trackingState) && <Badge tone="danger">{trackingMeta[r.trackingState].label}</Badge>}
                             {r.eff !== "none" && r.location && <span>{r.eff === "live" ? "Live" : ageLabel(r.location.deviceTime, now)}</span>}
-                            {r.zone?.inside && <span className="truncate">· {r.zone.name}</span>}
+                            {zonesOn && r.zone?.inside && <span className="truncate">· {r.zone.name}</span>}
                           </span>
                         </span>
                       </button>
@@ -301,6 +290,7 @@ function FreshChip({ f, n, active, onClick }: { f: Freshness; n: number; active:
 }
 
 function Details({ row: r, now, onBack, onFocus }: { row: Row; now: number; onBack: () => void; onFocus: () => void }) {
+  const zonesOn = useZonesOn();
   const { fmt, can } = useAuth();
   const bad = !!r.trackingState && BAD_TRACKING.includes(r.trackingState);
   const loc = r.location;
@@ -350,7 +340,7 @@ function Details({ row: r, now, onBack, onFocus }: { row: Row; now: number; onBa
             </span>
           </div>
         )}
-        {r.outsideAssignedZones && (
+        {zonesOn && r.outsideAssignedZones && (
           <div className="flex gap-2 rounded-lg border border-accent-100 bg-accent-50 px-3 py-2 text-xs text-amber-900">
             <MapPinOff className="mt-0.5 size-4 shrink-0" /> Outside all assigned zones.
           </div>
@@ -363,7 +353,7 @@ function Details({ row: r, now, onBack, onFocus }: { row: Row; now: number; onBa
             <Info icon={<BatteryMedium />} label="Battery" value={loc.battery != null ? `${Math.round(loc.battery)}%` : "—"} />
             <Info icon={<Wifi />} label="Network" value={loc.network ?? "—"} />
             <Info icon={<Navigation />} label="Speed" value={loc.speed != null ? `${(loc.speed * 3.6).toFixed(1)} km/h` : "—"} />
-            <Info icon={<MapPin />} label="Zone" value={r.zone ? (r.zone.inside ? r.zone.name : `Outside ${r.zone.name}`) : "—"} />
+            {zonesOn && <Info icon={<MapPin />} label="Zone" value={r.zone ? (r.zone.inside ? r.zone.name : `Outside ${r.zone.name}`) : "—"} />}
           </dl>
         )}
         {loc?.address && <p className="text-xs text-muted">{loc.address}</p>}

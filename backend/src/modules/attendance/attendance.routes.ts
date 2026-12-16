@@ -1,14 +1,15 @@
+import { featureOn, requireFeature } from "../settings/settings.service";
 import { Router } from "express";
 import { Types } from "mongoose";
 import { z } from "zod";
 import { ATTENDANCE_STATUSES, SOCKET_EVENTS } from "@chefotrack/shared-types";
 import { assertEmployeeInScope, authenticate, cid, employeeFilter, requireEmployee, requirePermission } from "../../middleware/auth";
 import { validate } from "../../middleware/validate";
-import { Attendance, AttendanceCorrection, BreakRecord, Employee, Shift, TrackingSession, type SettingsDoc } from "../../models";
+import { Attendance, AttendanceCorrection, BreakRecord, Employee, LeaveRequest, Shift, TrackingSession, type SettingsDoc, type ShiftDoc } from "../../models";
 import { ah, badRequest, conflict, forbidden, notFound } from "../../utils/errors";
 import { pageQuery, paged } from "../../utils/pagination";
 import { audit } from "../../utils/audit";
-import { addDays, dateIn, dateRange } from "../../utils/time";
+import { addDays, dateIn, dateRange, weekdayOf } from "../../utils/time";
 import { emitEmployeeEvent } from "../../sockets";
 import { notifyStaff, notifyUser } from "../../services/notify";
 import { loadSettings, shiftForEmployee } from "../settings/settings.service";
@@ -33,12 +34,17 @@ export const fixSchema = z.object({
 r.post(
   "/check-in",
   requireEmployee,
-  validate(fixSchema),
+  validate(
+    fixSchema.extend({
+      // Only when checking in again after checking out the same day.
+      resume: z.object({ reason: z.enum(svc.RECHECKIN_REASONS), note: z.string().trim().min(3, "Write a few words").max(300) }).optional(),
+    }),
+  ),
   ah(async (req, res) => {
     const e = await svc.selfEmployee(req.auth!.employeeId!);
     if (!e.trackingConsentAt) throw conflict("Accept the location tracking notice in the app before checking in.", "CONSENT_REQUIRED");
-    const out = await svc.checkIn(e, req.body, req.body.deviceId ?? null);
-    await audit(req, { action: "attendance.check_in", entity: "Attendance", entityId: out.attendance._id as Types.ObjectId, meta: { lat: req.body.lat, lng: req.body.lng, accuracy: req.body.accuracy } });
+    const out = await svc.checkIn(e, req.body, req.body.deviceId ?? null, req.body.resume);
+    await audit(req, { action: req.body.resume ? "attendance.check_in_again" : "attendance.check_in", entity: "Attendance", entityId: out.attendance._id as Types.ObjectId, meta: { lat: req.body.lat, lng: req.body.lng, accuracy: req.body.accuracy } });
     res.status(201).json(out);
   }),
 );
@@ -89,6 +95,11 @@ r.get(
       requireLocation: (settings.attendance as { requireLocation: boolean }).requireLocation,
       requireGeofence: (settings.attendance as { requireGeofence: boolean }).requireGeofence,
       consentAccepted: !!e.trackingConsentAt,
+      features: featuresFor(settings),
+      // Why no check-in is expected today, so the phone's missed-check-in alarm stays quiet.
+      dayOff: att?.checkIn?.at ? null : await dayOffReason(companyId, e._id, date, settings, shift),
+      workingDays: shift?.workingDays ?? null,
+      weeklyOffDays: (settings.attendance as { weeklyOffDays: number[] }).weeklyOffDays ?? [],
     });
   }),
 );
@@ -101,7 +112,7 @@ r.get(
     const { tz } = await loadSettings(req.auth!.companyId!);
     const to = (req.query.to as string) ?? dateIn(tz);
     const from = (req.query.from as string) ?? addDays(to, -30);
-    const items = await Attendance.find({ employeeId: req.auth!.employeeId, date: { $gte: from, $lte: to } }).sort({ date: -1 }).lean();
+    const items = await svc.withLiveFigures(await Attendance.find({ employeeId: req.auth!.employeeId, date: { $gte: from, $lte: to } }).sort({ date: -1 }).lean());
     const summary = items.reduce<Record<string, number>>((m, a) => ((m[a.status] = (m[a.status] ?? 0) + 1), m), {});
     res.json({ from, to, items, summary, workedMinutes: items.reduce((s, a) => s + (a.workedMinutes ?? 0), 0) });
   }),
@@ -145,7 +156,7 @@ r.get(
       Attendance.find(filter).sort({ date: -1, "checkIn.at": -1 }).skip((q.page - 1) * q.limit).limit(q.limit).populate("employeeId", "name code photoUrl departmentId").lean(),
       Attendance.countDocuments(filter),
     ]);
-    res.json(paged(items, q.page, q.limit, total));
+    res.json(paged(await svc.withLiveFigures(items), q.page, q.limit, total));
   }),
 );
 
@@ -166,7 +177,7 @@ r.get(
       .populate("departmentId", "name")
       .sort({ name: 1 })
       .lean();
-    const atts = await Attendance.find({ companyId, date, employeeId: { $in: emps.map((e) => e._id) } }).lean();
+    const atts = await svc.withLiveFigures(await Attendance.find({ companyId, date, employeeId: { $in: emps.map((e) => e._id) } }).lean());
     const byEmp = new Map(atts.map((a) => [String(a.employeeId), a]));
     const shifts = await Shift.find({ companyId });
     const ctx = {
@@ -194,6 +205,7 @@ r.get(
     const a = await Attendance.findOne({ _id: req.params.id, companyId: cid(req) }).populate("employeeId", "name code photoUrl").lean();
     if (!a) throw notFound("Attendance");
     assertEmployeeInScope(req, (a.employeeId as unknown as { _id: Types.ObjectId })._id);
+    await svc.withLiveFigures([a]);
     const [breaks, session, corrections] = await Promise.all([
       BreakRecord.find({ attendanceId: a._id }).sort({ startAt: 1 }).lean(),
       a.trackingSessionId ? TrackingSession.findById(a.trackingSessionId).lean() : null,
@@ -288,6 +300,7 @@ const correctionSchema = z
 
 r.post(
   "/corrections",
+  requireFeature("corrections"),
   validate(correctionSchema),
   ah(async (req, res) => {
     const a = req.auth!;
@@ -375,3 +388,30 @@ r.post(
 
 export { dateRange };
 export default r;
+
+
+function featuresFor(settings: SettingsDoc) {
+  const f = ((settings as unknown as { features?: Record<string, unknown> }).features ?? {}) as Record<string, unknown>;
+  return {
+    leaves: featureOn(settings, "leaves"),
+    breaks: featureOn(settings, "breaks"),
+    sops: featureOn(settings, "sops"),
+    corrections: featureOn(settings, "corrections"),
+    recheckIn: f.recheckIn !== false,
+    voiceAnnouncements: f.voiceAnnouncements !== false,
+    missedCheckInAlarm: f.missedCheckInAlarm !== false,
+    missedCheckInAlarmMinutes: typeof f.missedCheckInAlarmMinutes === "number" ? f.missedCheckInAlarmMinutes : 15,
+    zones: f.zones === true,
+    tasks: f.tasks !== false,
+  };
+}
+
+async function dayOffReason(companyId: Types.ObjectId, employeeId: Types.ObjectId, date: string, settings: SettingsDoc, shift: ShiftDoc | null) {
+  if (await LeaveRequest.exists({ companyId, employeeId, status: "approved", from: { $lte: date }, to: { $gte: date }, halfDay: false })) return "on_leave";
+  if (((settings.holidays ?? []) as { date: string }[]).some((h) => h.date === date)) return "holiday";
+  const wd = weekdayOf(date); // 1 = Monday … 7 = Sunday
+  const off = shift?.workingDays?.length
+    ? !shift.workingDays.includes(wd)
+    : ((settings.attendance as { weeklyOffDays: number[] }).weeklyOffDays ?? []).includes(wd);
+  return off ? "weekly_off" : null;
+}

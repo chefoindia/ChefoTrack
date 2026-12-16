@@ -13,6 +13,7 @@ import { safeNext } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Field, Input } from "@/components/ui/input";
 import { AuthHeading, FormAlert, PasswordInput } from "@/components/auth-ui";
+import { LegalLinks } from "@/components/legal";
 
 const schema = z.object({
   identifier: z.string().trim().min(1, "Enter your e-mail or mobile number"),
@@ -90,7 +91,10 @@ function LoginForm() {
         <Field label="Password" htmlFor="password" error={form.formState.errors.password?.message}>
           <PasswordInput id="password" autoComplete="current-password" aria-invalid={!!form.formState.errors.password} {...form.register("password")} />
         </Field>
-        <div className="flex justify-end">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <Link href="/forgot-password?first=1" className="text-sm font-medium text-brand-600 hover:underline">
+            First time? Set your password
+          </Link>
           <Link href="/forgot-password" className="text-sm font-medium text-brand-600 hover:underline">
             Forgot password?
           </Link>
@@ -105,6 +109,7 @@ function LoginForm() {
           Register your company
         </Link>
       </p>
+      <LegalLinks className="mt-6 flex flex-wrap justify-center gap-4 text-xs text-muted" />
     </>
   );
 }

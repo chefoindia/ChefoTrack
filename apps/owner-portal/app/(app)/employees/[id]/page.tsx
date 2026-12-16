@@ -20,9 +20,11 @@ import {
 } from "lucide-react";
 import { api } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
+import { ManualEntryDialog, type ManualPreset } from "@/components/attendance/manual-entry";
+import { DetailSheet } from "@/components/attendance/day-detail-sheet";
 import { attendanceFlag, attendanceStatus, employmentStatus, leaveStatus, trackingState } from "@/lib/labels";
 import { minutes, monthEnd, monthStart } from "@/lib/format";
-import { useApiMutation } from "@/lib/queries";
+import { useApiMutation, useZonesOn } from "@/lib/queries";
 import { refName, type ActivityEvent, type Attendance, type EmployeeProfile, type Invitation, type LeaveBalance, type LeaveRequest, type Paged } from "@/lib/types";
 import { cn, titleCase } from "@/lib/utils";
 import { RequirePerm } from "@/components/shell/guard";
@@ -60,6 +62,7 @@ function Profile() {
   const sp = useSearchParams();
   const qc = useQueryClient();
   const { can, fmt } = useAuth();
+  const zonesOn = useZonesOn();
   const [editing, setEditing] = useState(false);
   const [statusAction, setStatusAction] = useState<StatusAction | null>(null);
   const [resetOpen, setResetOpen] = useState(false);
@@ -248,6 +251,7 @@ function Profile() {
                   <Detail label="Designation" value={refName(e.designationId, "")} />
                   <Detail label="Supervisor" value={refName(e.supervisorUserId, "")} />
                   <Detail label="Shift" value={e.shiftId && typeof e.shiftId === "object" ? `${e.shiftId.name} (${e.shiftId.start}–${e.shiftId.end})` : "Company default"} />
+                  {zonesOn && (
                   <Detail
                     label="Zones"
                     value={
@@ -262,6 +266,7 @@ function Profile() {
                       ) : null
                     }
                   />
+                  )}
                   <Detail label="Joining date" value={e.joiningDate ? DateTime.fromISO(e.joiningDate, { zone: "utc" }).toFormat("d LLL yyyy") : null} />
                   <Detail label="Tracking consent" value={e.trackingConsentAt ? `Accepted ${fmt.dateTime(e.trackingConsentAt)}` : "Not yet accepted in the app"} />
                   <Detail label="Account" value={account ? `${titleCase(account.status)}${account.lastLoginAt ? ` · last sign-in ${fmt.ago(account.lastLoginAt)}` : ""}` : "No account"} />
@@ -422,8 +427,13 @@ function AttendanceMonth({ employeeId }: { employeeId: string }) {
   const days = Array.from({ length: start.daysInMonth! }, (_, i) => start.plus({ days: i }));
   const lead = start.weekday - 1;
   const worked = (q.data?.items ?? []).reduce((s, a) => s + (a.workedMinutes ?? 0), 0);
+  const [openId, setOpenId] = useState<string | null>(null);
+  const [manual, setManual] = useState<ManualPreset | null | undefined>(undefined);
+  const today = fmt.today();
   return (
-    <div className="grid gap-6 xl:grid-cols-[380px_minmax(0,1fr)]">
+    <div className="space-y-6">
+      <DetailSheet id={openId} onClose={() => setOpenId(null)} onEdit={(p) => setManual(p)} />
+      <ManualEntryDialog open={manual !== undefined} onOpenChange={(o) => !o && setManual(undefined)} preset={manual} />
       <Card>
         <CardHeader
           title={start.toFormat("LLLL yyyy")}
@@ -439,15 +449,47 @@ function AttendanceMonth({ employeeId }: { employeeId: string }) {
               <span key={`l${i}`} />
             ))}
             {days.map((d) => {
-              const a = byDate.get(d.toISODate()!);
-              return (
-                <div
+              const iso = d.toISODate()!;
+              const a = byDate.get(iso);
+              const st = a ? attendanceStatus[a.status] : null;
+              const future = iso > today;
+              const body = (
+                <>
+                  <span className="flex items-center justify-between">
+                    <span className={cn("text-sm font-semibold", future ? "text-muted/60" : "text-ink")}>{d.day}</span>
+                    {a && <span className={cn("size-2 rounded-full", STATUS_COLOR[a.status] ?? "bg-slate-300")} />}
+                  </span>
+                  {a?.checkIn?.at ? (
+                    <span className="mt-auto block text-left leading-tight">
+                      <span className="flex flex-wrap gap-x-1 text-[11px] font-medium text-ink">
+                        <span className="whitespace-nowrap">{fmt.time(a.checkIn.at)}</span>
+                        <span className="whitespace-nowrap">→ {a.checkOut?.at ? fmt.time(a.checkOut.at) : "…"}</span>
+                      </span>
+                      <span className="block text-[10px] text-muted">{minutes(a.workedMinutes)}</span>
+                    </span>
+                  ) : a ? (
+                    <span className="mt-auto block text-left text-[11px] text-muted">{st?.label ?? a.status}</span>
+                  ) : null}
+                </>
+              );
+              const cls = cn(
+                "flex min-h-20 flex-col rounded-lg border p-1.5 text-left sm:min-h-24 sm:p-2",
+                a ? "border-transparent bg-surface" : "border-line/60",
+                iso === today && "ring-2 ring-brand-500",
+              );
+              return a ? (
+                <button
                   key={d.day}
-                  title={a ? `${d.toFormat("d LLL")}: ${attendanceStatus[a.status]?.label ?? a.status}` : d.toFormat("d LLL")}
-                  className={cn("flex aspect-square flex-col items-center justify-center rounded-lg border text-xs", a ? "border-transparent bg-surface" : "border-line/60")}
+                  type="button"
+                  onClick={() => setOpenId(a._id)}
+                  title={`${d.toFormat("d LLL")}: ${st?.label ?? a.status} — open details`}
+                  className={cn(cls, "transition-colors hover:bg-brand-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500")}
                 >
-                  <span className="text-ink">{d.day}</span>
-                  {a && <span className={cn("mt-1 size-1.5 rounded-full", STATUS_COLOR[a.status] ?? "bg-slate-300")} />}
+                  {body}
+                </button>
+              ) : (
+                <div key={d.day} className={cls}>
+                  {body}
                 </div>
               );
             })}
@@ -482,7 +524,7 @@ function AttendanceMonth({ employeeId }: { employeeId: string }) {
             </THead>
             <TBody>
               {q.data.items.map((a) => (
-                <TR key={a._id}>
+                <TR key={a._id} className="cursor-pointer" onClick={() => setOpenId(a._id)}>
                   <TD className="whitespace-nowrap">{fmt.day(a.date, "EEE, d LLL")}</TD>
                   <TD>
                     <StatusBadge map={attendanceStatus} value={a.status} />

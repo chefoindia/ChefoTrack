@@ -99,9 +99,21 @@ object Contract {
         const val CORRECTION_REQUEST = "correction_request"
         const val CORRECTION_DECIDED = "correction_decided"
         const val AUTO_CHECKOUT = "auto_checkout"
+        const val SOP_PUBLISHED = "sop.published"
     }
 
     /** error.code values the app branches on. */
+    /** Reasons for checking in again after checking out (server: RECHECKIN_REASONS). */
+    object RecheckInReason {
+        val ALL: List<Pair<String, String>> = listOf(
+            "more_work" to "More work to finish",
+            "called_back" to "Called back to work",
+            "checked_out_by_mistake" to "Checked out by mistake",
+            "travel_for_work" to "Travel for work",
+            "other" to "Other",
+        )
+    }
+
     object ErrorCode {
         const val VALIDATION = "VALIDATION"
         const val UNAUTHORIZED = "UNAUTHORIZED"
@@ -124,6 +136,9 @@ object Contract {
         const val CONSENT_REQUIRED = "CONSENT_REQUIRED"
         const val ALREADY_CHECKED_IN = "ALREADY_CHECKED_IN"
         const val ALREADY_CHECKED_OUT = "ALREADY_CHECKED_OUT"
+        /** Checked out earlier today: send FixRequest.resume with one of [RecheckInReason]. */
+        const val RECHECKIN_REASON_REQUIRED = "RECHECKIN_REASON_REQUIRED"
+        const val FEATURE_DISABLED = "FEATURE_DISABLED"
         const val NOT_CHECKED_IN = "NOT_CHECKED_IN"
         const val ON_LEAVE = "ON_LEAVE"
         const val TOO_EARLY = "TOO_EARLY"
@@ -135,6 +150,10 @@ object Contract {
         const val LEAVE_OVERLAP = "LEAVE_OVERLAP"
         const val ATTENDANCE_LOCKED = "ATTENDANCE_LOCKED"
         const val NOT_FOUND = "NOT_FOUND"
+        const val COMPANY_CODE_REQUIRED = "COMPANY_CODE_REQUIRED"
+        const val OTP_INVALID = "OTP_INVALID"
+        const val OTP_EXPIRED = "OTP_EXPIRED"
+        const val BAD_PASSWORD = "BAD_PASSWORD"
 
         /** App-side codes (never sent by the server). */
         const val NETWORK = "NETWORK"

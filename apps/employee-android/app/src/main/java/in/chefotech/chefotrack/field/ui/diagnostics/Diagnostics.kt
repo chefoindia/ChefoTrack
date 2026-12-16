@@ -1,5 +1,8 @@
 package `in`.chefotech.chefotrack.field.ui.diagnostics
 
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.Spacer
+import `in`.chefotech.chefotrack.field.ui.components.BrandMark
 import android.os.Build
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -57,7 +60,9 @@ class DiagnosticsViewModel @Inject constructor(
     private val statusRepo: TrackingStatusRepository,
     private val tracking: TrackingRepository,
     private val account: AccountRepository,
-    settingsStore: SettingsStore,
+    private val reminder: `in`.chefotech.chefotrack.field.tracking.CheckInReminder,
+    private val reminderScheduler: `in`.chefotech.chefotrack.field.tracking.CheckInReminderScheduler,
+    private val settingsStore: SettingsStore,
 ) : ViewModel() {
     val status: StateFlow<TrackingStatus?> = statusRepo.status
     val settings: StateFlow<AppSettings> = settingsStore.settings.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), AppSettings())
@@ -75,6 +80,14 @@ class DiagnosticsViewModel @Inject constructor(
             { r -> (if (r.session == null) "Sent. The server has no open tracking session (you are not checked in)." else "Sent. Server tracking state: ${r.session.state}.") to true },
             { e -> "Could not send: ${e.message}" to false },
         )
+    }
+
+    /** Rings the missed check-in reminder now (notification + voice), without the usual checks. */
+    fun testReminder() = run("Ringing the reminder…") {
+        reminder.ring(settingsStore.current().reminder.shiftStart)
+        val next = reminderScheduler.schedule()
+        val tz = settingsStore.current().reminder.timezone
+        ("Test reminder posted. " + (next?.let { "Next real reminder: ${TimeFormat.dateTime(it.toString(), tz)}." } ?: "No real reminder is scheduled.")) to true
     }
 
     fun syncNow() = run("Uploading…") {
@@ -120,7 +133,7 @@ fun DiagnosticsScreen(vm: DiagnosticsViewModel, onBack: () -> Unit, onOpenPermis
     }
     val now = System.currentTimeMillis()
 
-    Scaffold(topBar = { TopAppBar(title = { Text("Diagnostics") }, navigationIcon = { TextButton(onClick = onBack) { Text("Back") } }) }) { pad ->
+    Scaffold(topBar = { TopAppBar(title = { Text("Diagnostics") }, navigationIcon = { TextButton(onClick = onBack) { Text("Back") } }, actions = { BrandMark(28.dp); Spacer(Modifier.width(14.dp)) }) }) { pad ->
         Column(
             Modifier.fillMaxSize().padding(pad).verticalScroll(rememberScrollState()).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -131,6 +144,13 @@ fun DiagnosticsScreen(vm: DiagnosticsViewModel, onBack: () -> Unit, onOpenPermis
                 OutlinedButton(onClick = vm::syncNow, enabled = ui.busy == null, modifier = Modifier.weight(1f)) { Text("Sync now") }
             }
             ui.busy?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
+            SectionCard(title = "Missed check-in reminder") {
+                val r = s.reminder
+                KeyValue("Turned on by company", yesNo(s.features.missedCheckInAlarm), color(s.features.missedCheckInAlarm))
+                KeyValue("Rings", r.shiftStart?.let { "${s.features.missedCheckInAlarmMinutes} min after $it" } ?: "no shift start")
+                KeyValue("Last rang", s.reminderRangOn ?: "never")
+                TextButton(onClick = vm::testReminder, enabled = ui.busy == null) { Text("Test reminder") }
+            }
 
             val st = status
             if (st != null) {

@@ -25,6 +25,8 @@ fun config(key: String, default: String): String =
     (localProps.getProperty(key) ?: providers.gradleProperty(key).orNull ?: default).trim()
 
 val apiBaseUrl = config("chefotrack.apiBaseUrl", "http://10.0.2.2:5070/").let { if (it.endsWith("/")) it else "$it/" }
+// Google Maps key for the Home map card. Lives only in local.properties (gitignored); blank = placeholder card.
+val mapsApiKey = config("chefotrack.mapsApiKey", "")
 val portalUrl = config("chefotrack.portalUrl", "http://10.0.2.2:3060/").let { if (it.endsWith("/")) it else "$it/" }
 
 android {
@@ -42,6 +44,9 @@ android {
         buildConfigField("String", "PORTAL_URL", "\"$portalUrl\"")
         // Version of the in-app tracking notice the employee accepts (sent as noticeVersion).
         buildConfigField("String", "TRACKING_NOTICE_VERSION", "\"1\"")
+        manifestPlaceholders["mapsApiKey"] = mapsApiKey
+        // Only whether a key exists; the key itself stays in the manifest placeholder.
+        buildConfigField("boolean", "HAS_MAPS_KEY", mapsApiKey.isNotBlank().toString())
     }
 
     buildTypes {
@@ -49,6 +54,13 @@ android {
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+        }
+        // Release code, test key, own app id: installs beside the debug app to measure real speed.
+        create("bench") {
+            initWith(getByName("release"))
+            signingConfig = signingConfigs.getByName("debug")
+            applicationIdSuffix = ".bench"
+            matchingFallbacks += listOf("release")
         }
     }
     compileOptions {
@@ -178,6 +190,8 @@ dependencies {
     implementation(libs.kotlinx.coroutines.play.services)
 
     implementation(libs.play.services.location)
+    implementation(libs.play.services.maps)
+    implementation(libs.maps.compose)
     implementation(platform(libs.firebase.bom))
     implementation(libs.firebase.messaging)
 

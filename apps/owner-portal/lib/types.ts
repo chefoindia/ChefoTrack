@@ -69,6 +69,8 @@ export interface AuthResponse {
   company: Company | null;
   employee: unknown;
   devVerificationLink?: string;
+  /** Development only: the 4-digit e-mail verification code. */
+  devVerificationCode?: string;
 }
 
 export interface Invitation {
@@ -175,6 +177,7 @@ export interface Fix {
   zoneId?: string | null;
   zoneName?: string | null;
   insideZone?: boolean | null;
+  zoneDistance?: number | null;
   source?: "app" | "manual" | "correction" | "system";
 }
 
@@ -193,6 +196,9 @@ export interface Attendance {
   lateMinutes: number;
   earlyDeparture: boolean;
   earlyMinutes: number;
+  /** Each time the employee checked in again after checking out that day; the gaps are not worked. */
+  resumes?: { checkedOutAt?: string; at?: string; reason: string; note: string }[];
+  offDutyMinutes?: number;
   flags: string[];
   manual: boolean;
   note?: string;
@@ -291,30 +297,12 @@ export interface StaffUser extends User {
   zones: Ref[];
 }
 
-export interface Plan {
-  _id: string;
-  key: string;
-  name: string;
-  description?: string;
-  priceMonthly?: number | null;
-  currency?: string;
-  limits: {
-    maxEmployees: number;
-    maxSupervisors: number;
-    maxZones: number;
-    historyRetentionDays: number;
-    reports: boolean;
-    advancedAnalytics: boolean;
-    exports: boolean;
-  };
-  active: boolean;
-  sort: number;
-}
-
-export interface Entitlements {
-  planKey: string;
-  status: string;
-  limits: Plan["limits"];
+export interface DashboardBilling {
+  pricePerEmployee: number;
+  gstPercent: number;
+  activeEmployees: number;
+  monthlyEstimate: number;
+  trialEndsAt: string | null;
 }
 
 export interface NotificationChannel {
@@ -355,6 +343,123 @@ export interface CompanySettings {
   notifications: Record<string, NotificationChannel>;
   permissions: { company_admin: Permission[]; supervisor: Permission[] };
   retention: { locationDays: number };
+  /** Older company documents may lack some keys: a missing boolean means on, missing minutes means 15. */
+  features?: Partial<CompanyFeatures>;
+  tasks?: Partial<TaskSettings>;
+}
+
+export interface CompanyFeatures {
+  leaves: boolean;
+  breaks: boolean;
+  sops: boolean;
+  corrections: boolean;
+  recheckIn: boolean;
+  voiceAnnouncements: boolean;
+  missedCheckInAlarm: boolean;
+  missedCheckInAlarmMinutes: number;
+  zones: boolean;
+  tasks: boolean;
+}
+
+export type TaskFieldType = "text" | "textarea" | "number" | "date" | "select" | "yes_no";
+export interface TaskFieldDef {
+  key: string;
+  label: string;
+  type: TaskFieldType;
+  required: boolean;
+  options: string[];
+  hint: string;
+}
+export interface TaskSettings {
+  requireDeadline: boolean;
+  usePriority: boolean;
+  allowKeyPoints: boolean;
+  allowAttachments: boolean;
+  createFields: TaskFieldDef[];
+  proofPhotosMin: number;
+  proofPhotosMax: number;
+  cameraOnly: boolean;
+  proofNote: "off" | "optional" | "required";
+  submitFields: TaskFieldDef[];
+  requireApproval: boolean;
+  allowLateSubmission: boolean;
+  reminderMinutes: number;
+}
+export type TaskStatus = "open" | "submitted" | "rework" | "approved" | "cancelled";
+export type TaskPriority = "low" | "normal" | "high" | "urgent";
+export interface TaskAnswer {
+  key: string;
+  label: string;
+  type: TaskFieldType;
+  value: string | number | boolean;
+}
+export interface TaskFile {
+  url: string;
+  name: string;
+  mime: string;
+  size: number;
+}
+export interface TaskPhoto {
+  url: string;
+  capturedAt: string | null;
+  lat: number | null;
+  lng: number | null;
+  accuracy: number | null;
+  source: string;
+}
+export interface TaskSubmission {
+  _id: string;
+  at: string;
+  photos: TaskPhoto[];
+  note: string;
+  answers: TaskAnswer[];
+  late: boolean;
+  address: string | null;
+  decision: "approved" | "rework" | null;
+  decidedAt: string | null;
+  decidedBy: Ref | null;
+  reviewNote: string;
+}
+type TaskAssignee = { _id: string; name: string; code: string; photoUrl?: string | null; phone?: string; email?: string };
+export interface TaskListItem {
+  _id: string;
+  number: number;
+  ref: string;
+  title: string;
+  assigneeId: TaskAssignee;
+  priority: TaskPriority;
+  deadline: string | null;
+  status: TaskStatus;
+  overdue: boolean;
+  seenAt: string | null;
+  submittedAt: string | null;
+  completedAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+  submissionCount: number;
+  lastPhotos: string[];
+  lastReviewNote: string | null;
+  attachments: TaskFile[];
+  keyPoints: string[];
+}
+export interface Task extends Omit<TaskListItem, "lastPhotos" | "submissionCount" | "lastReviewNote"> {
+  description: string;
+  details: TaskAnswer[];
+  proof: { photosMin: number; photosMax: number; cameraOnly: boolean; note: string; fields: TaskFieldDef[]; requireApproval: boolean; allowLate: boolean };
+  submissions: TaskSubmission[];
+  createdBy: Ref;
+  cancelledAt: string | null;
+  cancelReason: string;
+}
+export interface TaskSummary {
+  open: number;
+  submitted: number;
+  rework: number;
+  approved: number;
+  cancelled: number;
+  overdue: number;
+  dueToday: number;
+  active: number;
 }
 
 export interface SettingsResponse {
@@ -363,7 +468,7 @@ export interface SettingsResponse {
   shifts: Shift[];
   departments: Ref[];
   designations: Ref[];
-  subscription: Entitlements;
+  billing: { pricePerEmployee: number; gstPercent: number; currency: string; freeTrialDays: number };
   permissionCatalog: Permission[];
 }
 
@@ -387,7 +492,7 @@ export interface DashboardResponse {
   zones: number;
   trend: { date: string; present: number; late: number; halfDay: number; absent: number; onLeave: number; workedHours: number }[];
   activity: { type: string; at: string; text: string; late: boolean }[];
-  subscription: Entitlements;
+  billing: DashboardBilling;
 }
 
 export interface LiveResponse {
@@ -485,3 +590,79 @@ export const refName = (v: unknown, fallback = "—"): string =>
   v && typeof v === "object" && "name" in (v as object) ? String((v as { name: string }).name) : fallback;
 export const refId = (v: unknown): string | null =>
   v == null ? null : typeof v === "string" ? v : typeof v === "object" && "_id" in (v as object) ? String((v as { _id: string })._id) : null;
+
+/* ---------------- e-mail codes (4-digit OTP) ---------------- */
+
+export interface OtpRequestResponse {
+  ok: boolean;
+  message?: string;
+  expiresInSeconds?: number;
+  resendAfterSeconds?: number;
+  /** Development only (mail off). Never rely on it. */
+  devCode?: string;
+}
+
+export interface OtpVerifyResponse {
+  resetToken: string;
+  expiresInSeconds: number;
+}
+
+export interface VerifyEmailSendResponse {
+  ok: boolean;
+  alreadyVerified?: boolean;
+  resendAfterSeconds?: number;
+  devCode?: string;
+}
+
+/* ---------------- SOPs ---------------- */
+
+export type SopStatus = "draft" | "published" | "archived";
+
+export interface SopAttachment {
+  url: string;
+  name: string;
+}
+
+export interface SopAudience {
+  all: boolean;
+  departmentIds: string[];
+}
+
+export interface Sop {
+  _id: string;
+  companyId: string;
+  title: string;
+  category: string;
+  body: string;
+  attachments: SopAttachment[];
+  audience: SopAudience;
+  requireAck: boolean;
+  version: number;
+  status: SopStatus;
+  publishedAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export type SopListItem = Sop & { ackCount: number; audienceCount: number };
+
+export interface SopPerson {
+  _id: string;
+  name: string;
+  code?: string;
+}
+
+export interface SopDetailResponse {
+  sop: Sop;
+  acknowledged: { employee: SopPerson; at: string }[];
+  pending: SopPerson[];
+}
+
+export interface SopInput {
+  title: string;
+  category?: string;
+  body: string;
+  audience?: SopAudience;
+  requireAck?: boolean;
+  publish?: boolean;
+}

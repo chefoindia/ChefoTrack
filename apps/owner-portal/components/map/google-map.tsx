@@ -65,6 +65,11 @@ function Controller({ fit, focus }: Pick<MapViewProps, "fit" | "focus">) {
       const b = new google.maps.LatLngBounds();
       fit.points.forEach((p) => b.extend(p));
       map.fitBounds(b, 48);
+      // A tiny route (someone who stayed at their desk) would zoom past street level, where
+      // the map has no detail left to show. Stop at the same level Leaflet does.
+      google.maps.event.addListenerOnce(map, "idle", () => {
+        if ((map.getZoom() ?? 0) > 17) map.setZoom(17);
+      });
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [map, fitKey]);

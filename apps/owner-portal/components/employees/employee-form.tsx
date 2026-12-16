@@ -8,7 +8,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { DateTime } from "luxon";
 import { api, errorMessage } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
-import { applyServerErrors, useSettings, useStaffUsers, useZones } from "@/lib/queries";
+import { applyServerErrors, useSettings, useStaffUsers, useZones, useZonesOn } from "@/lib/queries";
 import { roleLabel } from "@/lib/labels";
 import { optionalPhone } from "@/lib/validation";
 import { refId, type Employee, type Invitation } from "@/lib/types";
@@ -19,6 +19,7 @@ import { MultiSelect } from "@/components/ui/multi-select";
 import { Checkbox } from "@/components/ui/switch";
 import { FormAlert } from "@/components/auth-ui";
 import { toast } from "@/components/ui/toast";
+import { ManagedSelect } from "./managed-select";
 
 const schema = z
   .object({
@@ -57,7 +58,8 @@ export function EmployeeFormDialog({
   const qc = useQueryClient();
   const { isRole, fmt } = useAuth();
   const settings = useSettings(open);
-  const zones = useZones(true, open);
+  const zonesOn = useZonesOn();
+  const zones = useZones(true, open && zonesOn);
   const staff = useStaffUsers(open);
   const [error, setError] = useState<string | null>(null);
   const editing = !!employee;
@@ -160,26 +162,20 @@ export function EmployeeFormDialog({
           <Field label="Mobile" htmlFor="emp-phone" error={errors.phone?.message} hint="E-mail or mobile is required.">
             <Input id="emp-phone" type="tel" aria-invalid={!!errors.phone} {...register("phone")} />
           </Field>
-          <Field label="Department" htmlFor="emp-dept" error={errors.departmentId?.message}>
-            <Select id="emp-dept" {...register("departmentId")}>
-              <option value="">— None —</option>
-              {s?.departments.map((d) => (
-                <option key={d._id} value={d._id}>
-                  {d.name}
-                </option>
-              ))}
-            </Select>
-          </Field>
-          <Field label="Designation" htmlFor="emp-desig" error={errors.designationId?.message}>
-            <Select id="emp-desig" {...register("designationId")}>
-              <option value="">— None —</option>
-              {s?.designations.map((d) => (
-                <option key={d._id} value={d._id}>
-                  {d.name}
-                </option>
-              ))}
-            </Select>
-          </Field>
+          <Controller
+            control={form.control}
+            name="departmentId"
+            render={({ field }) => (
+              <ManagedSelect kind="departments" id="emp-dept" items={s?.departments ?? []} value={field.value} onChange={field.onChange} error={errors.departmentId?.message} />
+            )}
+          />
+          <Controller
+            control={form.control}
+            name="designationId"
+            render={({ field }) => (
+              <ManagedSelect kind="designations" id="emp-desig" items={s?.designations ?? []} value={field.value} onChange={field.onChange} error={errors.designationId?.message} />
+            )}
+          />
           {isRole("company_owner", "company_admin") && (
             <Field label="Supervisor" htmlFor="emp-sup" error={errors.supervisorUserId?.message}>
               <Select id="emp-sup" {...register("supervisorUserId")}>
@@ -202,6 +198,7 @@ export function EmployeeFormDialog({
               ))}
             </Select>
           </Field>
+          {zonesOn && (
           <Field label="Zones" htmlFor="emp-zones" error={errors.zoneIds?.message} className="sm:col-span-2" hint="Where this person is expected to work.">
             <Controller
               control={form.control}
@@ -218,6 +215,7 @@ export function EmployeeFormDialog({
               )}
             />
           </Field>
+          )}
           <Field label="Joining date" htmlFor="emp-join" error={errors.joiningDate?.message}>
             <Input id="emp-join" type="date" max={fmt.today()} {...register("joiningDate")} />
           </Field>

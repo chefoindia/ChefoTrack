@@ -250,6 +250,11 @@ describe("ChefoTrack end-to-end workflow", () => {
   });
 
   it("15. breaks start and end, with validation", async () => {
+    // Breaks are opt-in: refused until the owner turns them on.
+    const before = await api().post("/api/v1/breaks/start").set(auth(S.emp_at)).send({ type: "lunch", ...ZONE });
+    expect(before.status).toBe(403);
+    expect(before.body.error.code).toBe("FEATURE_DISABLED");
+    expect((await api().patch("/api/v1/settings/features").set(auth(S.owner)).send({ breaks: true })).status).toBe(200);
     const bad = await api().post("/api/v1/breaks/start").set(auth(S.emp_at)).send({ type: "nap" });
     expect(bad.status).toBe(400);
     const s = await api().post("/api/v1/breaks/start").set(auth(S.emp_at)).send({ type: "lunch", ...ZONE });
@@ -283,6 +288,36 @@ describe("ChefoTrack end-to-end workflow", () => {
     expect(after.body.rejected[0].reason).toBe("outside_work_session");
   });
 
+  it("17b. checking in again after check-out needs a reason, keeps the first check-in and does not count the gap", async () => {
+    const first = (await Attendance.findOne({ employeeId: S.emp }).lean())!;
+    const noReason = await api().post("/api/v1/attendance/check-in").set(auth(S.emp_at)).send({ ...ZONE, accuracy: 12 });
+    expect(noReason.status).toBe(409);
+    expect(noReason.body.error.code).toBe("RECHECKIN_REASON_REQUIRED");
+    const again = await api().post("/api/v1/attendance/check-in").set(auth(S.emp_at))
+      .send({ ...ZONE, accuracy: 12, resume: { reason: "called_back", note: "Customer asked for a second visit" } });
+    expect(again.status).toBe(201);
+    expect(again.body.attendance.state).toBe("open");
+    expect(new Date(again.body.attendance.checkIn.at).getTime()).toBe(new Date(first.checkIn!.at!).getTime());
+    expect(again.body.attendance.resumes).toHaveLength(1);
+    expect(again.body.attendance.checkOut ?? null).toBeNull();
+    const out = await api().post("/api/v1/attendance/check-out").set(auth(S.emp_at)).send({ ...ZONE, accuracy: 15 });
+    expect(out.status).toBe(200);
+    expect(out.body.attendance.state).toBe("closed");
+
+    // The owner can turn it off; then a second check-in is refused outright.
+    const off = await api().patch("/api/v1/settings/features").set(auth(S.owner)).send({ recheckIn: false, breaks: false });
+    expect(off.status).toBe(200);
+    const refused = await api().post("/api/v1/attendance/check-in").set(auth(S.emp_at))
+      .send({ ...ZONE, accuracy: 12, resume: { reason: "more_work", note: "one more task" } });
+    expect(refused.body.error.code).toBe("ALREADY_CHECKED_OUT");
+    const brk = await api().post("/api/v1/breaks/start").set(auth(S.emp_at)).send({ ...ZONE, type: "lunch" });
+    expect(brk.status).toBe(403);
+    expect(brk.body.error.code).toBe("FEATURE_DISABLED");
+    const today = await api().get("/api/v1/attendance/today").set(auth(S.emp_at));
+    expect(today.body.features).toMatchObject({ breaks: false, recheckIn: false, leaves: true, missedCheckInAlarmMinutes: 15 });
+    await api().patch("/api/v1/settings/features").set(auth(S.owner)).send({ recheckIn: true, breaks: true });
+  });
+
   it("18. location history: route, gaps, distance, zone events (audited)", async () => {
     const date = (await Attendance.findOne({ employeeId: S.emp }).lean())!.date;
     const res = await api().get(`/api/v1/locations/history?employeeId=${S.emp}&date=${date}`).set(auth(S.owner));
@@ -291,7 +326,7 @@ describe("ChefoTrack end-to-end workflow", () => {
     // 2 km out; the 1.8 km "jump" in 10 s (180 m/s) is treated as a GPS glitch and not counted.
     expect(res.body.distanceMeters).toBeGreaterThan(2000);
     expect(res.body.distanceMeters).toBeLessThan(2500);
-    expect(res.body.zoneEvents.length).toBe(3);
+    expect(res.body.zoneEvents.length).toBe(4); // 3 + the "enter" stamped when checking in again (17b)
     expect(await AuditLog.exists({ action: "history.view" })).toBeTruthy();
     const csv = await api().get(`/api/v1/locations/history/export?employeeId=${S.emp}&date=${date}`).set(auth(S.owner));
     expect(csv.status).toBe(200);

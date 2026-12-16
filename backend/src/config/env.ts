@@ -29,10 +29,28 @@ const schema = z.object({
   CLOUDINARY_API_SECRET: z.string().optional().default(""),
   CLOUDINARY_FOLDER: z.string().default("chefotrack"),
   GOOGLE_MAPS_API_KEY: z.string().optional().default(""),
+  // Street address for check-in/out points: auto = Google if the key above is set, else OpenStreetMap.
+  GEOCODER: z.enum(["auto", "google", "osm", "off"]).default("auto"),
   FIREBASE_PROJECT_ID: z.string().optional().default(""),
   FIREBASE_CLIENT_EMAIL: z.string().optional().default(""),
   FIREBASE_PRIVATE_KEY: z.string().optional().default(""),
   JOBS_ENABLED: bool(true),
+  /* Billing: one flat price per active employee per month, everything included. */
+  BILLING_PRICE_PER_EMPLOYEE: z.coerce.number().min(0).default(99),
+  /** GST added on top of the price, in percent. 0 = the price above is the final amount. */
+  BILLING_GST_PERCENT: z.coerce.number().min(0).max(28).default(0),
+  BILLING_FREE_TRIAL_DAYS: z.coerce.number().int().min(0).max(90).default(14),
+  BILLING_DUE_DAYS: z.coerce.number().int().min(0).max(60).default(10),
+  BILLING_SELLER_NAME: z.string().default("ChefoTech"),
+  BILLING_SELLER_ADDRESS: z.string().default("Kanan Vihar Phase 2, KIIT Square, Bhubaneswar, Odisha"),
+  BILLING_SELLER_PHONE: z.string().default("+91 99381 79834"),
+  BILLING_SELLER_EMAIL: z.string().optional().default(""),
+  BILLING_GSTIN: z.string().optional().default(""),
+  BILLING_UPI_ID: z.string().optional().default(""),
+  /** Online payments. "none" until a gateway account is set up; the screens show "coming soon". */
+  PAYMENT_GATEWAY: z.enum(["none", "razorpay"]).default("none"),
+  RAZORPAY_KEY_ID: z.string().optional().default(""),
+  RAZORPAY_KEY_SECRET: z.string().optional().default(""),
   SEED_SUPERADMIN_EMAIL: z.string().optional().default(""),
   SEED_SUPERADMIN_PASSWORD: z.string().optional().default(""),
 });

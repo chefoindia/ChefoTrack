@@ -1,7 +1,11 @@
 package `in`.chefotech.chefotrack.field.data.api
 
 import kotlinx.serialization.json.JsonElement
+import okhttp3.MultipartBody
+import okhttp3.RequestBody
 import retrofit2.http.Body
+import retrofit2.http.Multipart
+import retrofit2.http.Part
 import retrofit2.http.GET
 import retrofit2.http.POST
 import retrofit2.http.PUT
@@ -75,6 +79,38 @@ interface ChefoTrackApi {
 
     @POST("notifications/read-all")
     suspend fun markAllRead(): JsonElement
+
+    /* ---- password (signed in) ---- */
+    @POST("auth/change-password")
+    suspend fun changePassword(@Body body: ChangePasswordRequest): JsonElement
+
+    /* ---- help & support (reaches the employer's admins and ChefoTech) ---- */
+    @POST("me/support")
+    suspend fun sendSupport(@Body body: SupportRequestBody): JsonElement
+
+    /* ---- SOPs ---- */
+    @GET("me/sops")
+    suspend fun mySops(): SopListResponse
+
+    @GET("me/sops/{id}")
+    suspend fun mySop(@Path("id") id: String): SopDetailResponse
+
+    @POST("me/sops/{id}/ack")
+    suspend fun ackSop(@Path("id") id: String): SopAckResponse
+
+    /* ---- tasks ---- */
+    @GET("me/tasks/summary")
+    suspend fun myTaskSummary(): TaskSummaryDto
+
+    @GET("me/tasks")
+    suspend fun myTasks(): TaskListResponse
+
+    @GET("me/tasks/{id}")
+    suspend fun myTask(@Path("id") id: String): TaskDetailResponse
+
+    @Multipart
+    @POST("me/tasks/{id}/submit")
+    suspend fun submitTask(@Path("id") id: String, @Part("meta") meta: RequestBody, @Part photos: List<MultipartBody.Part>): TaskSubmitResponse
 }
 
 /** Unauthenticated auth endpoints, served by a client WITHOUT the refreshing Authenticator. */
@@ -87,6 +123,16 @@ interface AuthApi {
 
     @POST("auth/logout")
     suspend fun logout(@Body body: RefreshRequest): JsonElement
+
+    /* Forgot password / first-time activation: e-mail → 4-digit code → reset token → new password. */
+    @POST("auth/otp/request")
+    suspend fun otpRequest(@Body body: OtpRequest): OtpRequestResponse
+
+    @POST("auth/otp/verify")
+    suspend fun otpVerify(@Body body: OtpVerifyRequest): OtpVerifyResponse
+
+    @POST("auth/reset-password")
+    suspend fun resetPassword(@Body body: ResetPasswordRequest): ResetPasswordResponse
 
     /** Reachability probe for Diagnostics (any HTTP answer means the server is reachable). */
     @GET("/health")

@@ -1,6 +1,8 @@
 import { Types } from "mongoose";
 import { Company, CompanySettings, Shift, type SettingsDoc, type ShiftDoc } from "../../models";
+import type { NextFunction, Request, Response } from "express";
 import { hm } from "../../utils/time";
+import { forbidden } from "../../utils/errors";
 
 /* Company settings are read on every check-in and every location batch, so they
    are cached briefly in-process; every write calls invalidateSettings. */
@@ -34,3 +36,28 @@ export async function shiftForEmployee(companyId: Types.ObjectId, shiftId?: Type
 }
 
 export const isOvernight = (s: { start: string; end: string }) => hm(s.end) <= hm(s.start);
+
+
+export type FeatureName = "leaves" | "breaks" | "sops" | "corrections" | "tasks";
+export const FEATURE_LABEL: Record<FeatureName, string> = { leaves: "Leave requests", breaks: "Breaks", sops: "SOPs", corrections: "Attendance corrections", tasks: "Tasks" };
+
+export function featureOn(settings: SettingsDoc, f: FeatureName): boolean {
+  const features = (settings as unknown as { features?: Record<string, unknown> }).features;
+  // Breaks are opt-in: not shown to employees until the owner turns them on. The rest count as on
+  // when a document written before the switches existed lacks them.
+  if (f === "breaks") return features?.[f] === true;
+  return features?.[f] !== false;
+}
+
+/** Refuses an employee route when the company has turned the feature off. */
+export function requireFeature(f: FeatureName) {
+  return (req: Request, _res: Response, next: NextFunction) => {
+    const companyId = req.auth?.companyId;
+    if (!companyId) return next();
+    loadSettings(companyId as Types.ObjectId)
+      .then(({ settings }) =>
+        featureOn(settings, f) ? next() : next(forbidden(`${FEATURE_LABEL[f]} are turned off by your company.`, "FEATURE_DISABLED")),
+      )
+      .catch(next);
+  };
+}

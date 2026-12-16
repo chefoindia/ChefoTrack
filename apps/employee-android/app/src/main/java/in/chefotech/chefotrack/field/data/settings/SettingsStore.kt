@@ -7,7 +7,11 @@ import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import `in`.chefotech.chefotrack.field.data.api.ApiErrors
+import `in`.chefotech.chefotrack.field.data.api.FeaturesDto
 import `in`.chefotech.chefotrack.field.data.api.TrackingConfig
+import `in`.chefotech.chefotrack.field.domain.DistanceState
+import `in`.chefotech.chefotrack.field.domain.ReminderInfo
+import androidx.datastore.preferences.core.doublePreferencesKey
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
@@ -37,6 +41,15 @@ data class AppSettings(
     /** The last stop reason reported to the server, so the same problem is not reported every minute. */
     val reportedStopReason: String? = null,
     val mockDetectedAt: Long = 0,
+    /** What the owner switched on (from /attendance/today), readable offline by the service and alarm. */
+    val features: FeaturesDto = FeaturesDto(),
+    /** Coordinates of the last fix the service received (the Home map marker). */
+    val lastFixLat: Double? = null,
+    val lastFixLng: Double? = null,
+    val distance: DistanceState = DistanceState(),
+    val reminder: ReminderInfo = ReminderInfo(),
+    /** Company date the missed check-in reminder last rang (at most once a day). */
+    val reminderRangOn: String? = null,
 )
 
 class SettingsStore(private val store: DataStore<Preferences>) {
@@ -65,10 +78,39 @@ class SettingsStore(private val store: DataStore<Preferences>) {
             serverTrackingState = p[SERVER_TRACKING_STATE],
             reportedStopReason = p[REPORTED_STOP],
             mockDetectedAt = p[MOCK_AT] ?: 0,
+            features = p[FEATURES]?.let { decode(FeaturesDto.serializer(), it) } ?: FeaturesDto(),
+            lastFixLat = p[LAST_FIX_LAT],
+            lastFixLng = p[LAST_FIX_LNG],
+            distance = p[DISTANCE]?.let { decode(DistanceState.serializer(), it) } ?: DistanceState(),
+            reminder = p[REMINDER]?.let { decode(ReminderInfo.serializer(), it) } ?: ReminderInfo(),
+            reminderRangOn = p[REMINDER_RANG],
         )
     }
 
     suspend fun current(): AppSettings = settings.first()
+
+    private fun <T> decode(s: kotlinx.serialization.KSerializer<T>, json: String): T? =
+        runCatching { ApiErrors.json.decodeFromString(s, json) }.getOrNull()
+
+    suspend fun setFeatures(f: FeaturesDto) = store.edit { it[FEATURES] = ApiErrors.json.encodeToString(FeaturesDto.serializer(), f) }
+
+    suspend fun setReminderInfo(r: ReminderInfo) = store.edit { it[REMINDER] = ApiErrors.json.encodeToString(ReminderInfo.serializer(), r) }
+
+    suspend fun setReminderRangOn(date: String) = store.edit { it[REMINDER_RANG] = date }
+
+    suspend fun setDistance(d: DistanceState) = store.edit { it[DISTANCE] = ApiErrors.json.encodeToString(DistanceState.serializer(), d) }
+
+    /** Atomic read-modify-write of the distance counter (the service folds fixes in one by one). */
+    suspend fun updateDistance(block: (DistanceState) -> DistanceState) = store.edit { p ->
+        val cur = p[DISTANCE]?.let { decode(DistanceState.serializer(), it) } ?: DistanceState()
+        val next = block(cur)
+        if (next != cur) p[DISTANCE] = ApiErrors.json.encodeToString(DistanceState.serializer(), next)
+    }
+
+    suspend fun setLastFixLocation(lat: Double, lng: Double) = store.edit {
+        it[LAST_FIX_LAT] = lat
+        it[LAST_FIX_LNG] = lng
+    }
 
     /** A random install id (never a hardware id). Generated once, kept across sign-ins. */
     suspend fun deviceId(): String {
@@ -157,5 +199,11 @@ class SettingsStore(private val store: DataStore<Preferences>) {
         val SERVER_TRACKING_STATE = stringPreferencesKey("server_tracking_state")
         val REPORTED_STOP = stringPreferencesKey("reported_stop")
         val MOCK_AT = longPreferencesKey("mock_at")
+        val FEATURES = stringPreferencesKey("features")
+        val LAST_FIX_LAT = doublePreferencesKey("last_fix_lat")
+        val LAST_FIX_LNG = doublePreferencesKey("last_fix_lng")
+        val DISTANCE = stringPreferencesKey("distance_today")
+        val REMINDER = stringPreferencesKey("reminder_info")
+        val REMINDER_RANG = stringPreferencesKey("reminder_rang_on")
     }
 }

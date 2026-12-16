@@ -5,8 +5,8 @@ import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip as ChartTool
 import { DateTime } from "luxon";
 import { Building2, CircleSlash, UserCheck, Users, UsersRound } from "lucide-react";
 import { api } from "@/lib/api";
-import { subscriptionStatus } from "@/lib/labels";
-import { titleCase } from "@/lib/utils";
+import Link from "next/link";
+import { inr, invoiceStatus } from "@/lib/billing";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardBody, CardHeader, PageHeader } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -21,7 +21,9 @@ interface AdminStats {
   users: number;
   checkedInToday: number;
   points24h: number;
-  subscriptions: { _id: { plan: string; status: string }; n: number }[];
+  invoices: { _id: string; n: number; total: number }[];
+  billableEmployees: number;
+  pricing: { pricePerEmployee: number };
   growth: { _id: string; n: number }[];
 }
 
@@ -68,27 +70,34 @@ export default function AdminHome() {
               </CardBody>
             </Card>
             <Card>
-              <CardHeader title="Subscriptions" description="By plan and status" />
+              <CardHeader title="Billing" description="₹ per active employee per month" actions={<Link href="/admin/billing" className="text-sm font-medium text-brand-600 hover:underline">All bills</Link>} />
               <CardBody>
                 {!s ? (
                   <Skeleton className="h-40" />
-                ) : !s.subscriptions.length ? (
-                  <p className="text-sm text-muted">No subscriptions.</p>
                 ) : (
-                  <ul className="divide-y divide-line">
-                    {s.subscriptions
-                      .slice()
-                      .sort((a, b) => b.n - a.n)
-                      .map((x) => (
-                        <li key={`${x._id.plan}-${x._id.status}`} className="flex items-center justify-between py-2 text-sm">
-                          <span className="flex items-center gap-2">
-                            {titleCase(x._id.plan)}
-                            <Badge tone={subscriptionStatus[x._id.status]?.tone ?? "neutral"}>{subscriptionStatus[x._id.status]?.label ?? x._id.status}</Badge>
-                          </span>
-                          <span className="font-semibold tabular-nums">{x.n}</span>
-                        </li>
-                      ))}
-                  </ul>
+                  <dl className="divide-y divide-line text-sm">
+                    <div className="flex justify-between py-2">
+                      <dt className="text-muted">Active (billable) employees</dt>
+                      <dd className="font-semibold tabular-nums">{s.billableEmployees}</dd>
+                    </div>
+                    <div className="flex justify-between py-2">
+                      <dt className="text-muted">Monthly at today&apos;s size</dt>
+                      <dd className="font-semibold tabular-nums">{inr(s.billableEmployees * s.pricing.pricePerEmployee)}</dd>
+                    </div>
+                    {(["unpaid", "paid"] as const).map((k) => {
+                      const x = s.invoices.find((i) => i._id === k);
+                      return (
+                        <div key={k} className="flex items-center justify-between py-2">
+                          <dt className="flex items-center gap-2 text-muted">
+                            <Badge tone={invoiceStatus[k].tone}>{invoiceStatus[k].label}</Badge> bills
+                          </dt>
+                          <dd className="font-semibold tabular-nums">
+                            {x?.n ?? 0} · {inr(x?.total ?? 0)}
+                          </dd>
+                        </div>
+                      );
+                    })}
+                  </dl>
                 )}
               </CardBody>
             </Card>

@@ -16,6 +16,11 @@ import `in`.chefotech.chefotrack.field.data.api.apiCall
 import `in`.chefotech.chefotrack.field.data.db.CacheDao
 import `in`.chefotech.chefotrack.field.data.db.CachedResponse
 import `in`.chefotech.chefotrack.field.data.settings.SettingsStore
+import `in`.chefotech.chefotrack.field.domain.ReminderInfo
+import `in`.chefotech.chefotrack.field.domain.ReminderSchedule
+import `in`.chefotech.chefotrack.field.domain.WorkedTime
+import `in`.chefotech.chefotrack.field.tracking.CheckInReminderScheduler
+import `in`.chefotech.chefotrack.field.tracking.VoiceAnnouncer
 import `in`.chefotech.chefotrack.field.util.ServerTimeAnchor
 import `in`.chefotech.chefotrack.field.util.TimeFormat
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -43,6 +48,8 @@ class AttendanceRepository @Inject constructor(
     private val api: ChefoTrackApi,
     private val cache: CacheDao,
     private val settings: SettingsStore,
+    private val reminders: CheckInReminderScheduler,
+    private val voice: VoiceAnnouncer,
 ) {
     private val _today = MutableStateFlow<TodayState?>(null)
     val today: StateFlow<TodayState?> = _today.asStateFlow()
@@ -67,27 +74,73 @@ class AttendanceRepository @Inject constructor(
         settings.setTrackingConfig(t.tracking)
         settings.setConsent(t.consentAccepted)
         settings.setAttendanceState(state.isOpen, if (state.isOpen) t.attendance?.checkIn?.at else null, state.onBreak)
+        // The owner's switches and the reminder facts, for the service and the alarm to read offline.
+        settings.setFeatures(t.features)
+        settings.setReminderInfo(
+            ReminderInfo(
+                timezone = t.timezone,
+                shiftStart = t.shift?.start,
+                workingDays = ReminderSchedule.workingDays(t.workingDays, t.weeklyOffDays),
+                date = t.date,
+                dayOff = t.dayOff,
+                checkedInToday = t.attendance?.checkIn?.at != null,
+                enabled = t.features.missedCheckInAlarm,
+                minutesAfterStart = t.features.missedCheckInAlarmMinutes,
+            ),
+        )
+        reminders.schedule()
         state
     }
+
+    /** A 403 FEATURE_DISABLED: the owner switched something off since our last refresh. */
+    suspend fun onFeatureDisabled() {
+        refreshToday()
+    }
+
+    private suspend fun announce(text: String) {
+        val s = settings.current()
+        if (s.features.voiceAnnouncements) voice.speak(text)
+    }
+
+    private fun spokenTime(iso: String?, tz: String?): String = TimeFormat.time(iso, tz).let { if (it == "—") "now" else it }
 
     private fun anchorFor(serverIso: String?): ServerTimeAnchor? =
         TimeFormat.parseInstant(serverIso)?.let { ServerTimeAnchor(it.toEpochMilli(), SystemClock.elapsedRealtime()) }
 
+    /** Check in, or check in again after a check-out today when [FixRequest.resume] is set. */
     suspend fun checkIn(fix: FixRequest): Result<CheckInResponse> = apiCall { api.checkIn(fix) }.onSuccess { r ->
         settings.setAttendanceState(true, r.attendance.checkIn?.at, false)
         applyAttendance(r.attendance, r.serverTime)
+        settings.setReminderInfo(settings.current().reminder.copy(checkedInToday = true))
+        reminders.schedule()
+        val s = settings.current()
+        val again = fix.resume != null
+        val at = if (again) r.attendance.resumes.lastOrNull()?.at ?: r.serverTime else r.attendance.checkIn?.at
+        val company = s.companyName.ifBlank { "your company" }
+        announce(
+            "${if (again) "Checked in again" else "Checked in"} at ${spokenTime(at, s.companyTimezone)}. " +
+                "Your location is now being shared with $company until you check out.",
+        )
     }
 
     suspend fun checkOut(fix: FixRequest): Result<CheckOutResponse> = apiCall { api.checkOut(fix) }.onSuccess { r ->
         settings.setAttendanceState(false, null, false)
         applyAttendance(r.attendance, r.serverTime)
+        announce("Checked out. Location sharing has stopped. You worked ${WorkedTime.spoken(r.attendance.workedMinutes)} today.")
     }
 
     suspend fun startBreak(type: String, lat: Double?, lng: Double?) =
-        apiCall { api.startBreak(BreakStartRequest(type, lat, lng)) }.onSuccess { r -> r.attendance?.let { applyAttendance(it, null) } }
+        apiCall { api.startBreak(BreakStartRequest(type, lat, lng)) }.onSuccess { r ->
+            r.attendance?.let { applyAttendance(it, null) }
+            val name = type.replace('_', ' ').replaceFirstChar { it.uppercase() }
+            announce(if (name.contains("break", ignoreCase = true)) "$name started." else "$name break started.")
+        }
 
     suspend fun endBreak(lat: Double?, lng: Double?) =
-        apiCall { api.endBreak(FixRequest(lat = lat, lng = lng)) }.onSuccess { r -> r.attendance?.let { applyAttendance(it, null) } }
+        apiCall { api.endBreak(FixRequest(lat = lat, lng = lng)) }.onSuccess { r ->
+            r.attendance?.let { applyAttendance(it, null) }
+            announce("Break ended. Welcome back.")
+        }
 
     /** Reflect a fresh attendance object immediately; the follow-up refreshToday() fills breaks etc. */
     private suspend fun applyAttendance(a: AttendanceDto, serverTime: String?) {
@@ -98,8 +151,9 @@ class AttendanceRepository @Inject constructor(
         settings.setAttendanceState(open, if (open) a.checkIn?.at else null, a.state == Contract.AttendanceState.ON_BREAK)
     }
 
-    suspend fun history(from: String?, to: String?): Result<HistoryResponse> =
-        apiCall { api.history(from, to) }.onSuccess { save(KEY_HISTORY, HistoryResponse.serializer(), it) }
+    /** Only the default range (last 30 days) is kept offline; other ranges and calendar months are not cached. */
+    suspend fun history(from: String?, to: String?, cache: Boolean = from == null && to == null): Result<HistoryResponse> =
+        apiCall { api.history(from, to) }.onSuccess { if (cache) save(KEY_HISTORY, HistoryResponse.serializer(), it) }
 
     suspend fun cachedHistory(): HistoryResponse? = load(KEY_HISTORY, HistoryResponse.serializer())?.first
 

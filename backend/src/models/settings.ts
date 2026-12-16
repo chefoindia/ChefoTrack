@@ -19,6 +19,20 @@ const shiftSchema = new Schema(
 export type ShiftDoc = HydratedDocument<InferSchemaType<typeof shiftSchema>>;
 export const Shift = model("Shift", shiftSchema);
 
+/* ---------------- Custom task inputs (owner-defined) ---------------- */
+export const TASK_FIELD_TYPES = ["text", "textarea", "number", "date", "select", "yes_no"] as const;
+const taskFieldSchema = new Schema(
+  {
+    key: { type: String, required: true },
+    label: { type: String, required: true, trim: true },
+    type: { type: String, enum: TASK_FIELD_TYPES, default: "text" },
+    required: { type: Boolean, default: false },
+    options: { type: [String], default: [] },
+    hint: { type: String, default: "" },
+  },
+  { _id: false },
+);
+
 /* ---------------- Company settings (one document per company) ---------------- */
 const channel = { inApp: { type: Boolean, default: true }, email: { type: Boolean, default: false } };
 const settingsSchema = new Schema(
@@ -78,6 +92,8 @@ const settingsSchema = new Schema(
       correctionRequest: { inApp: { type: Boolean, default: true }, email: { type: Boolean, default: true } },
       locationUnavailable: channel,
       locationStale: channel,
+      taskSubmitted: channel,
+      taskOverdue: channel,
     },
     /** Permissions granted to each non-owner role. The owner always has all. */
     permissions: {
@@ -99,6 +115,55 @@ const settingsSchema = new Schema(
     },
     retention: {
       locationDays: { type: Number, default: 90 },
+    },
+    /**
+     * What this company uses. Owners differ: some do not want leave or breaks in the app at all.
+     * Turning a feature off hides it in ChefoTrack Field and the server refuses its employee routes
+     * with FEATURE_DISABLED; records already made stay readable in the portal.
+     */
+    features: {
+      leaves: { type: Boolean, default: true },
+      breaks: { type: Boolean, default: false }, // opt-in: hidden in the app until the owner turns it on
+      sops: { type: Boolean, default: true },
+      corrections: { type: Boolean, default: true },
+      /** After checking out, the employee may check in again the same day, giving a reason. */
+      recheckIn: { type: Boolean, default: true },
+      /** The phone speaks on check-in / check-out ("Your location is now shared with …"). */
+      voiceAnnouncements: { type: Boolean, default: true },
+      /** Alarm on the phone when the employee has not checked in this many minutes after shift start. */
+      missedCheckInAlarm: { type: Boolean, default: true },
+      missedCheckInAlarmMinutes: { type: Number, default: 15 },
+      /** Work zones (geofences): zone check-in rule, inside/outside labels, zone alerts. Off unless the owner turns it on. */
+      zones: { type: Boolean, default: false },
+      /** Tasks: the owner assigns work, the employee submits photo proof. */
+      tasks: { type: Boolean, default: true },
+    },
+    /**
+     * How tasks work in this company. Every owner runs tasks differently, so the form fields, the proof
+     * asked for and the review step are settings, not code. Defaults: title, description, assignee,
+     * deadline, optional key points and files; proof = 1–5 photos taken with the camera; owner approves.
+     */
+    tasks: {
+      requireDeadline: { type: Boolean, default: true },
+      usePriority: { type: Boolean, default: true },
+      allowKeyPoints: { type: Boolean, default: true },
+      allowAttachments: { type: Boolean, default: true },
+      /** Extra inputs on the owner's task form. */
+      createFields: { type: [taskFieldSchema], default: [] },
+      proofPhotosMin: { type: Number, default: 1 },
+      proofPhotosMax: { type: Number, default: 5 },
+      /** Photos must be taken with the camera in the app; the gallery and files are not offered. */
+      cameraOnly: { type: Boolean, default: true },
+      /** "off" | "optional" | "required": a written note with the submission. */
+      proofNote: { type: String, enum: ["off", "optional", "required"], default: "optional" },
+      /** Extra inputs the employee fills in when submitting. */
+      submitFields: { type: [taskFieldSchema], default: [] },
+      /** Submissions wait for the owner's approval; off = a submission completes the task. */
+      requireApproval: { type: Boolean, default: true },
+      /** The employee may still submit after the deadline (marked late). */
+      allowLateSubmission: { type: Boolean, default: true },
+      /** Push a reminder this many minutes before the deadline; 0 = none. */
+      reminderMinutes: { type: Number, default: 60 },
     },
   },
   { timestamps: true },
@@ -139,7 +204,105 @@ const subscriptionSchema = new Schema(
     trialEndsAt: { type: Date, default: null },
     currentPeriodEnd: { type: Date, default: null },
     history: { type: [{ at: Date, planKey: String, status: String, by: String, _id: false }], default: [] },
+    /** Details printed on the company's invoices ("Bill to"). Empty = taken from the company profile. */
+    billing: {
+      legalName: { type: String, default: "" },
+      address: { type: String, default: "" },
+      gstin: { type: String, default: "" },
+      email: { type: String, default: "" },
+      phone: { type: String, default: "" },
+    },
   },
   { timestamps: true },
 );
 export const Subscription = model("Subscription", subscriptionSchema);
+
+/* ---------------- Billing: ₹ per active employee per month ----------------
+   No plans, no limits, no lock-outs. Each day the server notes which employees
+   were active; a month's invoice charges each employee for the days they were
+   active (price × days ÷ days in the month), so a mid-month joiner or leaver
+   pays only for their part of the month. */
+const billingDaySchema = new Schema(
+  {
+    companyId: { type: ObjectId, ref: "Company", required: true },
+    /** Calendar date in the company's time zone, YYYY-MM-DD. */
+    day: { type: String, required: true },
+    employeeIds: { type: [ObjectId], default: [] },
+    /** "live" = seen by the server on that day; "estimated" = filled in afterwards from join/remove dates. */
+    source: { type: String, enum: ["live", "estimated"], default: "live" },
+  },
+  { timestamps: true },
+);
+billingDaySchema.index({ companyId: 1, day: 1 }, { unique: true });
+export const BillingDay = model("BillingDay", billingDaySchema);
+
+const invoiceLineSchema = new Schema(
+  {
+    employeeId: { type: ObjectId, ref: "Employee", required: true },
+    name: { type: String, required: true },
+    code: { type: String, default: "" },
+    days: { type: Number, required: true },
+    freeDays: { type: Number, default: 0 },
+    firstDay: { type: String, default: null },
+    lastDay: { type: String, default: null },
+    amount: { type: Number, required: true },
+  },
+  { _id: false },
+);
+const party = { name: String, address: String, phone: String, email: String, gstin: String, code: String };
+const invoiceSchema = new Schema(
+  {
+    companyId: { type: ObjectId, ref: "Company", required: true },
+    number: { type: String, required: true, unique: true },
+    /** Billing month, YYYY-MM. */
+    period: { type: String, required: true },
+    periodStart: { type: String, required: true },
+    periodEnd: { type: String, required: true },
+    daysInMonth: { type: Number, required: true },
+    pricePerEmployee: { type: Number, required: true },
+    currency: { type: String, default: "INR" },
+    lines: { type: [invoiceLineSchema], default: [] },
+    employees: { type: Number, default: 0 },
+    employeeDays: { type: Number, default: 0 },
+    freeEmployeeDays: { type: Number, default: 0 },
+    trialEndsOn: { type: String, default: null },
+    subtotal: { type: Number, required: true },
+    gstPercent: { type: Number, default: 0 },
+    gstAmount: { type: Number, default: 0 },
+    total: { type: Number, required: true },
+    status: { type: String, enum: ["unpaid", "paid", "void"], default: "unpaid" },
+    issuedAt: { type: Date, required: true },
+    dueOn: { type: String, default: null },
+    paidAt: { type: Date, default: null },
+    paymentNote: { type: String, default: "" },
+    billTo: party,
+    seller: { ...party, upi: String },
+  },
+  { timestamps: true },
+);
+invoiceSchema.index({ companyId: 1, period: 1 }, { unique: true });
+invoiceSchema.index({ status: 1, period: -1 });
+export const Invoice = model("Invoice", invoiceSchema);
+
+const counterSchema = new Schema({ _id: { type: String, required: true }, seq: { type: Number, default: 0 } });
+export const Counter = model("Counter", counterSchema);
+
+/* Money received against an invoice. Recorded by ChefoTech today (UPI / bank
+   transfer / cash); the online gateway writes here too once it is switched on. */
+const paymentSchema = new Schema(
+  {
+    companyId: { type: ObjectId, ref: "Company", required: true, index: true },
+    invoiceId: { type: ObjectId, ref: "Invoice", required: true, index: true },
+    amount: { type: Number, required: true },
+    currency: { type: String, default: "INR" },
+    method: { type: String, enum: ["upi", "bank_transfer", "cash", "cheque", "card", "netbanking", "other"], required: true },
+    status: { type: String, enum: ["created", "succeeded", "failed", "refunded"], default: "succeeded" },
+    provider: { type: String, default: "manual" },
+    reference: { type: String, default: "" },
+    note: { type: String, default: "" },
+    paidAt: { type: Date, required: true },
+    recordedBy: { type: String, default: "" },
+  },
+  { timestamps: true },
+);
+export const Payment = model("Payment", paymentSchema);

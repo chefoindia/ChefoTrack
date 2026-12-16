@@ -76,7 +76,10 @@ class SyncWorker @AssistedInject constructor(
     override suspend fun getForegroundInfo(): ForegroundInfo {
         // Only used for expedited work on Android 11 and lower.
         val s = settings.current()
-        return ForegroundInfo(Notifications.ID_TRACKING + 10, Notifications.tracking(applicationContext, s.checkInAt, s.companyTimezone, "Uploading saved locations…"))
+        return ForegroundInfo(Notifications.ID_TRACKING + 10, Notifications.tracking(
+            applicationContext,
+            Notifications.TrackingNotice(companyName = s.companyName, checkInAtIso = s.checkInAt, timezone = s.companyTimezone, lastFixAt = s.lastFixAt, detail = "Uploading saved locations…"),
+        ))
     }
 
     companion object {

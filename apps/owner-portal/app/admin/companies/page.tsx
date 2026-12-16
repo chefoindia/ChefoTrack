@@ -6,9 +6,8 @@ import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { Building2, Search } from "lucide-react";
 import { api } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
-import { companyStatus, subscriptionStatus } from "@/lib/labels";
+import { companyStatus } from "@/lib/labels";
 import type { Company, Paged } from "@/lib/types";
-import { titleCase } from "@/lib/utils";
 import { useDebounced } from "@/hooks/use-debounce";
 import { Badge, StatusBadge } from "@/components/ui/badge";
 import { Card, PageHeader } from "@/components/ui/card";
@@ -18,7 +17,7 @@ import { EmptyState, ErrorState } from "@/components/ui/states";
 import { Pagination, Table, TBody, TD, TH, THead, TR } from "@/components/ui/table";
 import { Segmented } from "@/components/ui/tabs";
 
-type Row = Company & { employees: number; subscription: { planKey: string; status: string } | null; owner: { name: string; email?: string; phone?: string } | null };
+type Row = Company & { employees: number; subscription: { planKey: string; status: string; trialEndsAt?: string | null } | null; owner: { name: string; email?: string; phone?: string } | null };
 
 export default function CompaniesPage() {
   const { fmt } = useAuth();
@@ -62,7 +61,7 @@ export default function CompaniesPage() {
                   <TH>Company</TH>
                   <TH>Owner</TH>
                   <TH>Employees</TH>
-                  <TH>Plan</TH>
+                  <TH>Billing</TH>
                   <TH>Status</TH>
                   <TH>Joined</TH>
                 </tr>
@@ -82,13 +81,10 @@ export default function CompaniesPage() {
                     </TD>
                     <TD className="tabular-nums">{c.employees}</TD>
                     <TD>
-                      {c.subscription ? (
-                        <span className="flex items-center gap-1.5">
-                          {titleCase(c.subscription.planKey)}
-                          <Badge tone={subscriptionStatus[c.subscription.status]?.tone ?? "neutral"}>{subscriptionStatus[c.subscription.status]?.label ?? c.subscription.status}</Badge>
-                        </span>
+                      {c.subscription?.trialEndsAt && new Date(c.subscription.trialEndsAt) > new Date() ? (
+                        <Badge tone="info">Free trial till {fmt.date(c.subscription.trialEndsAt)}</Badge>
                       ) : (
-                        "—"
+                        <Badge tone="success">Billing</Badge>
                       )}
                     </TD>
                     <TD>

@@ -1,5 +1,6 @@
 package `in`.chefotech.chefotrack.field.ui.components
 
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -36,6 +37,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import `in`.chefotech.chefotrack.field.R
@@ -48,6 +52,30 @@ import `in`.chefotech.chefotrack.field.ui.theme.WarningAmber
 @Composable
 fun BrandMark(size: Dp = 56.dp) {
     Image(painterResource(R.drawable.ic_mark_brand), contentDescription = null, modifier = Modifier.size(size))
+}
+
+/** The slim brand bar above every main tab: logo and name, under the status bar. */
+@Composable
+fun BrandTopBar(modifier: Modifier = Modifier, actions: @Composable () -> Unit = {}) {
+    androidx.compose.material3.Surface(color = MaterialTheme.colorScheme.background, modifier = modifier) {
+        Row(
+            Modifier.fillMaxWidth()
+                .windowInsetsPadding(WindowInsets.statusBars)
+                .padding(horizontal = 16.dp, vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            BrandMark(30.dp)
+            Spacer(Modifier.width(10.dp))
+            Text(
+                "ChefoTrack",
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
+                color = MaterialTheme.colorScheme.onBackground,
+            )
+            Spacer(Modifier.weight(1f))
+            actions()
+        }
+    }
 }
 
 @Composable
@@ -213,3 +241,17 @@ fun flagLabel(flag: String): String = when (flag) {
 }
 
 val ChipYellow = BrandYellow
+
+/**
+ * Reloads a screen whenever it comes back into view: switching tabs, returning from another screen,
+ * or bringing the app back to the front. Without it a list showed what it held when first opened
+ * (a leave approved meanwhile still read "Pending" until pulled down). Loads must ignore a call made
+ * while one is already running.
+ */
+@Composable
+fun RefreshOnResume(refresh: () -> Unit) {
+    LifecycleResumeEffect(Unit) {
+        refresh()
+        onPauseOrDispose { }
+    }
+}
