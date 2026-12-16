@@ -18,7 +18,7 @@ import {
 import { signAccessToken, invalidateAuthCache } from "../../middleware/auth";
 import { AppError, badRequest, conflict, forbidden, unauthorized } from "../../utils/errors";
 import { randomToken, sha256, shortCode } from "../../utils/tokens";
-import { button, sendMail } from "../../services/mailer";
+import { button, sendMail, esc } from "../../services/mailer";
 import { loginSchema, registerSchema } from "./auth.schemas";
 
 export const hashPassword = (p: string) => bcrypt.hash(p, 12);
@@ -82,11 +82,11 @@ export async function checkCode(purpose: CodePurpose, userId: Types.ObjectId | n
 }
 
 const codeBox = (code: string) =>
-  `<p style="margin:18px 0;font-size:30px;font-weight:700;letter-spacing:10px;color:#0F1B33">${code}</p><p>The code works for 10 minutes. If you did not ask for it, ignore this e-mail.</p>`;
+  `<p style="margin:20px 0;text-align:center"><span style="display:inline-block;background:#f4f7fc;border:1px solid #dde4f0;border-radius:10px;padding:12px 26px;font-size:30px;font-weight:700;letter-spacing:10px;color:#0F1B33">${code}</span></p><p>This code works for 10 minutes. Please do not share it with anyone; ChefoTech staff will never ask you for it.</p><p style="color:#6b778c;font-size:13px">If you did not ask for this code, you can safely ignore this e-mail.</p>`;
 
 export async function mailResetCode(email: string, name: string, code: string, invited: boolean) {
   const title = invited ? "Set your ChefoTrack password" : "Reset your ChefoTrack password";
-  return sendMail(email, `${code} is your ChefoTrack code`, title, `<p>Hello ${name},</p><p>${invited ? "Use this code to set your password and activate your account." : "Use this code to choose a new password."}</p>${codeBox(code)}`);
+  return sendMail(email, `${code} is your ChefoTrack code`, title, `<p>Dear ${esc(name)},</p><p>${invited ? "Please use the code below to set your password and activate your ChefoTrack account." : "We received a request to reset your ChefoTrack password. Please use the code below to choose a new one."}</p>${codeBox(code)}`);
 }
 
 /* ---------- sessions ---------- */
@@ -234,9 +234,10 @@ export async function sendVerification(userId: Types.ObjectId, companyId: Types.
   const m = await sendMail(
     email,
     `${code} is your ChefoTrack verification code`,
-    `Welcome, ${name}`,
-    `<p>Enter this code in ChefoTrack to confirm your e-mail address.</p>${codeBox(code)}<p>Or use the button:</p>${button(link, "Verify e-mail")}`,
+    `Welcome to ChefoTrack`,
+    `<p>Dear ${esc(name)},</p><p>Thank you for creating your ChefoTrack account. We are delighted to have you with us. To keep your account safe, please confirm your e-mail address by entering this code in ChefoTrack:</p>${codeBox(code)}<p>Or confirm with one click:</p>${button(link, "Confirm my e-mail")}<p>Once your e-mail is confirmed, we will send you your welcome letter and joining kit.</p>`,
     link,
+    { preheader: `Your verification code is ${code}. Confirm your e-mail to get your welcome kit.` },
   );
   return { ...m, code, cooldown: false };
 }

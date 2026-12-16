@@ -23,6 +23,8 @@ const companySchema = new Schema(
     status: { type: String, enum: ["active", "suspended", "deactivated"], default: "active", index: true },
     ownerUserId: { type: ObjectId, ref: "User" },
     emailVerifiedAt: { type: Date, default: null },
+    /** When the welcome mail + joining kit went out (sent once, after the owner confirms the e-mail). */
+    welcomeKitSentAt: { type: Date, default: null },
     deactivatedAt: { type: Date, default: null },
   },
   { timestamps: true },

@@ -2,7 +2,7 @@ import { Types } from "mongoose";
 import { SOCKET_EVENTS } from "@chefotrack/shared-types";
 import { CompanySettings, Notification, User } from "../models";
 import { emitToUser, supervisorsOf, type EmployeeRef } from "../sockets";
-import { sendMail } from "./mailer";
+import { button, esc, sendMail } from "./mailer";
 import { logger } from "../config/logger";
 import { env } from "../config/env";
 
@@ -47,12 +47,12 @@ export async function notifyStaff(opts: {
     const adminsSee = ((settings?.permissions as Record<string, string[]> | undefined)?.company_admin ?? []).includes("notifications.view");
     const supSee = ((settings?.permissions as Record<string, string[]> | undefined)?.supervisor ?? []).includes("notifications.view");
     const roles = ["company_owner", ...(adminsSee ? ["company_admin"] : [])];
-    const staff = await User.find({ companyId: opts.companyId, status: "active", role: { $in: roles } }, { _id: 1, email: 1, notificationPrefs: 1 }).lean();
+    const staff = await User.find({ companyId: opts.companyId, status: "active", role: { $in: roles } }, { _id: 1, name: 1, email: 1, notificationPrefs: 1 }).lean();
     const recipients = new Map(staff.map((u) => [String(u._id), u]));
     if (opts.employee && supSee) {
       const sups = await supervisorsOf(opts.employee);
       if (sups.length) {
-        const supUsers = await User.find({ _id: { $in: sups }, status: "active" }, { _id: 1, email: 1, notificationPrefs: 1 }).lean();
+        const supUsers = await User.find({ _id: { $in: sups }, status: "active" }, { _id: 1, name: 1, email: 1, notificationPrefs: 1 }).lean();
         for (const u of supUsers) recipients.set(String(u._id), u);
       }
     }
@@ -74,7 +74,7 @@ export async function notifyStaff(opts: {
     if (rule.email) {
       for (const u of recipients.values()) {
         if (u.email && u.notificationPrefs?.email !== false) {
-          void sendMail(u.email, opts.title, opts.title, `<p>${opts.body}</p><p><a href="${env.OWNER_PORTAL_URL}/dashboard">Open ChefoTrack</a></p>`);
+          void sendMail(u.email, `ChefoTrack: ${opts.title}`, opts.title, `<p>Dear ${esc(u.name ?? "Sir/Madam")},</p><p>${esc(opts.body)}</p>${button(`${env.OWNER_PORTAL_URL}/dashboard`, "Open ChefoTrack")}<p style="color:#6b778c;font-size:13px">You can turn these e-mails off any time in ChefoTrack under Settings, Notifications.</p>`);
         }
       }
     }

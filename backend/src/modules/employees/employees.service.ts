@@ -2,7 +2,7 @@ import { Types } from "mongoose";
 import { env } from "../../config/env";
 import { Company, Employee, RefreshSession, User } from "../../models";
 import { invalidateAuthCache } from "../../middleware/auth";
-import { button, sendMail } from "../../services/mailer";
+import { button, sendMail, esc } from "../../services/mailer";
 import { conflict, notFound } from "../../utils/errors";
 import { issueOneTime } from "../auth/auth.service";
 
@@ -26,7 +26,13 @@ export async function sendInvitation(user: { _id: Types.ObjectId; name: string; 
     const howToLogin = employeeCode
       ? `<p><b>Two ways to start:</b></p><ol><li>Tap the button below and set your password, <i>or</i></li><li>Install <b>ChefoTrack Field</b>, tap <b>First time? Set your password</b>, enter this e-mail and the 4-digit code we send you.</li></ol><p>Then sign in to ChefoTrack Field with this e-mail and your password (or company code <b>${company.code}</b> and employee ID <b>${employeeCode}</b>).</p>`
       : `<p>After you set your password, sign in at <a href="${env.OWNER_PORTAL_URL}/login">${env.OWNER_PORTAL_URL}</a>.</p>`;
-    const m = await sendMail(user.email, `${company.name} invited you to ChefoTrack`, `Hello ${user.name}`, `<p>${company.name} uses ChefoTrack for attendance and field work.</p>${howToLogin}${button(link, "Activate your account")}<p>This invitation is valid for ${hours} hours.</p>`, link);
+    const m = await sendMail(
+      user.email,
+      `${company.name} invited you to ChefoTrack`,
+      `You are invited to join ${esc(company.name)} on ChefoTrack`,
+      `<p>Dear ${esc(user.name)},</p><p><b>${esc(company.name)}</b> uses ChefoTrack for attendance and field work, and has invited you to join. Welcome to the team.</p>${howToLogin}${button(link, "Activate your account")}<p>This invitation is valid for ${hours} hours. If it expires, please ask ${esc(company.name)} to send a new one.</p>`,
+      link,
+    );
     emailed = m.sent;
   }
   return { link, companyCode: company.code, employeeCode, emailed, expiresInHours: hours };

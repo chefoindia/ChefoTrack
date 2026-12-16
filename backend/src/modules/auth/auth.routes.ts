@@ -10,7 +10,8 @@ import { RefreshSession, User, Company, Employee } from "../../models";
 import { ah, notFound } from "../../utils/errors";
 import { invalidateAuthCache } from "../../middleware/auth";
 import { audit } from "../../utils/audit";
-import { button, sendMail } from "../../services/mailer";
+import { button, esc, sendMail } from "../../services/mailer";
+import { sendWelcomeKit } from "../../services/welcome-kit";
 import * as svc from "./auth.service";
 import {
   codeSchema,
@@ -111,7 +112,13 @@ r.post(
     if (user) {
       const token = await svc.issueOneTime("reset_password", user._id, (user.companyId as Types.ObjectId) ?? null, 1);
       const link = `${env.OWNER_PORTAL_URL}/reset-password?token=${token}`;
-      const m = await sendMail(user.email!, "Reset your ChefoTrack password", "Reset your password", `<p>This link works for one hour.</p>${button(link, "Choose a new password")}`, link);
+      const m = await sendMail(
+        user.email!,
+        "Reset your ChefoTrack password",
+        "Reset your password",
+        `<p>Dear ${esc(user.name)},</p><p>We received a request to reset the password of your ChefoTrack account. Please use the button below to choose a new one. For your security, the link works for one hour and only once.</p>${button(link, "Choose a new password")}<p>If you did not ask for this, you can safely ignore this e-mail. Your password stays the same.</p>`,
+        link,
+      );
       devLink = m.devLink;
     }
     // Same answer whether or not the e-mail exists — no account enumeration.
@@ -197,7 +204,10 @@ r.post(
   ah(async (req, res) => {
     const t = await svc.consumeOneTime("verify_email", req.body.token);
     const user = await User.findByIdAndUpdate(t.userId, { $set: { emailVerifiedAt: new Date() } }, { new: true }).lean();
-    if (user?.role === "company_owner" && user.companyId) await Company.updateOne({ _id: user.companyId }, { $set: { emailVerifiedAt: new Date() } });
+    if (user?.role === "company_owner" && user.companyId) {
+      await Company.updateOne({ _id: user.companyId }, { $set: { emailVerifiedAt: new Date() } });
+      void sendWelcomeKit(user.companyId as Types.ObjectId);
+    }
     res.json({ ok: true });
   }),
 );
@@ -221,7 +231,10 @@ r.post(
   ah(async (req, res) => {
     await svc.checkCode("verify_email", req.auth!.userId, req.body.code);
     const user = await User.findByIdAndUpdate(req.auth!.userId, { $set: { emailVerifiedAt: new Date() } }, { new: true }).lean();
-    if (user?.role === "company_owner" && user.companyId) await Company.updateOne({ _id: user.companyId }, { $set: { emailVerifiedAt: new Date() } });
+    if (user?.role === "company_owner" && user.companyId) {
+      await Company.updateOne({ _id: user.companyId }, { $set: { emailVerifiedAt: new Date() } });
+      void sendWelcomeKit(user.companyId as Types.ObjectId);
+    }
     await audit(req, { action: "auth.email_verified", entity: "User", entityId: req.auth!.userId });
     res.json({ ok: true });
   }),
