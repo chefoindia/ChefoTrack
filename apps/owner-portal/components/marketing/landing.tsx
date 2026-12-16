@@ -6,6 +6,7 @@ import Link from "next/link";
 import {
   AlarmClock,
   ArrowRight,
+  Download,
   BadgeCheck,
   Building2,
   CalendarCheck2,
@@ -37,6 +38,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { API_BASE } from "@/lib/api";
+import { FIELD_APP } from "@/lib/field-app";
 import { cn } from "@/lib/utils";
 import { Logo } from "@/components/brand";
 import { HeroDemo } from "./hero-demo";
@@ -44,7 +46,7 @@ import { GuidedShot } from "./guided-shot";
 import { TOURS, type LaptopFeature, type Tour } from "./tours";
 import { AppPhone, type PhoneFeature } from "./app-phone";
 import { TasksSpotlight } from "./tasks-spotlight";
-import { ADDRESS, COPY, LANGS, PHONE_DISPLAY, PHONE_TEL, WHATSAPP, type FeatureKey, type Lang } from "./copy";
+import { ADDRESS, COPY, LANGS, PHONE_DISPLAY, PHONE_TEL, WHATSAPP, type Copy, type FeatureKey, type Lang } from "./copy";
 
 const SHOT = "/marketing/screens";
 
@@ -103,9 +105,23 @@ export function Landing() {
           </nav>
           <div className="ml-auto flex items-center gap-2">
             <LangSwitch lang={lang} onChange={setLang} />
-            <a href={`tel:${PHONE_TEL}`} className="hidden items-center gap-2 whitespace-nowrap rounded-full px-3 py-2 text-sm font-semibold text-brand-700 hover:bg-brand-50 lg:flex">
+            <a href={`tel:${PHONE_TEL}`} className="hidden items-center gap-2 whitespace-nowrap rounded-full px-3 py-2 text-sm font-semibold text-brand-700 hover:bg-brand-50 lg:flex xl:hidden 2xl:flex">
               <Phone className="size-4" /> {PHONE_DISPLAY}
             </a>
+            <Link
+              href="/get-app"
+              aria-label={t.download.nav}
+              title={t.download.nav}
+              className="grid size-9 shrink-0 place-items-center rounded-full border border-brand-200 bg-brand-50 text-brand-700 hover:bg-brand-100 md:hidden"
+            >
+              <Download className="size-4" />
+            </Link>
+            <Link
+              href="/get-app"
+              className="hidden items-center gap-1.5 whitespace-nowrap rounded-full border border-brand-200 bg-brand-50 px-3 py-2 text-sm font-semibold text-brand-700 hover:bg-brand-100 md:flex"
+            >
+              <Download className="size-4" /> {t.download.nav}
+            </Link>
             <Link href="/login" className="hidden whitespace-nowrap rounded-full px-3 py-2 text-sm text-muted hover:text-ink md:block">
               {t.nav.signIn}
             </Link>
@@ -284,6 +300,7 @@ export function Landing() {
                 );
               })}
             </div>
+            <DownloadPanel t={t} />
           </div>
         </section>
 
@@ -398,6 +415,7 @@ export function Landing() {
             <ul className="mt-3 space-y-2 text-[15px]">
               <li><a href="#features" className="hover:text-white">{t.nav.features}</a></li>
               <li><a href="#app" className="hover:text-white">{t.nav.app}</a></li>
+              <li><Link href="/get-app" className="hover:text-white">{t.download.button}</Link></li>
               <li><a href="#price" className="hover:text-white">{t.nav.price}</a></li>
               <li><Link href="/login" className="hover:text-white">{t.nav.signIn}</Link></li>
             </ul>
@@ -668,3 +686,39 @@ function Labeled({ label, hint, error, className, children }: { label: string; h
   );
 }
 
+
+/* The employee app download, on the page itself: owners can install it to try, and staff who lost the
+   owner's WhatsApp message can still find it. The APK lives in public/downloads (see lib/field-app.ts). */
+function DownloadPanel({ t }: { t: Copy }) {
+  return (
+    <div id="download" className="relative mt-12 scroll-mt-24 overflow-hidden rounded-3xl bg-[#0b1f3f] p-6 text-white shadow-lg sm:p-10">
+      <div aria-hidden className="absolute inset-0 bg-[radial-gradient(ellipse_at_top_right,rgba(31,95,175,0.55),transparent_60%)]" />
+      <div className="relative flex flex-col gap-8 lg:flex-row lg:items-center lg:justify-between">
+        <div className="flex items-start gap-5">
+          <span className="grid size-16 shrink-0 place-items-center rounded-2xl bg-white p-2.5 shadow-md">
+            <img src="/chefotech-logo.png" alt="" className="h-auto w-full" />
+          </span>
+          <div>
+            <h3 className="text-2xl font-bold tracking-tight sm:text-3xl">{t.download.title}</h3>
+            <p className="mt-2 max-w-2xl text-[15px] leading-relaxed text-white/80 sm:text-base">{t.download.sub}</p>
+            <p className="mt-3 inline-flex items-center gap-2 text-sm text-white/65">
+              <Smartphone className="size-4 text-accent-400" /> ChefoTrack Field {FIELD_APP.version} · {FIELD_APP.sizeMb} MB · {t.download.meta}
+            </p>
+          </div>
+        </div>
+        <div className="flex shrink-0 flex-col gap-3 sm:flex-row lg:flex-col">
+          <a
+            href={FIELD_APP.file}
+            download
+            className="inline-flex items-center justify-center gap-2.5 rounded-xl bg-accent-500 px-7 py-4 text-lg font-bold text-ink shadow-lg shadow-black/20 hover:bg-accent-400"
+          >
+            <Download className="size-5" /> {t.download.button}
+          </a>
+          <Link href="/get-app" className="inline-flex items-center justify-center gap-2 rounded-xl border border-white/25 px-6 py-3 font-semibold hover:bg-white/10">
+            {t.download.help} <ArrowRight className="size-4" />
+          </Link>
+        </div>
+      </div>
+    </div>
+  );
+}

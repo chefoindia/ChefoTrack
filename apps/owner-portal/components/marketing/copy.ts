@@ -58,6 +58,8 @@ export interface Copy {
   };
   how: { title: string; sub: string; steps: { title: string; text: string }[] };
   app: { title: string; sub: string; shots: { title: string; text: string }[] };
+  /** The employee app download panel and header button. */
+  download: { nav: string; title: string; sub: string; button: string; help: string; meta: string };
   who: { title: string; sub: string; items: string[] };
   numbers: { value: string; label: string }[];
   price: { title: string; sub: string; points: string[]; cta: string };
@@ -218,6 +220,14 @@ const en: Copy = {
       { title: "Apply for leave", text: "Pick dates, write a reason, send." },
       { title: "Always-visible notice", text: "Shows check-in time and kilometres while on duty." },
     ],
+  },
+  download: {
+    nav: "Download app",
+    title: "Download the staff app",
+    sub: "Your employees install ChefoTrack Field on their Android phone, then sign in with your company code and their employee ID.",
+    button: "Download the app",
+    help: "How to install",
+    meta: "Android 8.0 or newer · Free for your staff",
   },
   who: {
     title: "Made for businesses with staff on the move",
@@ -424,6 +434,14 @@ const hi: Copy = {
       { title: "हमेशा दिखने वाली सूचना", text: "ड्यूटी में चेक-इन का समय और किलोमीटर दिखाती है।" },
     ],
   },
+  download: {
+    nav: "ऐप डाउनलोड",
+    title: "स्टाफ ऐप डाउनलोड करें",
+    sub: "आपके कर्मचारी अपने Android फ़ोन पर ChefoTrack Field इंस्टॉल करें, फिर कंपनी कोड और अपनी कर्मचारी ID से साइन इन करें।",
+    button: "ऐप डाउनलोड करें",
+    help: "इंस्टॉल कैसे करें",
+    meta: "Android 8.0 या नया · स्टाफ के लिए मुफ़्त",
+  },
   who: {
     title: "चलते-फिरते स्टाफ़ वाले व्यापार के लिए",
     sub: "अगर आपके लोग ऑफ़िस के बाहर काम करते हैं, तो ChefoTrack आपके लिए है।",
@@ -628,6 +646,14 @@ const or: Copy = {
       { title: "ଛୁଟି ଆବେଦନ", text: "ତାରିଖ ବାଛନ୍ତୁ, କାରଣ ଲେଖନ୍ତୁ, ପଠାନ୍ତୁ।" },
       { title: "ସବୁବେଳେ ଦେଖାଯାଉଥିବା ସୂଚନା", text: "ଡ୍ୟୁଟିରେ ଚେକ୍-ଇନ୍ ସମୟ ଓ କିଲୋମିଟର ଦେଖାଏ।" },
     ],
+  },
+  download: {
+    nav: "ଆପ୍ ଡାଉନଲୋଡ୍",
+    title: "ଷ୍ଟାଫ୍ ଆପ୍ ଡାଉନଲୋଡ୍ କରନ୍ତୁ",
+    sub: "ଆପଣଙ୍କ କର୍ମଚାରୀମାନେ ନିଜ Android ଫୋନରେ ChefoTrack Field ଇନଷ୍ଟଲ୍ କରନ୍ତୁ, ତାପରେ କମ୍ପାନୀ କୋଡ୍ ଓ ନିଜ କର୍ମଚାରୀ ID ରେ ସାଇନ୍ ଇନ୍ କରନ୍ତୁ।",
+    button: "ଆପ୍ ଡାଉନଲୋଡ୍ କରନ୍ତୁ",
+    help: "କିପରି ଇନଷ୍ଟଲ୍ କରିବେ",
+    meta: "Android 8.0 କିମ୍ବା ନୂଆ · ଷ୍ଟାଫଙ୍କ ପାଇଁ ମାଗଣା",
   },
   who: {
     title: "ବୁଲାବୁଲି କରୁଥିବା କର୍ମଚାରୀ ଥିବା ବ୍ୟବସାୟ ପାଇଁ",
