@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Check, Copy, ExternalLink, MessageCircle } from "lucide-react";
 import type { Invitation } from "@/lib/types";
 import { copyText } from "@/lib/utils";
+import { fieldAppPage } from "@/lib/field-app";
 import { Dialog } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -30,7 +31,7 @@ export function InvitationDialog({
   if (!invitation) return null;
   const msg =
     kind === "employee"
-      ? `Hello ${name}, you're invited to ChefoTrack. Set your password here: ${invitation.link}\n\nThen install ChefoTrack Field and sign in with company code ${invitation.companyCode} and employee ID ${invitation.employeeCode ?? ""}. The link is valid for ${invitation.expiresInHours} hours.`
+      ? `Hello ${name}, you're invited to ChefoTrack. Set your password here: ${invitation.link}\n\nThen install the ChefoTrack Field app from ${fieldAppPage(typeof window === "undefined" ? "" : window.location.origin, invitation.companyCode)} and sign in with company code ${invitation.companyCode} and employee ID ${invitation.employeeCode ?? ""}. The link is valid for ${invitation.expiresInHours} hours.`
       : `Hello ${name}, you're invited to the ChefoTrack Owner portal. Set your password here: ${invitation.link}\n\nThe link is valid for ${invitation.expiresInHours} hours.`;
   const copy = async (text: string) => {
     if (await copyText(text)) {

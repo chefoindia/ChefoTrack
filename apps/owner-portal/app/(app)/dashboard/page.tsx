@@ -26,6 +26,7 @@ import {
 } from "lucide-react";
 import { api } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
+import { ShareAppButton } from "@/components/share-app-dialog";
 import type { DashboardResponse } from "@/lib/types";
 import { cn, titleCase } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
@@ -64,19 +65,21 @@ export default function DashboardPage() {
         title={`Good ${greeting(fmt.tz)}, ${me?.user.name.split(" ")[0] ?? ""}`}
         description={d ? `${fmt.day(d.date, "EEEE, d LLLL yyyy")} · ${d.timezone}` : "Today at a glance"}
         actions={
-          bill &&
-          seesBilling && (
-            <Link
-              href="/billing"
-              className="flex items-center gap-2 rounded-xl border border-line bg-white px-3 py-2 text-xs transition-colors hover:border-brand-200 hover:bg-brand-50/40"
-            >
-              <span className="text-muted">Billing</span>
-              <span className="font-semibold tabular-nums text-ink">
-                {bill.activeEmployees} active × ₹{bill.pricePerEmployee} ≈ ₹{bill.monthlyEstimate.toLocaleString("en-IN")}/month
-              </span>
-              {bill.trialEndsAt && <Badge tone="info">Free trial till {fmt.date(bill.trialEndsAt)}</Badge>}
-            </Link>
-          )
+          <div className="flex flex-wrap items-center gap-2">
+            {can("employees.manage") && <ShareAppButton />}
+            {bill && seesBilling && (
+                <Link
+                  href="/billing"
+                  className="flex items-center gap-2 rounded-xl border border-line bg-white px-3 py-2 text-xs transition-colors hover:border-brand-200 hover:bg-brand-50/40"
+                >
+                  <span className="text-muted">Billing</span>
+                  <span className="font-semibold tabular-nums text-ink">
+                    {bill.activeEmployees} active × ₹{bill.pricePerEmployee} ≈ ₹{bill.monthlyEstimate.toLocaleString("en-IN")}/month
+                  </span>
+                  {bill.trialEndsAt && <Badge tone="info">Free trial till {fmt.date(bill.trialEndsAt)}</Badge>}
+                </Link>
+            )}
+          </div>
         }
       />
       {q.isError ? (

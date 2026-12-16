@@ -49,8 +49,21 @@ android {
         buildConfigField("boolean", "HAS_MAPS_KEY", mapsApiKey.isNotBlank().toString())
     }
 
+    /* Release key for the APK owners share with employees. The keystore and its password live only in
+       local.properties / keystore/ (both gitignored). Without them the release APK is unsigned. */
+    val releaseStore = config("chefotrack.releaseStoreFile", "")
+    if (releaseStore.isNotBlank() && file(rootProject.file(releaseStore)).exists()) {
+        signingConfigs.create("release") {
+            storeFile = rootProject.file(releaseStore)
+            storePassword = config("chefotrack.releaseStorePassword", "")
+            keyAlias = config("chefotrack.releaseKeyAlias", "chefotrack")
+            keyPassword = config("chefotrack.releaseStorePassword", "")
+        }
+    }
+
     buildTypes {
         release {
+            signingConfigs.findByName("release")?.let { signingConfig = it }
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")

@@ -6,6 +6,7 @@ import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { Plus, Search, Users } from "lucide-react";
 import { api } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
+import { ShareAppButton } from "@/components/share-app-dialog";
 import { employmentStatus } from "@/lib/labels";
 import { useSettings, useZones, useZonesOn } from "@/lib/queries";
 import { refName, type Employee, type Invitation, type Paged } from "@/lib/types";
@@ -66,9 +67,12 @@ function Employees() {
         description="Everyone who uses ChefoTrack Field to check in."
         actions={
           can("employees.manage") && (
-            <Button onClick={() => setCreating(true)}>
-              <Plus /> Add employee
-            </Button>
+            <div className="flex flex-wrap gap-2">
+              <ShareAppButton />
+              <Button onClick={() => setCreating(true)}>
+                <Plus /> Add employee
+              </Button>
+            </div>
           )
         }
       />
