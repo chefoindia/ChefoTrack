@@ -103,13 +103,9 @@ export function Landing() {
             <a href="#how" className="hover:text-ink">{t.nav.how}</a>
             <a href="#app" className="hover:text-ink">{t.nav.app}</a>
             <a href="#price" className="hover:text-ink">{t.nav.price}</a>
-            <a href="#faq" className="hidden hover:text-ink 2xl:inline">{t.nav.faq}</a>
           </nav>
           <div className="ml-auto flex items-center gap-1.5 sm:gap-2">
             <LangSwitch lang={lang} onChange={setLang} />
-            <a href={`tel:${PHONE_TEL}`} className="hidden items-center gap-2 whitespace-nowrap rounded-full px-3 py-2 text-sm font-semibold text-brand-700 hover:bg-brand-50 lg:flex xl:hidden 2xl:flex">
-              <Phone className="size-4" /> {PHONE_DISPLAY}
-            </a>
             <Link
               href="/get-app"
               aria-label={t.download.nav}
@@ -437,6 +433,7 @@ export function Landing() {
               <li><a href="#app" className="hover:text-white">{t.nav.app}</a></li>
               <li><Link href="/get-app" className="hover:text-white">{t.download.button}</Link></li>
               <li><a href="#price" className="hover:text-white">{t.nav.price}</a></li>
+              <li><a href="#faq" className="hover:text-white">{t.nav.faq}</a></li>
               <li><Link href="/login" className="hover:text-white">{t.nav.signIn}</Link></li>
             </ul>
           </div>
@@ -483,13 +480,13 @@ function LangSwitch({ lang, onChange }: { lang: Lang; onChange: (l: Lang) => voi
           onClick={() => onChange(l.code)}
           aria-pressed={lang === l.code}
           title={l.label}
+          aria-label={l.label}
           className={cn(
             "rounded-full px-2.5 py-1 text-sm font-semibold transition",
             lang === l.code ? "bg-brand-600 text-white" : "text-muted hover:text-ink",
           )}
         >
-          <span className="2xl:hidden">{l.short}</span>
-          <span className="hidden 2xl:inline">{l.label}</span>
+          {l.short}
         </button>
       ))}
     </div>
