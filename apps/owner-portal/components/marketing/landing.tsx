@@ -120,19 +120,6 @@ export function Landing() {
             >
               <Download className="size-4" /> {t.download.nav}
             </Link>
-            <Link
-              href="/login"
-              aria-label={t.nav.signIn}
-              className="grid size-8 shrink-0 place-items-center rounded-full border border-line bg-white text-ink shadow-xs hover:border-brand-300 hover:text-brand-700 sm:hidden"
-            >
-              <LogIn className="size-4" />
-            </Link>
-            <Link
-              href="/login"
-              className="hidden items-center gap-1.5 whitespace-nowrap rounded-full border border-line bg-white px-4 py-2 text-sm font-semibold text-ink shadow-xs hover:border-brand-300 hover:text-brand-700 sm:flex"
-            >
-              <LogIn className="size-4" /> {t.nav.signIn}
-            </Link>
             <a href="#quote" className="hidden whitespace-nowrap rounded-full bg-accent-500 px-4 py-2 text-sm font-semibold text-ink shadow-sm hover:bg-accent-400 md:block">
               {t.quote}
             </a>
@@ -164,12 +151,9 @@ export function Landing() {
                 <a href={`tel:${PHONE_TEL}`} className="inline-flex items-center gap-2 rounded-xl bg-accent-500 px-6 py-3.5 text-base font-bold text-ink shadow-lg shadow-black/20 hover:bg-accent-400">
                   <Phone className="size-5" /> {t.call}
                 </a>
-                <a href={`https://wa.me/${WHATSAPP}`} target="_blank" rel="noreferrer" className="inline-flex items-center gap-2 rounded-xl bg-[#25D366] px-6 py-3.5 text-base font-bold text-white shadow-lg shadow-black/20 hover:brightness-105">
-                  <MessageCircle className="size-5" /> {t.whatsapp}
-                </a>
-                <a href="#quote" className="inline-flex items-center gap-2 rounded-xl border border-white/25 px-6 py-3.5 text-base font-semibold text-white hover:bg-white/10">
-                  {t.quote} <ArrowRight className="size-5" />
-                </a>
+                <Link href="/login" className="inline-flex items-center gap-2 rounded-xl border border-white/30 bg-white/10 px-6 py-3.5 text-base font-semibold text-white hover:bg-white/20">
+                  <LogIn className="size-5" /> {t.nav.signIn}
+                </Link>
               </div>
               <ul className="mt-8 grid gap-2.5 text-[15px] text-white/85 sm:grid-cols-2">
                 {t.hero.trust.map((x) => (
