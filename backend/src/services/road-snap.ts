@@ -25,7 +25,8 @@ export interface TimedPoint {
 }
 
 const JUMP = 300; // m — snapToRoads needs points closer than this to infer the road
-const CHUNK = 100; // snapToRoads maximum
+const CHUNK = 100;
+const MAX_SPEED = 22; // m/s (~80 km/h): faster than this along the road route means it wasn't the way taken // snapToRoads maximum
 const MAX_CALLS = 60; // per route view, so one very long day can't run up a bill
 const enabled = () => !!env.GOOGLE_MAPS_API_KEY && env.ROAD_SNAP !== "off";
 
@@ -176,8 +177,12 @@ async function bridge(a: TimedPoint, b: TimedPoint, budget: Budget): Promise<Tim
   }
   if (!path || path.length < 2) return [a, b];
   const road = path.map(([lat, lng]) => ({ lat, lng }));
-  // A detour far longer than the gap is a guess, not what happened.
-  if (pathLength(road) > straight * 2.5 + 400) return [a, b];
+  // Divided roads and one-ways often make the real way round much longer than the straight gap
+  // (e.g. round a circle to reach the other side). Accept the road route when it could actually be
+  // ridden in the time between the two fixes (≤ 80 km/h); refuse wild detours outright.
+  const seconds = Math.max(0, (b.t - a.t) / 1000);
+  const ridable = Math.min(seconds * MAX_SPEED, straight * 6 + 1500);
+  if (pathLength(road) > Math.max(straight * 2.5 + 400, ridable)) return [a, b];
   const timed = timeAlong([{ lat: a.lat, lng: a.lng }, ...road, { lat: b.lat, lng: b.lng }], a.t, b.t);
   return timed;
 }
