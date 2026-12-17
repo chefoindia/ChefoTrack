@@ -6,6 +6,7 @@ import `in`.chefotech.chefotrack.field.data.api.ChefoTrackApi
 import `in`.chefotech.chefotrack.field.data.api.Contract
 import `in`.chefotech.chefotrack.field.data.api.HeartbeatResponse
 import `in`.chefotech.chefotrack.field.data.api.LocationBatchRequest
+import `in`.chefotech.chefotrack.field.data.api.MyRouteResponse
 import `in`.chefotech.chefotrack.field.data.api.StopRequest
 import `in`.chefotech.chefotrack.field.data.api.apiCall
 import `in`.chefotech.chefotrack.field.data.db.LocationQueueDao
@@ -34,6 +35,9 @@ class TrackingRepository @Inject constructor(
     val pendingCount: Flow<Int> = dao.countFlow()
 
     suspend fun pending(): Int = dao.count()
+
+    /** Today's route so far (from check-in), as the server has it: on the roads when it could match them. */
+    suspend fun myRoute(): Result<MyRouteResponse> = apiCall { api.myRoute() }
 
     suspend fun enqueue(point: QueuedPoint) = dao.insert(point)
 

@@ -206,6 +206,8 @@ type Item = {
   sub?: string;
   n?: number;
   pos?: LatLng | null;
+  /** Street address where it happened — the part owners read first. */
+  address?: string | null;
 };
 
 /** Where a check-in/out happened, in words. The fix carries the nearest place even when outside it. */
@@ -237,6 +239,7 @@ function buildJourney(h: HistoryResponse, fmt: ReturnType<typeof useAuth>["fmt"]
         title: "Checked in",
         sub: `${fixPlace(a.checkIn)}${a.late ? ` · ${a.lateMinutes} min late` : ""}`,
         pos: a.checkIn.lat != null && a.checkIn.lng != null ? { lat: a.checkIn.lat, lng: a.checkIn.lng } : h.start,
+        address: h.addresses?.fixes[a._id]?.in ?? a.checkIn.address ?? null,
       });
     if (a.checkOut?.at)
       items.push({
@@ -246,16 +249,26 @@ function buildJourney(h: HistoryResponse, fmt: ReturnType<typeof useAuth>["fmt"]
         title: "Checked out",
         sub: fixPlace(a.checkOut),
         pos: a.checkOut.lat != null && a.checkOut.lng != null ? { lat: a.checkOut.lat, lng: a.checkOut.lng } : h.end,
+        address: h.addresses?.fixes[a._id]?.out ?? a.checkOut.address ?? null,
       });
   }
   h.stops.forEach((s, i) => {
     const place = placeAt(h, s);
-    items.push({ key: `stop-${i}`, at: s.from, to: s.to, kind: "stop", n: i + 1, title: place ? `Stopped at ${place}` : "Stopped", sub: `${fmt.time(s.from)} – ${fmt.time(s.to)} · ${minutes(s.minutes)}${place ? "" : " · not at one of your places"}`, pos: s });
+    items.push({ key: `stop-${i}`, at: s.from, to: s.to, kind: "stop", n: i + 1, title: place ? `Stopped at ${place}` : "Stopped", sub: `${fmt.time(s.from)} – ${fmt.time(s.to)} · ${minutes(s.minutes)}${place ? "" : " · not at one of your places"}`, pos: s, address: s.address });
   });
   for (const b of h.breaks) items.push({ key: `br-${b._id}`, at: b.startAt, to: b.endAt ?? undefined, kind: "break", title: `${b.type} break`, sub: b.endAt ? `until ${fmt.time(b.endAt)} · ${minutes(b.minutes)}` : "still on break" });
-  for (const g of h.gaps) items.push({ key: `gap-${g.from}`, at: g.from, to: g.to, kind: "gap", title: `No location for ${minutes(g.minutes)}`, sub: `${fmt.time(g.from)} – ${fmt.time(g.to)} · phone off, no GPS or no network` });
+  for (const g of h.gaps)
+    items.push({
+      key: `gap-${g.from}`,
+      at: g.from,
+      to: g.to,
+      kind: "gap",
+      title: `No location for ${minutes(g.minutes)}`,
+      sub: `${fmt.time(g.from)} – ${fmt.time(g.to)} · phone off, no GPS or no network`,
+      address: g.fromAddress || g.toAddress ? `Last seen at ${g.fromAddress ?? "—"}${g.toAddress && g.toAddress !== g.fromAddress ? ` · back at ${g.toAddress}` : ""}` : null,
+    });
   for (const z of h.zoneEvents)
-    items.push({ key: `ze-${z._id}`, at: z.at, kind: "zone", title: `${z.type === "enter" ? "Reached" : "Left"} ${refName(z.zoneId)}`, pos: z.lat != null && z.lng != null ? { lat: z.lat, lng: z.lng } : null });
+    items.push({ key: `ze-${z._id}`, at: z.at, kind: "zone", title: `${z.type === "enter" ? "Reached" : "Left"} ${refName(z.zoneId)}`, pos: z.lat != null && z.lng != null ? { lat: z.lat, lng: z.lng } : null, address: h.addresses?.zoneEvents[z._id] ?? null });
   for (const it of h.interruptions) items.push({ key: `int-${it.at}`, at: it.at, kind: "alert", title: "Tracking stopped", sub: it.reason ? it.reason.replace(/_/g, " ") : undefined });
   items.sort(byTime);
 
@@ -314,12 +327,24 @@ function History() {
   const [selected, setSelected] = useState<string | null>(null);
   const [focus, setFocus] = useState<{ key: string; position: LatLng; zoom?: number } | null>(null);
   const raf = useRef<number | null>(null);
+  /* A chosen window of the day ("from 2:00 PM to 3:30 PM"), like picking a stretch of CCTV footage. */
+  const [range, setRange] = useState<{ from: string; to: string } | null>(null);
   useEffect(() => {
     setCursor(null);
     setPlaying(false);
     setSelected(null);
     setFocus(null);
+    setRange(null);
   }, [employeeId, date]);
+  const win = useMemo(() => {
+    const first = times[0] ?? 0;
+    const last = times[times.length - 1] ?? 0;
+    if (!range || !times.length) return { lo: first, hi: last, on: false };
+    const lo = Date.parse(fmt.instant(date, range.from));
+    let hi = Date.parse(fmt.instant(date, range.to));
+    if (hi <= lo) hi += 86_400_000; // "10 PM to 2 AM" runs past midnight
+    return { lo: Math.max(lo, first), hi: Math.min(hi, last), on: true };
+  }, [range, times, date, fmt]);
   useEffect(() => {
     if (!playing || times.length < 2) return;
     let last = performance.now();
@@ -327,10 +352,10 @@ function History() {
       const dt = now - last;
       last = now;
       setCursor((c) => {
-        const next = (c ?? times[0]) + dt * speed * 60; // speed = minutes of route per real second
-        if (next >= times[times.length - 1]) {
+        const next = (c ?? win.lo) + dt * speed * 60; // speed = minutes of route per real second
+        if (next >= win.hi) {
           setPlaying(false);
-          return times[times.length - 1];
+          return win.hi;
         }
         return next;
       });
@@ -340,7 +365,7 @@ function History() {
     return () => {
       if (raf.current) cancelAnimationFrame(raf.current);
     };
-  }, [playing, speed, times]);
+  }, [playing, speed, times, win]);
 
   const cursorIdx = useMemo(() => {
     if (cursor == null || !times.length) return null;
@@ -377,13 +402,14 @@ function History() {
     const polylines: MapPolyline[] = [];
     const markers: MapMarker[] = [];
     if (!h) return { polylines, markers, fitPoints: [] as LatLng[] };
-    const cut = cursor ?? Infinity;
+    const cut = Math.min(cursor ?? Infinity, win.on ? win.hi : Infinity);
+    const from = win.on ? win.lo : -Infinity;
     h.segments.forEach((seg, i) => {
-      if (cursor != null) {
+      if (cursor != null || win.on) {
         const full = seg.map(([lat, lng]) => ({ lat, lng }));
         if (full.length > 1) polylines.push({ id: `seg-ghost-${i}`, path: full, color: "#8a94a6", weight: 4, opacity: 0.45 });
       }
-      const path = seg.filter((p) => Date.parse(p[2]) <= cut).map(([lat, lng]) => ({ lat, lng }));
+      const path = seg.filter((p) => Date.parse(p[2]) >= from && Date.parse(p[2]) <= cut).map(([lat, lng]) => ({ lat, lng }));
       if (path.length > 1) polylines.push({ id: `seg-${i}`, path, color: ROUTE_COLOR, weight: 5, opacity: 0.95 });
     });
     // gaps: a dashed red line from where tracking stopped to where it came back
@@ -433,10 +459,34 @@ function History() {
         zIndex: 1000,
       });
     }
-    const fitPoints = h.points.map((p) => ({ lat: p.lat, lng: p.lng }));
+    const inWin = win.on ? h.points.filter((p) => Date.parse(p.t) >= win.lo && Date.parse(p.t) <= win.hi) : h.points;
+    const fitPoints = (inWin.length ? inWin : h.points).map((p) => ({ lat: p.lat, lng: p.lng }));
     return { polylines, markers, fitPoints };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [h, cursor, cursorIdx, fmt, journey, activeKey, att]);
+  }, [h, cursor, cursorIdx, fmt, journey, activeKey, att, win]);
+
+  /* Street address at the slider time (asked for once playback pauses, cached on the server). */
+  const herePt = cursorIdx != null && h ? h.points[cursorIdx] : null;
+  const hereKey = herePt ? `${herePt.lat.toFixed(4)},${herePt.lng.toFixed(4)}` : null;
+  const hereAddr = useQuery({
+    queryKey: ["address", hereKey],
+    queryFn: () => api.get<{ address: string | null }>("/locations/address", { lat: herePt!.lat, lng: herePt!.lng }),
+    enabled: !!hereKey && !playing,
+    staleTime: Infinity,
+  });
+  /* The chosen window in numbers: distance and where it began and ended. */
+  const winStats = useMemo(() => {
+    if (!h || !win.on) return null;
+    const pts = h.points.filter((p) => Date.parse(p.t) >= win.lo && Date.parse(p.t) <= win.hi);
+    let d = 0;
+    for (let i = 1; i < pts.length; i++) d += meters(pts[i - 1], pts[i]);
+    const stopsIn = h.stops.filter((x) => Date.parse(x.to) >= win.lo && Date.parse(x.from) <= win.hi);
+    return { points: pts.length, distance: d, stops: stopsIn.length, first: pts[0] ?? null, last: pts[pts.length - 1] ?? null };
+  }, [h, win]);
+  const winFirstKey = winStats?.first ? `${winStats.first.lat.toFixed(4)},${winStats.first.lng.toFixed(4)}` : null;
+  const winLastKey = winStats?.last ? `${winStats.last.lat.toFixed(4)},${winStats.last.lng.toFixed(4)}` : null;
+  const winFirstAddr = useQuery({ queryKey: ["address", winFirstKey], queryFn: () => api.get<{ address: string | null }>("/locations/address", { lat: winStats!.first!.lat, lng: winStats!.first!.lng }), enabled: !!winFirstKey, staleTime: Infinity });
+  const winLastAddr = useQuery({ queryKey: ["address", winLastKey], queryFn: () => api.get<{ address: string | null }>("/locations/address", { lat: winStats!.last!.lat, lng: winStats!.last!.lng }), enabled: !!winLastKey, staleTime: Infinity });
 
   const circles = useMemo(() => (h?.zones ?? []).map((z) => ({ id: z._id, center: z.center, radius: z.radius, color: "#1F5FAF", fillOpacity: 0.07, dashed: true, label: z.name })), [h]);
 
@@ -553,7 +603,7 @@ function History() {
                         <div className="pointer-events-none absolute bottom-3 left-3 z-10 flex flex-wrap gap-x-3 gap-y-1 rounded-lg bg-white/95 px-3 py-2 text-[11px] font-medium text-ink shadow">
                           <Legend swatch={<span className="grid size-4 place-items-center rounded-full bg-emerald-600 text-[7px] font-bold text-white">IN</span>} label="Check-in" />
                           <Legend swatch={<span className="grid size-4 place-items-center rounded-full bg-accent-500 text-[9px] font-extrabold">1</span>} label="Stop, in order" />
-                          <Legend swatch={<span className="h-1 w-5 rounded bg-brand-500" />} label="Route" />
+                          <Legend swatch={<span className="h-1 w-5 rounded bg-brand-500" />} label={h.snapped ? "Route (on the roads)" : "Route"} />
                           {h.gaps.length > 0 && <Legend swatch={<span className="h-0 w-5 border-t-2 border-dashed border-danger-500" />} label="No location" />}
                           {h.zones.length > 0 && <Legend swatch={<span className="size-3.5 rounded-full border border-dashed border-brand-500 bg-brand-50" />} label="Your places" />}
                         </div>
@@ -577,7 +627,7 @@ function History() {
                             size="icon"
                             aria-label={playing ? "Pause" : "Play the day"}
                             onClick={() => {
-                              if (!playing && (cursor == null || cursor >= times[times.length - 1])) setCursor(times[0]);
+                              if (!playing && (cursor == null || cursor >= win.hi || cursor < win.lo)) setCursor(win.lo);
                               setPlaying(!playing);
                             }}
                           >
@@ -592,13 +642,13 @@ function History() {
                           </Select>
                         </div>
                         <div className="flex min-w-[220px] flex-1 items-center gap-2 whitespace-nowrap text-xs tabular-nums text-muted">
-                          <span>{fmt.time(h.points[0].t)}</span>
+                          <span>{fmt.time(new Date(win.lo))}</span>
                           <input
                             type="range"
-                            min={times[0]}
-                            max={times[times.length - 1]}
+                            min={win.lo}
+                            max={win.hi}
                             step={1000}
-                            value={cursor ?? times[times.length - 1]}
+                            value={Math.min(Math.max(cursor ?? win.hi, win.lo), win.hi)}
                             onChange={(e) => {
                               setPlaying(false);
                               setCursor(Number(e.target.value));
@@ -606,11 +656,11 @@ function History() {
                             className="flex-1 cursor-pointer accent-brand-500"
                             aria-label="Time of day"
                           />
-                          <span>{fmt.time(h.points[h.points.length - 1].t)}</span>
+                          <span>{fmt.time(new Date(win.hi))}</span>
                         </div>
                         <div className="flex items-center gap-1 whitespace-nowrap text-sm tabular-nums">
-                          <span className="min-w-24 text-right font-semibold text-ink">{cursorIdx != null ? fmt.timeSec(h.points[cursorIdx].t) : "Whole day"}</span>
-                          {cursor != null && (
+                          <span className="min-w-24 text-right font-semibold text-ink">{cursorIdx != null ? fmt.timeSec(h.points[cursorIdx].t) : win.on ? "Chosen time" : "Whole day"}</span>
+                          {(cursor != null || win.on) && (
                             <Button
                               variant="ghost"
                               size="sm"
@@ -619,6 +669,7 @@ function History() {
                                 setPlaying(false);
                                 setSelected(null);
                                 setFocus(null);
+                                setRange(null);
                               }}
                             >
                               <Maximize2 /> Whole day
@@ -626,10 +677,91 @@ function History() {
                           )}
                         </div>
                       </CardBody>
+                      {/* playback of a chosen time window, like CCTV footage */}
+                      <div className="flex flex-wrap items-end gap-3 border-t border-line bg-surface/60 px-5 py-3">
+                        <div className="mr-1">
+                          <p className="text-sm font-semibold text-ink">Watch a time range</p>
+                          <p className="text-xs text-muted">Pick from when to when, then press play.</p>
+                        </div>
+                        <label className="flex flex-col gap-1 text-xs font-medium text-muted">
+                          From
+                          <Input
+                            type="time"
+                            className="w-32"
+                            value={range?.from ?? fmt.hhmm(h.points[0].t)}
+                            onChange={(e) => {
+                              const v = e.target.value;
+                              if (!v) return;
+                              setPlaying(false);
+                              setCursor(null);
+                              setRange((r) => ({ from: v, to: r?.to ?? fmt.hhmm(h.points[h.points.length - 1].t) }));
+                            }}
+                            aria-label="From time"
+                          />
+                        </label>
+                        <label className="flex flex-col gap-1 text-xs font-medium text-muted">
+                          To
+                          <Input
+                            type="time"
+                            className="w-32"
+                            value={range?.to ?? fmt.hhmm(h.points[h.points.length - 1].t)}
+                            onChange={(e) => {
+                              const v = e.target.value;
+                              if (!v) return;
+                              setPlaying(false);
+                              setCursor(null);
+                              setRange((r) => ({ from: r?.from ?? fmt.hhmm(h.points[0].t), to: v }));
+                            }}
+                            aria-label="To time"
+                          />
+                        </label>
+                        <Button
+                          disabled={!win.on || (winStats?.points ?? 0) < 2}
+                          onClick={() => {
+                            setCursor(win.lo);
+                            setPlaying(true);
+                          }}
+                        >
+                          <Play /> Play this time
+                        </Button>
+                        {win.on && (
+                          <Button variant="ghost" onClick={() => { setRange(null); setCursor(null); setPlaying(false); }}>
+                            Clear
+                          </Button>
+                        )}
+                        {winStats && (
+                          <div className="basis-full text-xs text-muted">
+                            {winStats.points < 2 ? (
+                              <span className="text-danger-600">No locations were recorded between these times.</span>
+                            ) : (
+                              <div className="space-y-1">
+                                <p>
+                                  <b className="text-ink">{km(winStats.distance)}</b> travelled · {winStats.stops} {winStats.stops === 1 ? "stop" : "stops"} · {fmt.time(winStats.first!.t)} – {fmt.time(winStats.last!.t)}
+                                </p>
+                                <p className="flex items-start gap-1 text-ink/85">
+                                  <MapPin className="mt-[2px] size-3.5 shrink-0 text-emerald-600" />
+                                  <span>
+                                    <span className="text-muted">At {fmt.time(winStats.first!.t)}:</span> {winFirstAddr.data?.address ?? (winFirstAddr.isLoading ? "finding the address…" : "address not available")}
+                                  </span>
+                                </p>
+                                <p className="flex items-start gap-1 text-ink/85">
+                                  <MapPin className="mt-[2px] size-3.5 shrink-0 text-slate-600" />
+                                  <span>
+                                    <span className="text-muted">At {fmt.time(winStats.last!.t)}:</span> {winLastAddr.data?.address ?? (winLastAddr.isLoading ? "finding the address…" : "address not available")}
+                                  </span>
+                                </p>
+                              </div>
+                            )}
+                          </div>
+                        )}
+                      </div>
                       {cursorIdx != null && h.points[cursorIdx] && (
                         <div className="flex flex-wrap gap-x-4 gap-y-1 border-t border-line px-5 py-2 text-xs text-muted">
-                          <span>
-                            Where: <b className="font-medium text-ink">{placeAt(h, h.points[cursorIdx]) ?? "not at one of your places"}</b>
+                          <span className="basis-full">
+                            Where at {fmt.time(h.points[cursorIdx].t)}:{" "}
+                            <b className="font-medium text-ink">
+                              {[placeAt(h, h.points[cursorIdx]), hereAddr.data?.address].filter(Boolean).join(" · ") || (playing ? "playing…" : hereAddr.isLoading ? "finding the address…" : "not at one of your places")}
+                            </b>
                           </span>
                           <span>Speed {h.points[cursorIdx].speed != null ? `${(h.points[cursorIdx].speed! * 3.6).toFixed(0)} km/h` : "—"}</span>
                           <span>GPS accuracy {h.points[cursorIdx].accuracy != null ? `±${Math.round(h.points[cursorIdx].accuracy!)} m` : "—"}</span>
@@ -676,7 +808,13 @@ function History() {
                               <span className={cn("relative z-[1] grid size-6 shrink-0 place-items-center rounded-full text-[11px] font-extrabold", k.cls)}>{it.kind === "stop" ? it.n : k.icon}</span>
                               <span className="min-w-0 flex-1">
                                 <span className={cn("block text-sm text-ink first-letter:uppercase", it.kind === "move" ? "text-[13px] font-medium text-brand-700" : "font-semibold")}>{it.title}</span>
-                                {it.sub && <span className="block text-xs text-muted">{it.sub}</span>}
+                                {it.address && (
+                                  <span className="mt-1 flex items-start gap-1 text-[12.5px] leading-snug text-ink/85">
+                                    <MapPin className="mt-[2px] size-3.5 shrink-0 text-brand-500" />
+                                    <span>{it.address}</span>
+                                  </span>
+                                )}
+                                {it.sub && <span className="mt-0.5 block text-xs text-muted">{it.sub}</span>}
                               </span>
                             </button>
                           </li>

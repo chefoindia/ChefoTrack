@@ -625,3 +625,12 @@ data class TaskPhotoMeta(
     val accuracy: Double? = null,
     val source: String = "camera",
 )
+
+/** Today's own route for the home map: continuous stretches of [lat, lng], already on the roads when `snapped`. */
+@Serializable
+data class MyRouteResponse(
+    val date: String = "",
+    val snapped: Boolean = false,
+    val distanceMeters: Double = 0.0,
+    val segments: List<List<List<Double>>> = emptyList(),
+)

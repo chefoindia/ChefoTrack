@@ -520,9 +520,18 @@ export interface HistoryResponse {
   timezone: string;
   attendance: Attendance[];
   points: HistoryPoint[];
+  /** [lat, lng, ISO time] per continuous stretch; follows the roads when `snapped`. */
   segments: [number, number, string][][];
-  gaps: { from: string; to: string; minutes: number }[];
-  stops: { lat: number; lng: number; from: string; to: string; minutes: number }[];
+  snapped?: boolean;
+  gaps: { from: string; to: string; minutes: number; fromAddress?: string | null; toAddress?: string | null }[];
+  stops: { lat: number; lng: number; from: string; to: string; minutes: number; address?: string | null }[];
+  /** Street addresses (null while a lookup is still running; filled on the next load). */
+  addresses?: {
+    start: string | null;
+    end: string | null;
+    fixes: Record<string, { in: string | null; out: string | null }>;
+    zoneEvents: Record<string, string | null>;
+  };
   distanceMeters: number;
   pointCount: number;
   downsampled: boolean;

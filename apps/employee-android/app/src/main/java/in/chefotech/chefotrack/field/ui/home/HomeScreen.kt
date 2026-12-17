@@ -159,6 +159,8 @@ fun HomeScreen(
                 } else null
                 HomeMapCard(
                     point = livePoint ?: ui.herePoint,
+                    route = if (t.isOpen) ui.route else emptyList(),
+                    routeMeters = ui.routeMeters,
                     checkedIn = t.isOpen,
                     locating = ui.locatingHere,
                     cameraState = camera,

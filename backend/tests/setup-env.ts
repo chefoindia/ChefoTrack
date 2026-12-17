@@ -9,3 +9,6 @@ if (!/_test(\?|$)/.test(process.env.MONGODB_URI)) throw new Error("Refusing to r
 process.env.NODE_ENV = "test";
 process.env.MAIL_ENABLED = "false";
 process.env.JOBS_ENABLED = "false";
+// Tests never call paid map services: no road matching, no address lookups.
+process.env.ROAD_SNAP = "off";
+process.env.GEOCODER = "off";

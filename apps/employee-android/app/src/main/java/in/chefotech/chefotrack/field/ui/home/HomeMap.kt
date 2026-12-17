@@ -54,6 +54,11 @@ import com.google.maps.android.compose.MapProperties
 import com.google.maps.android.compose.MapType
 import com.google.maps.android.compose.MapUiSettings
 import com.google.maps.android.compose.Marker
+import com.google.maps.android.compose.Circle
+import com.google.maps.android.compose.Polyline
+import com.google.android.gms.maps.model.LatLngBounds
+import com.google.android.gms.maps.model.JointType
+import com.google.android.gms.maps.model.RoundCap
 import com.google.maps.android.compose.rememberCameraPositionState
 import com.google.maps.android.compose.rememberMarkerState
 import `in`.chefotech.chefotrack.field.BuildConfig
@@ -63,6 +68,7 @@ import `in`.chefotech.chefotrack.field.util.TimeFormat
 
 private val MapShape = RoundedCornerShape(20.dp)
 private val INDIA = LatLng(20.5937, 78.9629)
+private val RouteBlue = Color(0xFF1F6FEB)
 
 /**
  * Where the employee is now: satellite with labels, a marker, zoom/pan by gesture, nothing else
@@ -73,6 +79,9 @@ private val INDIA = LatLng(20.5937, 78.9629)
 @Composable
 fun HomeMapCard(
     point: MapPoint?,
+    /** Today's route from check-in, one list per continuous stretch (gaps in tracking split it). */
+    route: List<List<MapPoint>> = emptyList(),
+    routeMeters: Double = 0.0,
     checkedIn: Boolean,
     locating: Boolean,
     cameraState: CameraPositionState,
@@ -112,6 +121,18 @@ fun HomeMapCard(
                         runCatching { cameraState.animate(CameraUpdateFactory.newLatLngZoom(ll, cameraState.position.zoom), 700) }
                     }
                 }
+                // The first time a route arrives, show all of it; after that follow the live position.
+                var fittedRoute by remember { mutableStateOf(false) }
+                LaunchedEffect(route.isNotEmpty()) {
+                    if (route.isEmpty() || fittedRoute) return@LaunchedEffect
+                    val all = route.flatten() + listOfNotNull(point)
+                    if (all.size < 2) return@LaunchedEffect
+                    val b = LatLngBounds.builder()
+                    all.forEach { b.include(LatLng(it.lat, it.lng)) }
+                    runCatching { cameraState.animate(CameraUpdateFactory.newLatLngBounds(b.build(), 90), 800) }
+                    if (cameraState.position.zoom > 17f) runCatching { cameraState.animate(CameraUpdateFactory.zoomTo(17f), 300) }
+                    fittedRoute = true
+                }
                 GoogleMap(
                     modifier = Modifier.fillMaxSize(),
                     cameraPositionState = cameraState,
@@ -132,6 +153,20 @@ fun HomeMapCard(
                 ) {
                     MapEffect(offDuty, point?.lat, point?.lng) { map ->
                         if (offDuty) map.setOnMapLoadedCallback { map.snapshot { b -> snapshot = b?.asImageBitmap() } }
+                    }
+                    if (!offDuty && route.isNotEmpty()) {
+                        route.forEachIndexed { i, seg ->
+                            var pts = seg.map { LatLng(it.lat, it.lng) }
+                            // Join the newest stretch to where they are right now.
+                            if (i == route.lastIndex && point != null && point.live) pts = pts + LatLng(point.lat, point.lng)
+                            // A white casing under the blue line keeps it readable on the satellite picture.
+                            Polyline(points = pts, color = Color.White, width = 16f, jointType = JointType.ROUND, startCap = RoundCap(), endCap = RoundCap(), zIndex = 1f)
+                            Polyline(points = pts, color = RouteBlue, width = 10f, jointType = JointType.ROUND, startCap = RoundCap(), endCap = RoundCap(), zIndex = 2f)
+                        }
+                        // Where the day started.
+                        route.first().first().let { s ->
+                            Circle(center = LatLng(s.lat, s.lng), radius = 9.0, fillColor = SuccessGreen, strokeColor = Color.White, strokeWidth = 6f, zIndex = 3f)
+                        }
                     }
                     if (point != null && !offDuty) Marker(state = markerState, title = if (checkedIn) "Your last location" else "You are here")
                 }
@@ -186,7 +221,10 @@ fun HomeMapCard(
                         Box(Modifier.size(8.dp).clip(RoundedCornerShape(50)).background(if (point.live) SuccessGreen else BrandBlue))
                         Spacer(Modifier.width(6.dp))
                         Text(
-                            if (point.live) "Live · ${TimeFormat.ago(point.at, System.currentTimeMillis())}" else "You are here",
+                            buildString {
+                                append(if (point.live) "Live · ${TimeFormat.ago(point.at, System.currentTimeMillis())}" else "You are here")
+                                if (route.isNotEmpty() && routeMeters >= 50) append(" · %.1f km today".format(java.util.Locale.ENGLISH, routeMeters / 1000))
+                            },
                             style = MaterialTheme.typography.labelMedium,
                             fontWeight = FontWeight.SemiBold,
                             color = Color(0xFF0F1B33),

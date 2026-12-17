@@ -25,6 +25,9 @@ interface ChefoTrackApi {
     suspend fun registerDevice(@Body body: DeviceRegistration): JsonElement
 
     /* ---- attendance ---- */
+    @GET("me/route")
+    suspend fun myRoute(): MyRouteResponse
+
     @GET("attendance/today")
     suspend fun today(): TodayResponse
 

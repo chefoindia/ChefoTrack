@@ -31,6 +31,8 @@ const schema = z.object({
   GOOGLE_MAPS_API_KEY: z.string().optional().default(""),
   // Street address for check-in/out points: auto = Google if the key above is set, else OpenStreetMap.
   GEOCODER: z.enum(["auto", "google", "osm", "off"]).default("auto"),
+  /** "auto": snap routes to roads when GOOGLE_MAPS_API_KEY is set (needs Roads API + Routes API on that key). */
+  ROAD_SNAP: z.enum(["auto", "off"]).default("auto"),
   FIREBASE_PROJECT_ID: z.string().optional().default(""),
   FIREBASE_CLIENT_EMAIL: z.string().optional().default(""),
   FIREBASE_PRIVATE_KEY: z.string().optional().default(""),

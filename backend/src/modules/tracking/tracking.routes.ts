@@ -12,6 +12,7 @@ import { dateIn } from "../../utils/time";
 import { loadSettings } from "../settings/settings.service";
 import { endBreak, selfEmployee, startBreak } from "../attendance/attendance.service";
 import { fixSchema } from "../attendance/attendance.routes";
+import { addressAt } from "../../services/geocode";
 import * as svc from "./tracking.service";
 import { dayHistory } from "./history.service";
 
@@ -185,6 +186,16 @@ locations.get(
     const h = await dayHistory(companyId, e._id, date);
     await audit(req, { action: "history.view", entity: "Employee", entityId: e._id, meta: { date } });
     res.json({ employee: e, ...h });
+  }),
+);
+
+/** The street address at a spot on a route (playback "where were they at 4:12 PM"). Cached. */
+locations.get(
+  "/address",
+  requirePermission("history.view"),
+  validate(z.object({ lat: z.coerce.number().min(-90).max(90), lng: z.coerce.number().min(-180).max(180) }), "query"),
+  ah(async (req, res) => {
+    res.json({ address: await addressAt(Number(req.query.lat), Number(req.query.lng)) });
   }),
 );
 

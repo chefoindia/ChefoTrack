@@ -3,6 +3,19 @@ import { Attendance, BreakRecord, GeofenceEvent, LocationRecord, TrackingSession
 import { haversine, routeDistance } from "../../utils/geo";
 import { addDays, instantAt } from "../../utils/time";
 import { loadSettings } from "../settings/settings.service";
+import { addressesAt } from "../../services/geocode";
+import { newBudget, roadSnapEnabled, snapSegment, type TimedPoint } from "../../services/road-snap";
+
+/** Wait at most `ms` for slow lookups; what isn't ready yet is null now and cached for the next view. */
+async function within<T>(ms: number, p: Promise<T>, fallback: T): Promise<T> {
+  let timer: NodeJS.Timeout | undefined;
+  const late = new Promise<T>((r) => (timer = setTimeout(() => r(fallback), ms)));
+  try {
+    return await Promise.race([p, late]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
 
 const MAX_POINTS = 4000;
 
@@ -102,14 +115,59 @@ export async function dayHistory(companyId: Types.ObjectId, employeeId: Types.Ob
   ]);
   const zones = await Zone.find({ companyId, deletedAt: null }, { name: 1, center: 1, radius: 1, type: 1 }).lean();
 
+  /* ---- the line on the map: stops collapsed to one spot, then made to follow the roads ---- */
+  const drawable = segments.map((sg) => {
+    const out: TimedPoint[] = [];
+    for (const p of sg) {
+      const t = Date.parse(p.t);
+      const stop = stops.find((x) => Date.parse(x.from) <= t && t <= Date.parse(x.to));
+      if (stop) {
+        // GPS wanders while someone stands still; draw the stop as one spot, not a scribble.
+        const from = Date.parse(stop.from);
+        const to = Date.parse(stop.to);
+        if (!out.length || out[out.length - 1].t < from) out.push({ lat: stop.lat, lng: stop.lng, t: from });
+        if (t === to) out.push({ lat: stop.lat, lng: stop.lng, t: to });
+        continue;
+      }
+      out.push({ lat: p.lat, lng: p.lng, t });
+    }
+    return out;
+  });
+  const budget = newBudget();
+  const snappedSegs = roadSnapEnabled() ? await Promise.all(drawable.map((sg) => snapSegment(sg, budget).catch(() => sg))) : drawable;
+
+  /* ---- addresses for every event on the timeline ---- */
+  const spots: { lat: number; lng: number }[] = [];
+  const slot = (lat?: number | null, lng?: number | null) => (lat == null || lng == null ? -1 : spots.push({ lat, lng }) - 1);
+  const stopSlots = stops.map((x) => slot(x.lat, x.lng));
+  const gapSlots = gaps.map((_, gi) => {
+    const before = segments[gi]?.[segments[gi].length - 1];
+    const after = segments[gi + 1]?.[0];
+    return { from: slot(before?.lat, before?.lng), to: slot(after?.lat, after?.lng) };
+  });
+  const zoneSlots = zoneEvents.map((z) => slot(z.lat, z.lng));
+  const fixSlots = atts.map((a) => ({ in: slot(a.checkIn?.lat, a.checkIn?.lng), out: slot(a.checkOut?.lat, a.checkOut?.lng) }));
+  const startSlot = slot(good[0]?.lat, good[0]?.lng);
+  const endSlot = slot(good[good.length - 1]?.lat, good[good.length - 1]?.lng);
+  const addr = await within(5000, addressesAt(spots), spots.map(() => null));
+  const at = (i: number) => (i >= 0 ? (addr[i] ?? null) : null);
+
   return {
     date,
     timezone: tz,
     attendance: atts,
     points,
-    segments: segments.map((s) => s.map((p) => [p.lat, p.lng, p.t] as const)),
-    gaps,
-    stops,
+    segments: snappedSegs.map((sg) => sg.map((p) => [p.lat, p.lng, new Date(p.t).toISOString()] as const)),
+    /** true when the line was matched to the roads (Google Roads + Routes); false = straight lines between fixes. */
+    snapped: roadSnapEnabled(),
+    gaps: gaps.map((g, gi) => ({ ...g, fromAddress: at(gapSlots[gi].from), toAddress: at(gapSlots[gi].to) })),
+    stops: stops.map((x, si) => ({ ...x, address: at(stopSlots[si]) })),
+    addresses: {
+      start: at(startSlot),
+      end: at(endSlot),
+      fixes: Object.fromEntries(atts.map((a, ai) => [String(a._id), { in: at(fixSlots[ai].in), out: at(fixSlots[ai].out) }])),
+      zoneEvents: Object.fromEntries(zoneEvents.map((z, zi) => [String(z._id), at(zoneSlots[zi])])),
+    },
     distanceMeters,
     pointCount: total,
     downsampled: step > 1,

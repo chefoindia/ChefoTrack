@@ -8,6 +8,9 @@ import { audit } from "../../utils/audit";
 import { notifyUser } from "../../services/notify";
 import { employeeView } from "../employees/employees.service";
 import { requireRole, cid } from "../../middleware/auth";
+import { loadSettings } from "../settings/settings.service";
+import { dayHistory } from "../tracking/history.service";
+import { dateIn } from "../../utils/time";
 
 /* The signed-in person's own things. */
 const r = Router();
@@ -19,6 +22,26 @@ r.get(
   ah(async (req, res) => {
     const employee = await employeeView(req.auth!.companyId!, req.auth!.employeeId!);
     res.json({ employee });
+  }),
+);
+
+/** Today's own route for the app's home map: the line from check-in to now, following the roads. */
+r.get(
+  "/route",
+  requireEmployee,
+  ah(async (req, res) => {
+    const companyId = req.auth!.companyId!;
+    const { tz } = await loadSettings(companyId);
+    const h = await dayHistory(companyId, req.auth!.employeeId!, dateIn(tz));
+    res.json({
+      date: h.date,
+      snapped: h.snapped,
+      distanceMeters: h.distanceMeters,
+      // [[lat, lng], …] per continuous stretch; tracking gaps split the stretches.
+      segments: h.segments.map((sg) => sg.map(([lat, lng]) => [Number(lat.toFixed(6)), Number(lng.toFixed(6))])),
+      start: h.start ? { lat: h.start.lat, lng: h.start.lng, t: h.start.t } : null,
+      stops: h.stops.map((x) => ({ lat: x.lat, lng: x.lng, from: x.from, to: x.to, minutes: x.minutes, address: x.address })),
+    });
   }),
 );
 

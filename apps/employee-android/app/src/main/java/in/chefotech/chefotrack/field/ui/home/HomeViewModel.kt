@@ -63,6 +63,9 @@ data class HomeUi(
     /** One-off position for the map when not checked in. */
     val herePoint: MapPoint? = null,
     val locatingHere: Boolean = false,
+    /** Today's route from check-in, one list per continuous stretch (empty until loaded). */
+    val route: List<List<MapPoint>> = emptyList(),
+    val routeMeters: Double = 0.0,
 )
 
 sealed interface HomeEvent {
@@ -141,6 +144,35 @@ class HomeViewModel @Inject constructor(
                 }
             if (tracking.pending() > 0) scheduler.syncSoon()
             refreshHere()
+            loadRoute()
+        }
+    }
+
+    private var routeJob: kotlinx.coroutines.Job? = null
+
+    /**
+     * The line of where they went today. Reloaded every 2 minutes while checked in and the screen is
+     * open, so it grows as they move; the newest few metres are joined on from the live position.
+     */
+    private fun loadRoute() {
+        if (attendance.today.value?.isOpen != true) {
+            routeJob?.cancel()
+            routeJob = null
+            return
+        }
+        if (routeJob?.isActive == true) return
+        routeJob = viewModelScope.launch {
+            while (true) {
+                if (attendance.today.value?.isOpen != true) break
+                if (tracking.pending() > 0) runCatching { tracking.uploadNow() }
+                tracking.myRoute().onSuccess { r ->
+                    val segs = r.segments.mapNotNull { seg ->
+                        seg.filter { it.size >= 2 }.map { MapPoint(it[0], it[1], 0L, live = false) }.takeIf { it.size >= 2 }
+                    }
+                    _ui.update { it.copy(route = segs, routeMeters = r.distanceMeters) }
+                }
+                kotlinx.coroutines.delay(120_000)
+            }
         }
     }
 
