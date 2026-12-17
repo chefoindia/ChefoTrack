@@ -21,8 +21,25 @@ function iconFor(html: string): L.DivIcon {
   return i;
 }
 
-function Controller({ onMapClick, fit, focus }: Pick<MapViewProps, "onMapClick" | "fit" | "focus">) {
+function Controller({ onMapClick, fit, focus, follow }: Pick<MapViewProps, "onMapClick" | "fit" | "focus" | "follow">) {
   const map = useMap();
+  const followed = useRef(false);
+  const lastPan = useRef(0);
+  useEffect(() => {
+    if (!follow) {
+      followed.current = false;
+      return;
+    }
+    if (!followed.current) {
+      followed.current = true;
+      map.setView([follow.lat, follow.lng], Math.max(map.getZoom(), 16));
+      lastPan.current = Date.now();
+      return;
+    }
+    if (Date.now() - lastPan.current < 250) return;
+    lastPan.current = Date.now();
+    map.panTo([follow.lat, follow.lng], { animate: true, duration: 0.25 });
+  }, [follow, map]);
   const clickRef = useRef(onMapClick);
   clickRef.current = onMapClick;
   useMapEvents({
@@ -54,7 +71,7 @@ function Controller({ onMapClick, fit, focus }: Pick<MapViewProps, "onMapClick" 
   return null;
 }
 
-export default function LeafletMap({ markers = [], circles = [], polylines = [], onMapClick, fit, focus, defaultCenter, defaultZoom = 12, className, crosshair }: MapViewProps) {
+export default function LeafletMap({ markers = [], circles = [], polylines = [], onMapClick, fit, focus, follow, defaultCenter, defaultZoom = 12, className, crosshair }: MapViewProps) {
   const center = useMemo(() => defaultCenter ?? DEFAULT_CENTER, [defaultCenter]);
   return (
     <MapContainer
@@ -98,7 +115,7 @@ export default function LeafletMap({ markers = [], circles = [], polylines = [],
           bubblingMouseEvents={false}
         />
       ))}
-      <Controller onMapClick={onMapClick} fit={fit} focus={focus} />
+      <Controller onMapClick={onMapClick} fit={fit} focus={focus} follow={follow} />
     </MapContainer>
   );
 }

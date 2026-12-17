@@ -53,8 +53,29 @@ function Shapes({ circles, polylines }: { circles: MapCircle[]; polylines: MapPo
   return null;
 }
 
-function Controller({ fit, focus }: Pick<MapViewProps, "fit" | "focus">) {
+function Controller({ fit, focus, follow }: Pick<MapViewProps, "fit" | "focus" | "follow">) {
   const map = useMap();
+  /* Follow a moving point like a camera: zoom in to street level when following starts, then glide
+     the map along with it (at most a few pans a second, so playback stays smooth). */
+  const followed = useRef(false);
+  const lastPan = useRef(0);
+  useEffect(() => {
+    if (!map) return;
+    if (!follow) {
+      followed.current = false;
+      return;
+    }
+    if (!followed.current) {
+      followed.current = true;
+      map.setZoom(Math.max(map.getZoom() ?? 12, 16));
+      map.panTo(follow);
+      lastPan.current = Date.now();
+      return;
+    }
+    if (Date.now() - lastPan.current < 250) return;
+    lastPan.current = Date.now();
+    map.panTo(follow);
+  }, [map, follow]);
   const fitKey = fit?.key;
   useEffect(() => {
     if (!map || !fit || !fit.points.length) return;
@@ -83,7 +104,7 @@ function Controller({ fit, focus }: Pick<MapViewProps, "fit" | "focus">) {
   return null;
 }
 
-export default function GoogleMapView({ markers = [], circles = [], polylines = [], onMapClick, fit, focus, defaultCenter, defaultZoom = 12, className, crosshair }: MapViewProps) {
+export default function GoogleMapView({ markers = [], circles = [], polylines = [], onMapClick, fit, focus, follow, defaultCenter, defaultZoom = 12, className, crosshair }: MapViewProps) {
   return (
     <APIProvider apiKey={KEY}>
       <Map
@@ -105,7 +126,7 @@ export default function GoogleMapView({ markers = [], circles = [], polylines = 
           </AdvancedMarker>
         ))}
         <Shapes circles={circles} polylines={polylines} />
-        <Controller fit={fit} focus={focus} />
+        <Controller fit={fit} focus={focus} follow={follow} />
       </Map>
     </APIProvider>
   );

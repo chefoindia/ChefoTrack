@@ -1,6 +1,6 @@
 /* HTML for map markers. Everything interpolated is escaped. Classes live in app/globals.css. */
 
-const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
+export const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
 
 export function employeeMarkerHtml(o: { initials: string; color: string; pulse?: boolean; ring?: boolean; label?: string | null; selected?: boolean; faded?: boolean }) {
   return `<div class="ct-marker${o.selected ? " ct-marker--selected" : ""}" style="${o.faded ? "opacity:.8" : ""}">

@@ -42,6 +42,8 @@ export interface MapViewProps {
   fit?: { key: string; points: LatLng[] } | null;
   /** Pan/zoom to a point whenever `key` changes. */
   focus?: { key: string; position: LatLng; zoom?: number } | null;
+  /** Keep this point in the middle of the view as it moves (route playback). null = stop following. */
+  follow?: LatLng | null;
   defaultCenter?: LatLng;
   defaultZoom?: number;
   className?: string;

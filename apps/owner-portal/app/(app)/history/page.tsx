@@ -29,7 +29,7 @@ import { refName, type Attendance, type Employee, type HistoryResponse, type Ref
 import { cn, initials } from "@/lib/utils";
 import { RequirePerm } from "@/components/shell/guard";
 import { MapView, type LatLng, type MapMarker, type MapPolyline } from "@/components/map/map-view";
-import { dotHtml, personMarkerHtml, pinHtml, stopMarkerHtml } from "@/components/map/markers";
+import { dotHtml, esc, personMarkerHtml, pinHtml, stopMarkerHtml } from "@/components/map/markers";
 import { Avatar } from "@/components/ui/avatar";
 import { Badge, StatusBadge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -61,6 +61,76 @@ function meters(a: LatLng, b: LatLng) {
   const s = Math.sin(dLat / 2) ** 2 + Math.cos(toRad(a.lat)) * Math.cos(toRad(b.lat)) * Math.sin(dLng / 2) ** 2;
   return 2 * R * Math.asin(Math.sqrt(s));
 }
+/** Where the line on the map is at time `t`: between the two drawn points around it, so playback
+    glides along the roads instead of jumping from one GPS fix to the next. */
+function positionOnRoute(h: HistoryResponse, t: number): LatLng | null {
+  for (const seg of h.segments) {
+    if (!seg.length) continue;
+    const first = Date.parse(seg[0][2]);
+    const last = Date.parse(seg[seg.length - 1][2]);
+    if (t < first || t > last) continue;
+    let lo = 0;
+    let hi = seg.length - 1;
+    while (hi - lo > 1) {
+      const mid = (lo + hi) >> 1;
+      if (Date.parse(seg[mid][2]) <= t) lo = mid;
+      else hi = mid;
+    }
+    const a = seg[lo];
+    const b = seg[hi];
+    const ta = Date.parse(a[2]);
+    const tb = Date.parse(b[2]);
+    const f = tb > ta ? Math.min(1, Math.max(0, (t - ta) / (tb - ta))) : 0;
+    return { lat: a[0] + (b[0] - a[0]) * f, lng: a[1] + (b[1] - a[1]) * f };
+  }
+  return null;
+}
+
+/** The spot on the drawn route nearest to a click, with the time they passed it. Every pass
+    (they may have gone the same way twice) is returned, nearest first. */
+function passesNear(h: HistoryResponse, p: LatLng, within: number): { pos: LatLng; t: number; d: number }[] {
+  const kx = Math.cos((p.lat * Math.PI) / 180) * 111320;
+  const ky = 110540;
+  const hits: { pos: LatLng; t: number; d: number }[] = [];
+  for (const seg of h.segments) {
+    for (let i = 0; i < seg.length; i++) {
+      const a = seg[i];
+      const b = seg[Math.min(i + 1, seg.length - 1)];
+      const ax = (a[1] - p.lng) * kx;
+      const ay = (a[0] - p.lat) * ky;
+      const bx = (b[1] - p.lng) * kx;
+      const by = (b[0] - p.lat) * ky;
+      const dx = bx - ax;
+      const dy = by - ay;
+      const len = dx * dx + dy * dy;
+      const f = len > 0 ? Math.min(1, Math.max(0, -(ax * dx + ay * dy) / len)) : 0;
+      const d = Math.hypot(ax + f * dx, ay + f * dy);
+      if (d > within) continue;
+      const ta = Date.parse(a[2]);
+      const tb = Date.parse(b[2]);
+      hits.push({ pos: { lat: a[0] + (b[0] - a[0]) * f, lng: a[1] + (b[1] - a[1]) * f }, t: ta + (tb - ta) * f, d });
+    }
+  }
+  hits.sort((x, y) => x.d - y.d);
+  // One entry per pass: drop hits within 5 minutes of a nearer one.
+  const out: typeof hits = [];
+  for (const x of hits) if (!out.some((o) => Math.abs(o.t - x.t) < 5 * 60000)) out.push(x);
+  return out;
+}
+
+/** The info card that opens where the owner clicked on the route. */
+function pickCardHtml(o: { time: string; others: string[]; address: string | null; loading: boolean; place: string | null; facts: string[] }) {
+  const addr = o.address ? esc(o.address) : o.loading ? "Finding the address…" : "Address not available";
+  return `<div style="position:absolute;left:0;bottom:10px;transform:translateX(-50%);width:260px;background:#fff;border-radius:12px;box-shadow:0 8px 24px rgba(15,27,51,.25);padding:10px 12px;font:12px/1.4 system-ui,sans-serif;color:#0f1b33;cursor:pointer">
+    <div style="display:flex;justify-content:space-between;gap:8px;align-items:baseline"><b style="font-size:14px">${esc(o.time)}</b><span style="color:#64748b;font-size:11px">✕ close</span></div>
+    ${o.place ? `<div style="color:#1f5faf;font-weight:600;margin-top:2px">${esc(o.place)}</div>` : ""}
+    <div style="margin-top:4px">📍 ${addr}</div>
+    ${o.facts.length ? `<div style="margin-top:4px;color:#64748b">${o.facts.map(esc).join(" · ")}</div>` : ""}
+    ${o.others.length ? `<div style="margin-top:4px;color:#64748b">Also here at ${o.others.map(esc).join(", ")}</div>` : ""}
+    <div style="position:absolute;left:50%;bottom:-6px;width:12px;height:12px;background:#fff;transform:translateX(-50%) rotate(45deg)"></div>
+  </div><div style="position:absolute;left:-6px;top:-6px;width:12px;height:12px;border-radius:50%;background:#1f5faf;border:2px solid #fff;box-shadow:0 0 0 2px #1f5faf"></div>`;
+}
+
 /** Name of the company place (zone) a spot is inside, if any. */
 function placeAt(h: HistoryResponse, p: LatLng): string | null {
   let best: { name: string; d: number } | null = null;
@@ -329,12 +399,15 @@ function History() {
   const raf = useRef<number | null>(null);
   /* A chosen window of the day ("from 2:00 PM to 3:30 PM"), like picking a stretch of CCTV footage. */
   const [range, setRange] = useState<{ from: string; to: string } | null>(null);
+  /** A spot the owner clicked on the route: the recorded fix nearest to it, and every visit there. */
+  const [pick, setPick] = useState<{ pos: LatLng; t: number; others: number[] } | null>(null);
   useEffect(() => {
     setCursor(null);
     setPlaying(false);
     setSelected(null);
     setFocus(null);
     setRange(null);
+    setPick(null);
   }, [employeeId, date]);
   const win = useMemo(() => {
     const first = times[0] ?? 0;
@@ -443,10 +516,12 @@ function History() {
       markers.push({ id: "end", position: h.end, html: pinHtml("#475569", "OUT"), title: `Checked out · ${fmt.time(att.checkOut.at)}`, zIndex: 500 });
 
     // The person: a name-tagged pin, at the slider time or (whole day) at their last location.
-    const here = cursorIdx != null ? h.points[cursorIdx] : att?.checkOut?.at ? null : h.end;
+    const fix = cursorIdx != null ? h.points[cursorIdx] : att?.checkOut?.at ? null : h.end;
+    const onRoad = cursor != null ? positionOnRoute(h, cursor) : null;
+    const here = fix && onRoad ? { ...fix, lat: onRoad.lat, lng: onRoad.lng } : fix;
     if (here) {
       const name = h.employee.name;
-      const status = cursorIdx != null ? fmt.timeSec(here.t) : `Last seen ${fmt.time(here.t)}`;
+      const status = cursorIdx != null ? fmt.timeSec(cursor != null ? new Date(cursor) : here.t) : `Last seen ${fmt.time(here.t)}`;
       const t = Date.parse(here.t);
       const atStop = h.stops.findIndex((s) => Date.parse(s.from) <= t && t <= Date.parse(s.to));
       const speedKmh = here.speed != null && here.speed > 0.5 ? `${Math.round(here.speed * 3.6)} km/h` : null;
@@ -474,6 +549,80 @@ function History() {
     enabled: !!hereKey && !playing,
     staleTime: Infinity,
   });
+  useEffect(() => {
+    if (!playing) return;
+    setPick(null);
+    // The owner presses play below the map: bring the map fully into view to watch.
+    const el = document.getElementById("history-map");
+    if (!el) return;
+    const r = el.getBoundingClientRect();
+    if (r.top < 64 || r.bottom > window.innerHeight) window.scrollBy({ top: r.top - 72, behavior: "smooth" });
+  }, [playing]);
+
+  /* The map follows the person while the slider is in use (playing or scrubbing). */
+  const follow = useMemo(() => {
+    if (!h || cursor == null || cursorIdx == null) return null;
+    return positionOnRoute(h, cursor) ?? { lat: h.points[cursorIdx].lat, lng: h.points[cursorIdx].lng };
+  }, [h, cursor, cursorIdx]);
+
+  /* Click anywhere on the route: when were they there, and what is the address. */
+  const pickKey = pick ? `${pick.pos.lat.toFixed(4)},${pick.pos.lng.toFixed(4)}` : null;
+  const pickAddr = useQuery({
+    queryKey: ["address", pickKey],
+    queryFn: () => api.get<{ address: string | null }>("/locations/address", { lat: pick!.pos.lat, lng: pick!.pos.lng }),
+    enabled: !!pickKey,
+    staleTime: Infinity,
+  });
+  const onMapClick = (p: LatLng) => {
+    if (!h?.segments.length) return;
+    // Zoomed out, a finger-width on screen covers more ground: allow 2% of the day's extent.
+    const lats = h.points.map((q) => q.lat);
+    const lngs = h.points.map((q) => q.lng);
+    const extent = meters({ lat: Math.min(...lats), lng: Math.min(...lngs) }, { lat: Math.max(...lats), lng: Math.max(...lngs) });
+    const passes = passesNear(h, p, Math.max(120, extent * 0.025));
+    if (!passes.length) {
+      setPick(null);
+      return;
+    }
+    const [first, ...rest] = passes;
+    setPlaying(false);
+    setPick({ pos: first.pos, t: first.t, others: rest.map((x) => x.t).sort((x, y) => x - y) });
+    setCursor(first.t);
+    // Bring the spot to the middle (street level) so the card above it is fully on screen.
+    setFocus({ key: `pick-${first.t}`, position: first.pos, zoom: 17 });
+  };
+  const pickMarker: MapMarker | null = (() => {
+    if (!pick || !h) return null;
+    const t = pick.t;
+    // The recorded fix closest in time, for GPS accuracy / battery / late upload.
+    let fix: (typeof h.points)[number] | null = null;
+    for (const q of h.points) if (!fix || Math.abs(Date.parse(q.t) - t) < Math.abs(Date.parse(fix.t) - t)) fix = q;
+    const near = fix && Math.abs(Date.parse(fix.t) - t) <= 3 * 60000 ? fix : null;
+    const stopI = h.stops.findIndex((x) => Date.parse(x.from) <= t && t <= Date.parse(x.to));
+    const stop = stopI >= 0 ? h.stops[stopI] : null;
+    const facts = [
+      stop ? `Stop ${stopI + 1}: ${fmt.time(stop.from)} – ${fmt.time(stop.to)} (${minutes(stop.minutes)})` : near?.speed != null && near.speed > 0.5 ? `Moving · ${Math.round(near.speed * 3.6)} km/h` : "On the move",
+      near?.accuracy != null ? `GPS ±${Math.round(near.accuracy)} m` : null,
+      near?.battery != null ? `Battery ${near.battery}%` : null,
+      near?.delayed ? "Sent late (no network)" : null,
+    ].filter((x): x is string => !!x);
+    return {
+      id: "pick",
+      position: pick.pos,
+      html: pickCardHtml({
+        time: fmt.timeSec(new Date(t)),
+        place: placeAt(h, pick.pos),
+        address: pickAddr.data?.address ?? null,
+        loading: pickAddr.isLoading,
+        facts,
+        others: pick.others.map((x) => fmt.time(new Date(x))),
+      }),
+      title: "Close",
+      zIndex: 2000,
+      onClick: () => setPick(null),
+    };
+  })();
+
   /* The chosen window in numbers: distance and where it began and ended. */
   const winStats = useMemo(() => {
     if (!h || !win.on) return null;
@@ -514,7 +663,16 @@ function History() {
   const listRef = useRef<HTMLOListElement>(null);
   useEffect(() => {
     if (!activeKey) return;
-    listRef.current?.querySelector(`[data-key="${CSS.escape(activeKey)}"]`)?.scrollIntoView({ block: "nearest", behavior: "smooth" });
+    // Scroll only the list itself: scrollIntoView would also scroll the page and push the map
+    // (which the owner is watching during playback) off screen.
+    const item = listRef.current?.querySelector<HTMLElement>(`[data-key="${CSS.escape(activeKey)}"]`);
+    let box: HTMLElement | null = listRef.current;
+    while (box && !/(auto|scroll)/.test(getComputedStyle(box).overflowY)) box = box.parentElement;
+    if (!item || !box || box === document.scrollingElement || box === document.body) return;
+    const top = item.getBoundingClientRect().top - box.getBoundingClientRect().top + box.scrollTop;
+    const bottom = top + item.offsetHeight;
+    if (top < box.scrollTop) box.scrollTo({ top: top - 8, behavior: "smooth" });
+    else if (bottom > box.scrollTop + box.clientHeight) box.scrollTo({ top: bottom - box.clientHeight + 8, behavior: "smooth" });
   }, [activeKey]);
 
   const dayNav = (
@@ -596,8 +754,8 @@ function History() {
 
               <div className="grid gap-4 2xl:grid-cols-[minmax(0,1fr)_360px]">
                 <div className="space-y-4">
-                  <Card className="relative h-[540px] overflow-hidden">
-                    <MapView polylines={polylines} markers={markers} circles={circles} focus={focus} fit={fitPoints.length ? { key: `${employeeId}-${date}-${h.pointCount}`, points: fitPoints } : null} />
+                  <Card id="history-map" className="relative h-[540px] overflow-hidden">
+                    <MapView polylines={polylines} markers={pickMarker ? [...markers, pickMarker] : markers} circles={circles} focus={focus} follow={pick ? null : follow} onMapClick={onMapClick} fit={fitPoints.length ? { key: `${employeeId}-${date}-${h.pointCount}`, points: fitPoints } : null} />
                     {h.points.length > 0 && (
                       <>
                         <div className="pointer-events-none absolute bottom-3 left-3 z-10 flex flex-wrap gap-x-3 gap-y-1 rounded-lg bg-white/95 px-3 py-2 text-[11px] font-medium text-ink shadow">
@@ -607,6 +765,9 @@ function History() {
                           {h.gaps.length > 0 && <Legend swatch={<span className="h-0 w-5 border-t-2 border-dashed border-danger-500" />} label="No location" />}
                           {h.zones.length > 0 && <Legend swatch={<span className="size-3.5 rounded-full border border-dashed border-brand-500 bg-brand-50" />} label="Your places" />}
                         </div>
+                        {!pick && <div className="pointer-events-none absolute left-3 top-14 z-10 rounded-lg bg-white/95 px-2.5 py-1.5 text-[11px] font-medium text-ink shadow">
+                          Click anywhere on the route to see when they were there and the address
+                        </div>}
                       </>
                     )}
                     {!h.points.length && (
