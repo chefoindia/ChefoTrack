@@ -34,10 +34,10 @@ const shell = (title: string, body: string, preheader: string) => `<!doctype htm
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center" style="padding:28px 12px">
 <table role="presentation" width="600" cellpadding="0" cellspacing="0" style="max-width:600px;width:100%;background:#ffffff;border-radius:14px;overflow:hidden;border:1px solid #dde4f0">
 <tr><td style="padding:20px 32px;border-bottom:3px solid #f2b705">
-  <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>
-    <td style="vertical-align:middle"><img src="${logoUrl()}" width="40" height="38" alt="ChefoTech" style="vertical-align:middle;border:0">
-      <span style="vertical-align:middle;font-size:20px;font-weight:700;color:#0f1b33;padding-left:8px">Chefo<span style="color:#1f5faf">Track</span></span></td>
-    <td align="right" style="vertical-align:middle;font-size:12px;color:#6b778c">by ChefoTech, Bhubaneswar</td>
+  <!-- Logo and name in their own cells with nowrap: on a narrow phone screen they stay on one line. -->
+  <table role="presentation" cellpadding="0" cellspacing="0"><tr>
+    <td style="vertical-align:middle;width:40px"><img src="${logoUrl()}" width="40" height="38" alt="ChefoTech" style="display:block;border:0"></td>
+    <td style="vertical-align:middle;padding-left:10px;white-space:nowrap;font-size:20px;font-weight:700;color:#0f1b33">Chefo<span style="color:#1f5faf">Track</span></td>
   </tr></table>
 </td></tr>
 <tr><td style="padding:30px 32px 8px;font-size:15px;line-height:1.65">
