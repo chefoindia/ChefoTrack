@@ -36,11 +36,11 @@ function useVisibleNav(items: NavItem[]) {
   const { can, isRole } = useAuth();
   // A page whose feature is switched off is not shown: owners see only what they use.
   const featureOn = useFeatureOn();
-  return items.filter((i) => (!i.perm || can(i.perm)) && (!i.roles || isRole(...i.roles)) && (!i.feature || featureOn(i.feature)));
+  return items.filter((i) => (!i.perm || can(i.perm)) && (!i.anyPerm || i.anyPerm.some((p) => can(p))) && (!i.roles || isRole(...i.roles)) && (!i.feature || featureOn(i.feature)));
 }
 
 function isActive(pathname: string, href: string) {
-  if (href === "/admin" || href === "/dashboard") return pathname === href;
+  if (href === "/admin" || href === "/dashboard" || href === "/business") return pathname === href;
   return pathname === href || pathname.startsWith(`${href}/`);
 }
 
@@ -305,7 +305,7 @@ function VerifyBanner() {
   const { me } = useAuth();
   const [dismissed, setDismissed] = useState(false);
   const [open, setOpen] = useState(false);
-  const staff = !!me && (me.user.role === "company_owner" || me.user.role === "company_admin" || me.user.role === "supervisor");
+  const staff = !!me && ["company_owner", "company_admin", "supervisor", "accountant", "manager"].includes(me.user.role);
   const show = staff && !!me?.user.email && !me?.user.emailVerifiedAt && !dismissed;
   return (
     <>

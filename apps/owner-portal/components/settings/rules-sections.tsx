@@ -424,8 +424,15 @@ export function RolePermissions({ data }: { data: SettingsResponse }) {
   const dirty = JSON.stringify(p) !== JSON.stringify(src);
   const catalog = (data.permissionCatalog?.length ? data.permissionCatalog : PERMISSIONS) as Permission[];
   const groups = useMemo(() => [...new Set(catalog.map((k) => permissionLabel[k]?.group ?? "Other"))], [catalog]);
-  const toggle = (role: "company_admin" | "supervisor", perm: Permission, on: boolean) =>
-    setP({ ...p, [role]: on ? [...new Set([...p[role], perm])] : p[role].filter((x) => x !== perm) });
+  type StaffRole = "company_admin" | "supervisor" | "accountant" | "manager";
+  const ROLES: [StaffRole, string][] = [
+    ["company_admin", "Admin"],
+    ["supervisor", "Supervisor"],
+    ["accountant", "Accountant"],
+    ["manager", "Manager"],
+  ];
+  const list = (role: StaffRole) => p[role] ?? [];
+  const toggle = (role: StaffRole, perm: Permission, on: boolean) => setP({ ...p, [role]: on ? [...new Set([...list(role), perm])] : list(role).filter((x) => x !== perm) });
   return (
     <form
       onSubmit={(e) => {
@@ -435,24 +442,27 @@ export function RolePermissions({ data }: { data: SettingsResponse }) {
     >
       <Section
         title="Role permissions"
-        description="What admins and supervisors may do. The owner always has every permission. Supervisors only ever see their own people and zones."
+        description="What each role may do. The owner always has every permission. Supervisors only ever see their own people and zones. Accountants and managers work in Quotation & Billing."
         footer={owner ? <SaveBar dirty={dirty} saving={save.isPending} onReset={() => setP(src)} /> : undefined}
       >
         {!owner && <p className="mb-4 rounded-lg border border-line bg-surface px-3 py-2 text-xs text-muted">Only the company owner can change permissions.</p>}
         <div className="overflow-x-auto">
-          <table className="w-full min-w-[520px] text-sm">
+          <table className="w-full min-w-[680px] text-sm">
             <thead>
               <tr className="border-b border-line text-left text-xs uppercase tracking-wide text-muted">
                 <th className="py-2 font-medium">Permission</th>
                 <th className="w-24 py-2 text-center font-medium">Owner</th>
-                <th className="w-24 py-2 text-center font-medium">Admin</th>
-                <th className="w-24 py-2 text-center font-medium">Supervisor</th>
+                {ROLES.map(([r, l]) => (
+                  <th key={r} className="w-24 py-2 text-center font-medium">
+                    {l}
+                  </th>
+                ))}
               </tr>
             </thead>
             {groups.map((g) => (
               <tbody key={g} className="divide-y divide-line">
                 <tr>
-                  <td colSpan={4} className="pb-1 pt-4 text-xs font-semibold uppercase tracking-wide text-muted">
+                  <td colSpan={6} className="pb-1 pt-4 text-xs font-semibold uppercase tracking-wide text-muted">
                     {g}
                   </td>
                 </tr>
@@ -467,14 +477,14 @@ export function RolePermissions({ data }: { data: SettingsResponse }) {
                       <td className="text-center">
                         <Checkbox checked disabled className="mx-auto" aria-label={`Owner: ${k}`} />
                       </td>
-                      {(["company_admin", "supervisor"] as const).map((role) => (
+                      {ROLES.map(([role, roleName]) => (
                         <td key={role} className="text-center">
                           <Checkbox
                             className="mx-auto"
-                            checked={p[role].includes(k)}
+                            checked={list(role).includes(k)}
                             onCheckedChange={(v) => toggle(role, k, v === true)}
                             disabled={!owner}
-                            aria-label={`${role === "company_admin" ? "Admin" : "Supervisor"}: ${permissionLabel[k]?.label ?? k}`}
+                            aria-label={`${roleName}: ${permissionLabel[k]?.label ?? k}`}
                           />
                         </td>
                       ))}
@@ -542,6 +552,8 @@ const featuresSchema = z
     voiceAnnouncements: z.boolean(),
     missedCheckInAlarm: z.boolean(),
     missedCheckInAlarmMinutes: z.number(),
+    customers: z.boolean(),
+    billing: z.boolean(),
   })
   .superRefine((d, ctx) => {
     if (!d.missedCheckInAlarm) return;
@@ -565,6 +577,8 @@ function featureValues(f: Partial<CompanyFeatures> | undefined): FeaturesValues 
     voiceAnnouncements: on(f?.voiceAnnouncements),
     missedCheckInAlarm: on(f?.missedCheckInAlarm),
     missedCheckInAlarmMinutes: typeof f?.missedCheckInAlarmMinutes === "number" ? f.missedCheckInAlarmMinutes : 15,
+    customers: f?.customers === true || f?.billing === true, // opt-in
+    billing: f?.billing === true, // opt-in
   };
 }
 
@@ -598,6 +612,47 @@ export function FeatureSwitches({ data }: { data: SettingsResponse }) {
     <form onSubmit={form.handleSubmit(submit)} noValidate>
       <ReadOnlyNote />
       <div className="space-y-6">
+        <Section
+          title="Business modules"
+          description="Extra modules for running your service business. Turning one off only hides it: customers, quotations, invoices and payments you saved stay, and come back when you turn it on again."
+        >
+          <fieldset disabled={ro} className="divide-y divide-line">
+            <Controller
+              control={form.control}
+              name="billing"
+              render={({ field }) => (
+                <SwitchRow
+                  id="ft-billing"
+                  label="Quotation & Billing"
+                  hint="Quotations with customer approval, work orders, GST invoices, payments and receipts, credit notes, refunds, financial reports and your own PDF designs. Turns Customers on too."
+                  checked={field.value}
+                  onCheckedChange={(v) => {
+                    field.onChange(v);
+                    if (v) form.setValue("customers", true, { shouldDirty: true });
+                  }}
+                  disabled={ro}
+                />
+              )}
+            />
+            <Controller
+              control={form.control}
+              name="customers"
+              render={({ field }) => (
+                <SwitchRow
+                  id="ft-customers"
+                  label="Customers"
+                  hint="Your customers with their service locations, contacts and GSTIN. Quotation & Billing needs it, so turning this off turns that off too."
+                  checked={field.value}
+                  onCheckedChange={(v) => {
+                    field.onChange(v);
+                    if (!v) form.setValue("billing", false, { shouldDirty: true });
+                  }}
+                  disabled={ro}
+                />
+              )}
+            />
+          </fieldset>
+        </Section>
         <Section
           title="Employee app features"
           description="Turning one off hides it in the ChefoTrack Field app. Records already made stay in the portal, so you can still see them."

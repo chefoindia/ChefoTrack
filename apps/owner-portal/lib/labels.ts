@@ -102,6 +102,8 @@ export const roleLabel: Record<string, string> = {
   company_owner: "Owner",
   company_admin: "Admin",
   supervisor: "Supervisor",
+  accountant: "Accountant",
+  manager: "Manager",
   employee: "Employee",
 };
 
@@ -154,6 +156,23 @@ export const permissionLabel: Record<Permission, { label: string; group: string 
   "reports.export": { label: "Export reports & routes", group: "Reports" },
   "notifications.view": { label: "Receive notifications", group: "Other" },
   "settings.manage": { label: "Change company settings", group: "Other" },
+  "customers.view": { label: "View customers", group: "Customers & quotations" },
+  "customers.manage": { label: "Add and edit customers", group: "Customers & quotations" },
+  "quotations.view": { label: "View quotations", group: "Customers & quotations" },
+  "quotations.manage": { label: "Create, edit and send quotations", group: "Customers & quotations" },
+  "quotations.approve": { label: "Record customer approvals", group: "Customers & quotations" },
+  "workorders.view": { label: "View work orders", group: "Customers & quotations" },
+  "workorders.manage": { label: "Create and update work orders", group: "Customers & quotations" },
+  "invoices.view": { label: "View invoices", group: "Billing" },
+  "invoices.manage": { label: "Create and edit draft invoices", group: "Billing" },
+  "invoices.issue": { label: "Issue, cancel and credit invoices", group: "Billing" },
+  "payments.view": { label: "View payments", group: "Billing" },
+  "payments.record": { label: "Record payments", group: "Billing" },
+  "payments.confirm": { label: "Confirm, fail or reverse payments", group: "Billing" },
+  "refunds.manage": { label: "Refund money", group: "Billing" },
+  "finance.reports": { label: "Financial reports", group: "Billing" },
+  "templates.manage": { label: "Design document templates", group: "Billing" },
+  "finance.settings": { label: "Billing settings (GST, numbering, bank)", group: "Billing" },
 };
 
 export const subscriptionStatus: Record<string, { label: string; tone: Tone }> = {

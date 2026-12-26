@@ -14,7 +14,7 @@ export function useSettings(enabled = true) {
   return useQuery({
     queryKey: ["settings"],
     queryFn: () => api.get<SettingsResponse>("/settings"),
-    enabled: enabled && isRole("company_owner", "company_admin", "supervisor"),
+    enabled: enabled && isRole("company_owner", "company_admin", "supervisor", "accountant", "manager"),
     staleTime: 60_000,
   });
 }
@@ -24,11 +24,15 @@ export function useSettings(enabled = true) {
  * Whether a company feature is on. Breaks, Zones and Tasks are opt-in (off until the owner turns them
  * on); the rest are on unless turned off, which also covers companies saved before a switch existed.
  */
-export type SidebarFeature = "zones" | "tasks" | "breaks" | "leaves" | "sops" | "attendance";
-const OPT_IN: SidebarFeature[] = ["zones", "tasks", "breaks"];
+export type SidebarFeature = "zones" | "tasks" | "breaks" | "leaves" | "sops" | "attendance" | "customers" | "billing";
+const OPT_IN: SidebarFeature[] = ["zones", "tasks", "breaks", "customers", "billing"];
 export function useFeatureOn(): (f: SidebarFeature) => boolean {
   const f = useSettings().data?.settings.features as Partial<Record<SidebarFeature, boolean>> | undefined;
-  return (k) => (OPT_IN.includes(k) ? f?.[k] === true : f?.[k] !== false);
+  return (k) => {
+    // Billing needs the customer list, so it brings Customers with it.
+    if (k === "customers") return f?.customers === true || f?.billing === true;
+    return OPT_IN.includes(k) ? f?.[k] === true : f?.[k] !== false;
+  };
 }
 
 export function useZonesOn() {

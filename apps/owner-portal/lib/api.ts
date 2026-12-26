@@ -172,8 +172,10 @@ export const api = {
   put: <T>(path: string, body?: unknown) => request<T>(path, { method: "PUT", body: body ?? {} }),
   patch: <T>(path: string, body?: unknown) => request<T>(path, { method: "PATCH", body: body ?? {} }),
   delete: <T>(path: string) => request<T>(path, { method: "DELETE" }),
-  upload: <T>(path: string, field: string, file: File) => {
+  upload: <T>(path: string, field: string, file: File, extra?: Record<string, string>) => {
     const fd = new FormData();
+    // Text fields first, so the server has them however it reads the stream.
+    for (const [k, v] of Object.entries(extra ?? {})) fd.append(k, v);
     fd.append(field, file);
     return request<T>(path, { method: "POST", body: fd });
   },
@@ -192,6 +194,27 @@ export async function downloadFile(path: string, query: Query | undefined, filen
   a.click();
   a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 2000);
+}
+
+/** Fetch a file through the API (with the bearer token) as a blob URL, e.g. a PDF to preview in a frame. Revoke it when done. */
+export async function fetchBlobUrl(path: string, query?: Query, opts: { method?: string; body?: unknown } = {}): Promise<string> {
+  const res = await raw(path, { query, method: opts.method, body: opts.body });
+  if (!res.ok) throw await toError(res);
+  return URL.createObjectURL(await res.blob());
+}
+
+/** Open a PDF from the API in a new tab. The tab is opened first so pop-up blockers allow it. */
+export async function openPdf(path: string, query?: Query): Promise<void> {
+  const w = window.open("", "_blank");
+  try {
+    const url = await fetchBlobUrl(path, { ...query, inline: "1" });
+    if (w) w.location.href = url;
+    else window.location.href = url;
+    setTimeout(() => URL.revokeObjectURL(url), 60_000);
+  } catch (e) {
+    w?.close();
+    throw e;
+  }
 }
 
 /** A message fit to show a person, from anything thrown. */

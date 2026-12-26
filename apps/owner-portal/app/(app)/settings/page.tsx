@@ -22,7 +22,7 @@ const TABS: Tab[] = [
   { key: "shifts", label: "Shifts", group: "Company", needsSettings: true, render: (d) => <Shifts data={d} /> },
   { key: "org", label: "Departments & designations", group: "Company", needsSettings: true, render: (d) => <OrgLists data={d} /> },
   { key: "holidays", label: "Holidays", group: "Company", needsSettings: true, render: (d) => <Holidays data={d} /> },
-  { key: "features", label: "Features", group: "Rules", needsSettings: true, render: (d) => <FeatureSwitches data={d} /> },
+  { key: "features", label: "Modules & features", group: "Rules", needsSettings: true, render: (d) => <FeatureSwitches data={d} /> },
   { key: "attendance", label: "Attendance rules", group: "Rules", needsSettings: true, render: (d) => <AttendanceRules data={d} /> },
   { key: "tracking", label: "Tracking", group: "Rules", needsSettings: true, render: (d) => <TrackingRules data={d} /> },
   { key: "tasks", label: "Tasks", group: "Rules", needsSettings: true, render: (d) => <TaskSettingsSection data={d} /> },
