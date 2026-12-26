@@ -111,17 +111,25 @@ parties, not sold. Collected (all **required**, for **App functionality** and **
   at check-out."
 - *Why background:* "Field staff keep the phone in a pocket or use other apps (calls, maps) during work.
   A visible foreground notification shows whenever location is recorded."
-- *Video:* 30 s screen recording: sign in → tracking notice (Consent screen) → Allow location → Allow
-  all the time → Check in (notification appears) → Check out (notification disappears). Upload to
-  YouTube as *Unlisted* and paste the link.
+- *Video:* done 26 Dec 2026, https://www.youtube.com/watch?v=8t5k7O6NAnk (Unlisted, on the "Chefo"
+  YouTube channel of chefoindia25@gmail.com; source file `play-store/location-demo.mp4`, 51 s). It shows
+  the tracking notice → notifications → precise location → "Allow all the time" (through the app's
+  Android settings) → Check in again with a reason → ongoing notification in the background → Check out.
+  The phone's own notifications are blurred.
+  To film the notice again for REVIEW1, clear `employees.trackingConsentAt` for that employee and clear
+  the app's data: the app also remembers consent locally.
 
-**Foreground service type `location`** (`FOREGROUND_SERVICE_LOCATION`): same task, "Tracks the
-employee's route during a work shift the user started with Check in", with the same video.
+**Foreground service type `location`** (`FOREGROUND_SERVICE_LOCATION`): declared as
+"User-initiated location sharing" with the same video.
 
 Firebase push is off until `app/google-services.json` is added; the app then polls notifications
 instead. That is fine for review.
 
 ## 6. Release
+
+**Status 26 Dec 2026:** internal test 1.1.0 is live (no testers). Closed testing – Alpha holds the
+same 1.1.0 bundle for India, tester list "Rakesh Biswal" (27 Gmail addresses), feedback to
+chefoindia25@gmail.com. Production unlocks once 12 testers have stayed opted in for 14 days.
 
 Start with **Testing → Internal testing** (add your team's Gmail addresses, install from the opt-in
 link, try an invitation link). Then **Production** → create release → upload `.aab` → release notes →
