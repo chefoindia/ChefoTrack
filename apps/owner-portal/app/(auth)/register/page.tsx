@@ -157,7 +157,7 @@ export default function RegisterPage() {
             </a>
           </p>
         )}
-        <Button size="lg" className="w-full" onClick={() => router.push("/dashboard")}>
+        <Button size="lg" className="w-full" onClick={() => router.push("/onboarding/modules")}>
           {verified ? "Go to dashboard" : "Skip for now — go to dashboard"} <ArrowRight />
         </Button>
       </>

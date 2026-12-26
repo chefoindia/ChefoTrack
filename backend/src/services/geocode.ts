@@ -151,3 +151,66 @@ export async function addressesAt(spots: { lat: number; lng: number }[], paralle
   await Promise.all(Array.from({ length: Math.min(parallel, spots.length) }, worker));
   return out;
 }
+
+/* ---------- address form filling ("Use my current location") ---------- */
+
+export interface AddressParts {
+  line: string;
+  city: string;
+  state: string;
+  pin: string;
+  country: string;
+}
+
+/**
+ * The parts of an address for a form (street line, city, state, PIN, country), from a GPS point the
+ * person shared in their browser. Same services as above. Never throws; null when nothing answers.
+ */
+export async function addressPartsAt(lat: number, lng: number): Promise<AddressParts | null> {
+  if (env.GEOCODER === "off" || !Number.isFinite(lat) || !Number.isFinite(lng)) return null;
+  const useGoogle = env.GEOCODER === "google" || (env.GEOCODER === "auto" && !!env.GOOGLE_MAPS_API_KEY);
+  const run = () => (useGoogle ? googleParts(lat, lng) : osmParts(lat, lng));
+  const p = useGoogle ? run() : queue.then(run, run);
+  if (!useGoogle) queue = p.catch(() => null);
+  return p.catch((e) => {
+    logger.warn(`address parts lookup failed: ${(e as Error).message}`);
+    return null;
+  });
+}
+
+async function googleParts(lat: number, lng: number): Promise<AddressParts | null> {
+  const j = await getJson(`https://maps.googleapis.com/maps/api/geocode/json?latlng=${lat},${lng}&language=en&key=${env.GOOGLE_MAPS_API_KEY}`);
+  if (j.status !== "OK" || !j.results?.length) {
+    if (j.status !== "ZERO_RESULTS") throw new Error(`Google: ${j.status}`);
+    return null;
+  }
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const best = j.results.find((r: any) => !r.types?.includes("plus_code")) ?? j.results[0];
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const comp = (t: string) => best.address_components?.find((c: any) => c.types?.includes(t))?.long_name ?? "";
+  const line = [comp("premise"), comp("street_number"), comp("route"), comp("sublocality_level_2"), comp("sublocality_level_1") || comp("sublocality")]
+    .filter(Boolean)
+    .join(", ");
+  return {
+    line,
+    city: comp("locality") || comp("administrative_area_level_3") || comp("administrative_area_level_2"),
+    state: comp("administrative_area_level_1"),
+    pin: comp("postal_code"),
+    country: comp("country"),
+  };
+}
+
+async function osmParts(lat: number, lng: number): Promise<AddressParts | null> {
+  const wait = lastOsm + 1100 - Date.now();
+  if (wait > 0) await new Promise((r) => setTimeout(r, wait));
+  lastOsm = Date.now();
+  const j = await getJson(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${lat}&lon=${lng}&zoom=18&addressdetails=1&accept-language=en`, {
+    "User-Agent": "ChefoTrack/1.0 (attendance app)",
+  });
+  const a = j.address;
+  if (!a) return null;
+  const line = [a.amenity ?? a.building ?? a.shop ?? a.office, [a.house_number, a.road ?? a.pedestrian].filter(Boolean).join(" "), a.neighbourhood ?? a.quarter, a.suburb ?? a.residential]
+    .filter(Boolean)
+    .join(", ");
+  return { line, city: a.city ?? a.town ?? a.village ?? a.county ?? "", state: a.state ?? "", pin: a.postcode ?? "", country: a.country ?? "" };
+}

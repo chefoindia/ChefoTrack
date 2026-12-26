@@ -39,7 +39,7 @@ export const REPORT_TYPES = {
 } as const;
 type ReportType = keyof typeof REPORT_TYPES;
 
-interface Table {
+export interface Table {
   title: string;
   columns: { key: string; label: string; width?: number }[];
   rows: Record<string, string | number | null>[];
@@ -202,7 +202,7 @@ function csvCell(v: unknown) {
   return /[",\n]/.test(safe) ? `"${safe.replace(/"/g, '""')}"` : safe;
 }
 
-async function send(res: Response, t: Table, format: string, filename: string, companyName: string) {
+export async function send(res: Response, t: Table, format: string, filename: string, companyName: string) {
   if (format === "json") return res.json(t);
   if (format === "csv") {
     res.setHeader("Content-Type", "text/csv; charset=utf-8");

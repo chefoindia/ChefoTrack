@@ -341,7 +341,7 @@ export interface CompanySettings {
   leave: { types: { type: LeaveType; annualQuota: number }[] };
   holidays: { date: string; name: string }[];
   notifications: Record<string, NotificationChannel>;
-  permissions: { company_admin: Permission[]; supervisor: Permission[] };
+  permissions: { company_admin: Permission[]; supervisor: Permission[]; accountant?: Permission[]; manager?: Permission[] };
   retention: { locationDays: number };
   /** Older company documents may lack some keys: a missing boolean means on, missing minutes means 15. */
   features?: Partial<CompanyFeatures>;
@@ -361,6 +361,10 @@ export interface CompanyFeatures {
   tasks: boolean;
   /** The Attendance page in this portal (on unless turned off). */
   attendance: boolean;
+  /** Customer list (opt-in). */
+  customers: boolean;
+  /** Quotation & Billing (opt-in; needs customers). */
+  billing: boolean;
 }
 
 export type TaskFieldType = "text" | "textarea" | "number" | "date" | "select" | "yes_no";

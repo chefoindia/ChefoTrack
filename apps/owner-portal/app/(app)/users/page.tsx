@@ -48,7 +48,7 @@ function Team() {
   const [statusAct, setStatusAct] = useState<StatusAct | null>(null);
   const [invite, setInvite] = useState<{ invitation: Invitation; name: string } | null>(null);
   const owner = isRole("company_owner");
-  const canManage = (u: StaffUser) => u._id !== me?.user._id && (owner ? u.role !== "company_owner" : u.role === "supervisor");
+  const canManage = (u: StaffUser) => u._id !== me?.user._id && (owner ? u.role !== "company_owner" : ["supervisor", "accountant", "manager"].includes(u.role));
 
   const setStatus = useApiMutation((v: StatusAct) => api.patch(`/users/${v.u._id}/status`, { status: v.status }), {
     success: (_d, v) => (v.status === "active" ? `${v.u.name} activated` : v.status === "suspended" ? `${v.u.name} suspended and signed out` : `${v.u.name} deactivated`),
@@ -192,7 +192,7 @@ const inviteSchema = z.object({
   name: z.string().trim().min(2, "Enter a name").max(80),
   email: z.string().trim().email("Enter a valid e-mail"),
   phone: optionalPhone,
-  role: z.enum(["company_admin", "supervisor"]),
+  role: z.enum(["company_admin", "supervisor", "accountant", "manager"]),
 });
 type InviteValues = z.infer<typeof inviteSchema>;
 
@@ -254,6 +254,8 @@ function InviteDialog({ open, onOpenChange, onInvited }: { open: boolean; onOpen
         <Field label="Role" htmlFor="inv-role" error={errors.role?.message} hint="Permissions per role are set under Settings → Role permissions.">
           <Select id="inv-role" {...form.register("role")}>
             <option value="supervisor">Supervisor — sees only their team and zones</option>
+            <option value="accountant">Accountant — invoices, payments and financial reports</option>
+            <option value="manager">Manager — customers, quotations and work orders</option>
             {isRole("company_owner") && <option value="company_admin">Administrator — sees everyone</option>}
           </Select>
         </Field>
@@ -262,7 +264,7 @@ function InviteDialog({ open, onOpenChange, onInvited }: { open: boolean; onOpen
   );
 }
 
-const editSchema = z.object({ name: z.string().trim().min(2, "Enter a name").max(80), phone: optionalPhone, role: z.enum(["company_admin", "supervisor"]) });
+const editSchema = z.object({ name: z.string().trim().min(2, "Enter a name").max(80), phone: optionalPhone, role: z.enum(["company_admin", "supervisor", "accountant", "manager"]) });
 type EditValues = z.infer<typeof editSchema>;
 
 function EditDialog({ user, onClose }: { user: StaffUser | null; onClose: () => void }) {
@@ -272,7 +274,7 @@ function EditDialog({ user, onClose }: { user: StaffUser | null; onClose: () => 
   const form = useForm<EditValues>({ resolver: zodResolver(editSchema) });
   useEffect(() => {
     if (user) {
-      form.reset({ name: user.name, phone: user.phone ?? "", role: user.role === "company_admin" ? "company_admin" : "supervisor" });
+      form.reset({ name: user.name, phone: user.phone ?? "", role: (["company_admin", "accountant", "manager"] as string[]).includes(user.role) ? (user.role as "company_admin") : "supervisor" });
       setError(null);
     }
   }, [user]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -319,6 +321,8 @@ function EditDialog({ user, onClose }: { user: StaffUser | null; onClose: () => 
           <Field label="Role" htmlFor="eu-role" error={errors.role?.message}>
             <Select id="eu-role" {...form.register("role")}>
               <option value="supervisor">Supervisor</option>
+              <option value="accountant">Accountant</option>
+              <option value="manager">Manager</option>
               <option value="company_admin">Administrator</option>
             </Select>
           </Field>

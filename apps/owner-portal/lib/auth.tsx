@@ -46,7 +46,10 @@ function bootstrap(): Promise<MeResponse | null> {
 }
 
 export function homeFor(role: Role | null | undefined): string {
-  return role === "super_admin" ? "/admin" : "/dashboard";
+  if (role === "super_admin") return "/admin";
+  // Accountants and managers work in Quotation & Billing; the attendance dashboard is not theirs.
+  if (role === "accountant" || role === "manager") return "/business";
+  return "/dashboard";
 }
 
 export function AuthProvider({ children }: { children: ReactNode }) {

@@ -2,9 +2,9 @@ import type { NextFunction, Request, Response } from "express";
 import jwt from "jsonwebtoken";
 import { Types } from "mongoose";
 import type { Permission, Role } from "@chefotrack/shared-types";
-import { PERMISSIONS } from "@chefotrack/shared-types";
+import { PERMISSIONS, PORTAL_ROLES } from "@chefotrack/shared-types";
 import { env } from "../config/env";
-import { Company, CompanySettings, Employee, User, Zone } from "../models";
+import { Company, CompanySettings, DEFAULT_ROLE_PERMISSIONS, Employee, User, Zone } from "../models";
 import { forbidden, unauthorized } from "../utils/errors";
 
 export interface AccessClaims {
@@ -56,7 +56,9 @@ async function permissionsFor(role: Role, companyId: Types.ObjectId | null): Pro
   if (role === "company_owner") return new Set(PERMISSIONS);
   if (role === "super_admin" || role === "employee" || !companyId) return new Set();
   const s = await CompanySettings.findOne({ companyId }, { permissions: 1 }).lean();
-  const list = ((s?.permissions as Record<string, string[]> | undefined)?.[role] ?? []) as Permission[];
+  // A company saved before this role existed has no list for it: the role's defaults apply.
+  const saved = (s?.permissions as Record<string, string[] | undefined> | undefined)?.[role];
+  const list = (saved ?? DEFAULT_ROLE_PERMISSIONS[role as keyof typeof DEFAULT_ROLE_PERMISSIONS] ?? []) as Permission[];
   return new Set(list.filter((p) => (PERMISSIONS as readonly string[]).includes(p)));
 }
 
@@ -137,13 +139,13 @@ export const requireRole =
     next();
   };
 
-/** Owner-side staff (owner, admin, supervisor) holding every listed permission. */
+/** Owner-side staff (owner, admin, supervisor, accountant, manager) holding every listed permission. */
 export const requirePermission =
   (...perms: Permission[]) =>
   (req: Request, _res: Response, next: NextFunction) => {
     const a = req.auth;
     if (!a) return next(unauthorized());
-    if (!a.companyId || !["company_owner", "company_admin", "supervisor"].includes(a.role)) return next(forbidden());
+    if (!a.companyId || !(PORTAL_ROLES as readonly string[]).includes(a.role)) return next(forbidden());
     for (const p of perms) if (!a.permissions.has(p)) return next(forbidden(`Missing permission: ${p}.`, "MISSING_PERMISSION"));
     next();
   };
@@ -167,6 +169,17 @@ export function employeeFilter(req: Request, field = "employeeId"): Record<strin
   const scope = req.auth?.employeeScope;
   return scope ? { [field]: { $in: scope } } : {};
 }
+
+/** Owner-side staff holding ANY of the listed permissions (pages that several roles read). */
+export const requireAnyPermission =
+  (...perms: Permission[]) =>
+  (req: Request, _res: Response, next: NextFunction) => {
+    const a = req.auth;
+    if (!a) return next(unauthorized());
+    if (!a.companyId || !(PORTAL_ROLES as readonly string[]).includes(a.role)) return next(forbidden());
+    if (!perms.some((p) => a.permissions.has(p))) return next(forbidden(`Missing permission: ${perms.join(" or ")}.`, "MISSING_PERMISSION"));
+    next();
+  };
 
 /** Throws unless the caller may see this employee. */
 export function assertEmployeeInScope(req: Request, employeeId: Types.ObjectId | string) {

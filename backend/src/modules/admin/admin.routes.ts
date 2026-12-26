@@ -97,7 +97,7 @@ r.get(
       User.findById(c.ownerUserId, { name: 1, email: 1, phone: 1, lastLoginAt: 1 }).lean(),
       Subscription.findOne({ companyId: c._id }).lean(),
       Employee.countDocuments({ companyId: c._id, deletedAt: null }),
-      User.countDocuments({ companyId: c._id, role: { $in: ["company_admin", "supervisor"] } }),
+      User.countDocuments({ companyId: c._id, role: { $in: ["company_admin", "supervisor", "accountant", "manager"] } }),
       Zone.countDocuments({ companyId: c._id, deletedAt: null }),
       Attendance.countDocuments({ companyId: c._id, date: today, "checkIn.at": { $ne: null } }),
       AuditLog.findOne({ companyId: c._id }).sort({ createdAt: -1 }).lean(),

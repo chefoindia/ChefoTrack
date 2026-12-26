@@ -33,6 +33,32 @@ const taskFieldSchema = new Schema(
   { _id: false },
 );
 
+/* ---------------- Default access of each staff role ----------------
+   The owner changes these per company under Settings → Role permissions. A company saved before a
+   role existed has no list for it; the server then uses the default below. */
+export const DEFAULT_ROLE_PERMISSIONS: Record<"company_admin" | "supervisor" | "accountant" | "manager", string[]> = {
+  company_admin: [
+    "employees.view", "employees.manage", "attendance.view", "attendance.manage", "tracking.view",
+    "history.view", "zones.view", "zones.manage", "breaks.view", "leaves.view", "leaves.approve",
+    "corrections.approve", "reports.view", "reports.export", "notifications.view",
+  ],
+  supervisor: [
+    "employees.view", "attendance.view", "tracking.view", "history.view", "zones.view", "breaks.view",
+    "leaves.view", "leaves.approve", "corrections.approve", "reports.view", "notifications.view",
+  ],
+  /** Money: quotations to look up, invoices, payments, refunds and the financial reports. */
+  accountant: [
+    "customers.view", "customers.manage", "quotations.view", "workorders.view", "invoices.view", "invoices.manage",
+    "invoices.issue", "payments.view", "payments.record", "payments.confirm", "refunds.manage", "finance.reports",
+    "notifications.view",
+  ],
+  /** Work: customers, quotations and work orders; sees invoices and payments but does not change them. */
+  manager: [
+    "customers.view", "customers.manage", "quotations.view", "quotations.manage", "quotations.approve", "workorders.view",
+    "workorders.manage", "invoices.view", "payments.view", "payments.record", "employees.view", "notifications.view",
+  ],
+};
+
 /* ---------------- Company settings (one document per company) ---------------- */
 const channel = { inApp: { type: Boolean, default: true }, email: { type: Boolean, default: false } };
 const settingsSchema = new Schema(
@@ -97,21 +123,10 @@ const settingsSchema = new Schema(
     },
     /** Permissions granted to each non-owner role. The owner always has all. */
     permissions: {
-      company_admin: {
-        type: [String],
-        default: [
-          "employees.view", "employees.manage", "attendance.view", "attendance.manage", "tracking.view",
-          "history.view", "zones.view", "zones.manage", "breaks.view", "leaves.view", "leaves.approve",
-          "corrections.approve", "reports.view", "reports.export", "notifications.view",
-        ],
-      },
-      supervisor: {
-        type: [String],
-        default: [
-          "employees.view", "attendance.view", "tracking.view", "history.view", "zones.view", "breaks.view",
-          "leaves.view", "leaves.approve", "corrections.approve", "reports.view", "notifications.view",
-        ],
-      },
+      company_admin: { type: [String], default: () => [...DEFAULT_ROLE_PERMISSIONS.company_admin] },
+      supervisor: { type: [String], default: () => [...DEFAULT_ROLE_PERMISSIONS.supervisor] },
+      accountant: { type: [String], default: () => [...DEFAULT_ROLE_PERMISSIONS.accountant] },
+      manager: { type: [String], default: () => [...DEFAULT_ROLE_PERMISSIONS.manager] },
     },
     retention: {
       locationDays: { type: Number, default: 90 },
@@ -139,6 +154,14 @@ const settingsSchema = new Schema(
       attendance: { type: Boolean, default: true },
       /** Tasks: the owner assigns work, the employee submits photo proof. */
       tasks: { type: Boolean, default: false }, // opt-in: the owner turns Tasks on in Settings → Features
+      /** Customer list with service locations and history. Opt-in. Quotation & Billing needs it. */
+      customers: { type: Boolean, default: false },
+      /** Quotations, work orders, invoices, payments, receipts, credit notes. Opt-in; needs customers. */
+      billing: { type: Boolean, default: false },
+    },
+    /** When the owner went through "Choose your modules" after signing up (null = not yet). */
+    onboarding: {
+      modulesChosenAt: { type: Date, default: null },
     },
     /**
      * How tasks work in this company. Every owner runs tasks differently, so the form fields, the proof

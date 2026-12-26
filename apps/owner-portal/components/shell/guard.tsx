@@ -34,6 +34,7 @@ export function RequireArea({ area, children }: { area: "company" | "admin"; chi
 }
 
 export function NoAccess({ what = "this page" }: { what?: string }) {
+  const { role } = useAuth();
   return (
     <div className="mx-auto flex max-w-md flex-col items-center py-20 text-center">
       <div className="mb-4 flex size-12 items-center justify-center rounded-xl bg-amber-50 text-amber-700">
@@ -42,7 +43,7 @@ export function NoAccess({ what = "this page" }: { what?: string }) {
       <h1 className="text-lg font-semibold text-ink">You don&apos;t have access to {what}</h1>
       <p className="mt-1.5 text-sm text-muted">Your role doesn&apos;t include this permission. Ask your company owner if you need it.</p>
       <Button asChild variant="outline" className="mt-6">
-        <Link href="/dashboard">Back to dashboard</Link>
+        <Link href={homeFor(role)}>Back to the start page</Link>
       </Button>
     </div>
   );
