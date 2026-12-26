@@ -49,6 +49,21 @@ function sendTokens(res: Response, platform: "web" | "android", t: svc.IssuedTok
   return res.json({ accessToken: t.accessToken, refreshToken: t.refreshToken, refreshExpiresAt: t.refreshExpiresAt, ...extra });
 }
 
+/* "Use my current location" on the sign-up and address forms: the browser shares a GPS point (only
+   when the person clicks and allows it) and gets back street, city, state and PIN to fill in. Open
+   without a session because sign-up has none yet, so it is rate-limited. */
+const locateLimit = rateLimit({ windowMs: 15 * 60_000, limit: isTest ? 10_000 : 20, standardHeaders: true, legacyHeaders: false });
+r.get(
+  "/locate",
+  locateLimit,
+  validate(z.object({ lat: z.coerce.number().min(-90).max(90), lng: z.coerce.number().min(-180).max(180) }), "query"),
+  ah(async (req, res) => {
+    const { addressPartsAt } = await import("../../services/geocode");
+    const q = req.query as unknown as { lat: number; lng: number };
+    res.json({ address: await addressPartsAt(q.lat, q.lng) });
+  }),
+);
+
 r.post(
   "/company/register",
   strict,

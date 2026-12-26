@@ -1,6 +1,7 @@
 import { Router } from "express";
 import { Types } from "mongoose";
 import { z } from "zod";
+import { PORTAL_ROLES, STAFF_ROLES } from "@chefotrack/shared-types";
 import { authenticate, cid, invalidateAuthCache, requireRole } from "../../middleware/auth";
 import { validate } from "../../middleware/validate";
 import { Employee, User, Zone } from "../../models";
@@ -9,8 +10,8 @@ import { audit } from "../../utils/audit";
 import { invalidateZoneSupervisors } from "../../sockets";
 import { assertLoginFree, revokeUserSessions, sendInvitation } from "../employees/employees.service";
 
-/* Owner-side staff accounts: company admins and supervisors.
-   The owner manages both; an admin manages supervisors only. */
+/* Owner-side staff accounts: company admins, supervisors, accountants and managers.
+   The owner manages all of them; an admin manages everyone but other admins. */
 const r = Router();
 r.use(authenticate, requireRole("company_owner", "company_admin"));
 
@@ -20,16 +21,17 @@ const phone = z
   .transform((s) => s.replace(/[\s-]/g, ""))
   .refine((s) => /^\+?\d{10,15}$/.test(s), "Enter a valid phone number");
 
+/* The owner manages every staff role; an admin manages everyone but other admins. */
 function canManage(actorRole: string, targetRole: string) {
-  if (actorRole === "company_owner") return targetRole === "company_admin" || targetRole === "supervisor";
-  return targetRole === "supervisor";
+  if (actorRole === "company_owner") return (STAFF_ROLES as readonly string[]).includes(targetRole);
+  return targetRole === "supervisor" || targetRole === "accountant" || targetRole === "manager";
 }
 
 r.get(
   "/",
   ah(async (req, res) => {
     const companyId = cid(req);
-    const users = await User.find({ companyId, role: { $in: ["company_owner", "company_admin", "supervisor"] } }, { passwordHash: 0 }).sort({ role: 1, name: 1 }).lean();
+    const users = await User.find({ companyId, role: { $in: [...PORTAL_ROLES] } }, { passwordHash: 0 }).sort({ role: 1, name: 1 }).lean();
     const counts = await Employee.aggregate([
       { $match: { companyId, deletedAt: null, supervisorUserId: { $ne: null } } },
       { $group: { _id: "$supervisorUserId", n: { $sum: 1 } } },
@@ -53,7 +55,7 @@ r.post(
       name: z.string().trim().min(2).max(80),
       email: z.string().trim().toLowerCase().email(),
       phone: phone.optional(),
-      role: z.enum(["company_admin", "supervisor"]),
+      role: z.enum(STAFF_ROLES),
     }),
   ),
   ah(async (req, res) => {
@@ -69,7 +71,7 @@ r.post(
 
 r.patch(
   "/:id",
-  validate(z.object({ name: z.string().trim().min(2).max(80).optional(), phone: phone.optional(), role: z.enum(["company_admin", "supervisor"]).optional() })),
+  validate(z.object({ name: z.string().trim().min(2).max(80).optional(), phone: phone.optional(), role: z.enum(STAFF_ROLES).optional() })),
   ah(async (req, res) => {
     const companyId = cid(req);
     const u = await User.findOne({ _id: req.params.id, companyId });
@@ -127,7 +129,7 @@ r.put(
   validate(z.object({ employeeIds: z.array(z.string().regex(/^[a-f\d]{24}$/i)).max(5000) })),
   ah(async (req, res) => {
     const companyId = cid(req);
-    const u = await User.findOne({ _id: req.params.id, companyId, role: { $in: ["supervisor", "company_admin"] } });
+    const u = await User.findOne({ _id: req.params.id, companyId, role: { $in: [...STAFF_ROLES] } });
     if (!u) throw notFound("Supervisor");
     if (!canManage(req.auth!.role, u.role)) throw forbidden();
     const ids = req.body.employeeIds.map((x: string) => new Types.ObjectId(x));

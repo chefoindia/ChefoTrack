@@ -2,11 +2,40 @@
    Android app agree on. The Android app mirrors these strings in
    `in.chefotech.chefotrack.field.data.api.Contract`. Change one, change both. */
 
-export const ROLES = ["super_admin", "company_owner", "company_admin", "supervisor", "employee"] as const;
+export const ROLES = ["super_admin", "company_owner", "company_admin", "supervisor", "accountant", "manager", "employee"] as const;
 export type Role = (typeof ROLES)[number];
 
-/** Permission keys a company owner can grant to admins and supervisors. */
+/** Owner-side staff the owner invites to the portal. Each one's access is set under Settings → Role permissions. */
+export const STAFF_ROLES = ["company_admin", "supervisor", "accountant", "manager"] as const;
+export type StaffRole = (typeof STAFF_ROLES)[number];
+/** Everyone who signs in to the owner portal for a company. */
+export const PORTAL_ROLES = ["company_owner", ...STAFF_ROLES] as const;
+
+/** Quotation & Billing permissions (customers, quotations, work orders, invoices, payments). */
+export const BUSINESS_PERMISSIONS = [
+  "customers.view",
+  "customers.manage",
+  "quotations.view",
+  "quotations.manage",
+  "quotations.approve",
+  "workorders.view",
+  "workorders.manage",
+  "invoices.view",
+  "invoices.manage",
+  "invoices.issue",
+  "payments.view",
+  "payments.record",
+  "payments.confirm",
+  "refunds.manage",
+  "finance.reports",
+  "templates.manage",
+  "finance.settings",
+] as const;
+export type BusinessPermission = (typeof BUSINESS_PERMISSIONS)[number];
+
+/** Permission keys a company owner can grant to admins, supervisors, accountants and managers. */
 export const PERMISSIONS = [
+  ...BUSINESS_PERMISSIONS,
   "employees.view",
   "employees.manage",
   "attendance.view",

@@ -21,7 +21,7 @@ export const imageUpload = multer({
 });
 
 /** Upload an image buffer; returns its HTTPS URL. */
-export async function storeImage(buf: Buffer, folder: "logos" | "employees"): Promise<string> {
+export async function storeImage(buf: Buffer, folder: "logos" | "employees" | "business"): Promise<string> {
   if (!configured) throw new AppError(503, "UPLOADS_NOT_CONFIGURED", "Image uploads are not configured on this server.");
   return new Promise((resolve, reject) => {
     const s = cloudinary.uploader.upload_stream(
@@ -52,7 +52,7 @@ export const docUpload = multer({
 export const uploadsEnabled = () => configured;
 
 /** Upload a document; returns its HTTPS URL. */
-export async function storeDocument(buf: Buffer, folder: "sops" | "tasks", filename: string): Promise<string> {
+export async function storeDocument(buf: Buffer, folder: "sops" | "tasks" | "business", filename: string): Promise<string> {
   if (!configured) throw new AppError(503, "UPLOADS_DISABLED", "File uploads are not configured on this server.");
   const base = filename.replace(/\.[^.]+$/, "").replace(/[^A-Za-z0-9_-]+/g, "-").slice(0, 60) || "file";
   return new Promise((resolve, reject) => {

@@ -97,7 +97,7 @@ r.patch(
 
 r.patch(
   "/name",
-  requireRole("company_owner", "company_admin", "supervisor"),
+  requireRole("company_owner", "company_admin", "supervisor", "accountant", "manager"),
   validate(z.object({ name: z.string().trim().min(2).max(80) })),
   ah(async (req, res) => {
     await User.updateOne({ _id: req.auth!.userId }, { $set: { name: req.body.name } });
@@ -108,7 +108,7 @@ r.patch(
 /** Contact ChefoTech support from the portal. */
 r.post(
   "/support",
-  requireRole("company_owner", "company_admin", "supervisor", "employee"),
+  requireRole("company_owner", "company_admin", "supervisor", "accountant", "manager", "employee"),
   validate(z.object({ subject: z.string().trim().min(3).max(120), message: z.string().trim().min(5).max(4000), kind: z.enum(["general", "account_deletion"]).default("general") })),
   ah(async (req, res) => {
     const s = await SupportRequest.create({ ...req.body, companyId: cid(req), userId: req.auth!.userId });
@@ -126,7 +126,7 @@ r.post(
 
 r.get(
   "/support",
-  requireRole("company_owner", "company_admin", "supervisor"),
+  requireRole("company_owner", "company_admin", "supervisor", "accountant", "manager"),
   ah(async (req, res) => res.json({ items: await SupportRequest.find({ companyId: cid(req) }).sort({ createdAt: -1 }).limit(50).lean() })),
 );
 

@@ -25,6 +25,7 @@ import reportRoutes from "./modules/reports/reports.routes";
 import adminRoutes from "./modules/admin/admin.routes";
 import billingRoutes from "./modules/billing/billing.routes";
 import leadRoutes from "./modules/leads/leads.routes";
+import businessRoutes, { publicRoutes } from "./modules/business";
 import { buildOpenApi } from "./docs/openapi";
 
 import { mySopRoutes, sopRoutes } from "./modules/sops/sops.routes";
@@ -54,6 +55,8 @@ export const MOUNTS: [string, Router, string][] = [
   ["/billing", billingRoutes, "Billing"],
   ["/admin", adminRoutes, "Super admin"],
   ["/leads", leadRoutes, "Website leads"],
+  ["/business", businessRoutes, "Quotation & Billing"],
+  ["/public", publicRoutes, "Public links"],
 ];
 
 export function createApp(): Express {

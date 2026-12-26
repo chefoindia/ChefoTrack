@@ -34,7 +34,7 @@ const weekdays = z.array(z.number().int().min(1).max(7)).max(7);
 
 r.get(
   "/",
-  requireRole("company_owner", "company_admin", "supervisor"),
+  requireRole("company_owner", "company_admin", "supervisor", "accountant", "manager"),
   ah(async (req, res) => {
     const companyId = cid(req);
     const [company, { settings }, shifts, departments, designations] = await Promise.all([
@@ -171,6 +171,8 @@ const sections = {
     .object({
       company_admin: z.array(z.enum(PERMISSIONS)),
       supervisor: z.array(z.enum(PERMISSIONS)),
+      accountant: z.array(z.enum(PERMISSIONS)),
+      manager: z.array(z.enum(PERMISSIONS)),
     })
     .partial(),
   retention: z.object({ locationDays: z.number().int().min(7).max(3650) }),
@@ -187,6 +189,8 @@ const sections = {
       zones: z.boolean(),
       tasks: z.boolean(),
       attendance: z.boolean(),
+      customers: z.boolean(),
+      billing: z.boolean(),
     })
     .partial(),
   tasks: z
@@ -221,7 +225,7 @@ for (const [name, schema] of Object.entries(sections)) {
       if (name === "permissions" && req.auth!.role !== "company_owner") throw badRequest("Only the company owner can change permissions.");
       const before = await CompanySettings.findOne({ companyId }).lean();
       const set: Record<string, unknown> = {};
-      const body = name === "holidays" ? { holidays: req.body.holidays } : req.body;
+      const body = name === "holidays" ? { holidays: req.body.holidays } : name === "features" ? withModuleDependencies(req.body, before?.features) : req.body;
       if (name === "holidays") set.holidays = req.body.holidays;
       else if (name === "leave") set["leave.types"] = body.types;
       else for (const [k, v] of Object.entries(body)) set[`${name}.${k}`] = v;
@@ -240,6 +244,37 @@ for (const [name, schema] of Object.entries(sections)) {
   );
 }
 
+/**
+ * Quotation & Billing needs the customer list: turning billing on turns customers on, and turning
+ * customers off turns billing off too. Data is never deleted either way, only hidden.
+ */
+function withModuleDependencies(body: Record<string, unknown>, current: unknown): Record<string, unknown> {
+  const out = { ...body };
+  const cur = (current ?? {}) as Record<string, unknown>;
+  if (out.billing === true) out.customers = true;
+  const customersOn = out.customers ?? cur.customers;
+  if (customersOn === false && (out.billing ?? cur.billing) === true) out.billing = false;
+  return out;
+}
+
+/* "Choose your modules" right after sign-up (and again from Settings at any time). */
+r.post(
+  "/onboarding/modules",
+  requireRole("company_owner"),
+  validate(sections.features),
+  ah(async (req, res) => {
+    const companyId = cid(req);
+    const before = await CompanySettings.findOne({ companyId }).lean();
+    const body = withModuleDependencies(req.body, before?.features);
+    const set: Record<string, unknown> = { "onboarding.modulesChosenAt": new Date() };
+    for (const [k, v] of Object.entries(body)) set[`features.${k}`] = v;
+    const after = await CompanySettings.findOneAndUpdate({ companyId }, { $set: set }, { new: true, upsert: true }).lean();
+    invalidateSettings(companyId);
+    await audit(req, { action: "settings.modules", entity: "CompanySettings", entityId: companyId, before: before?.features ?? null, after: body });
+    res.json({ settings: after });
+  }),
+);
+
 /* ---------- shifts ---------- */
 const shiftBody = z.object({
   name: z.string().trim().min(1).max(60),
@@ -250,7 +285,7 @@ const shiftBody = z.object({
   workingDays: weekdays.min(1).default([1, 2, 3, 4, 5, 6]),
   isDefault: z.boolean().default(false),
 });
-r.get("/shifts", requireRole("company_owner", "company_admin", "supervisor"), ah(async (req, res) => res.json({ items: await Shift.find({ companyId: cid(req) }).sort({ isDefault: -1, name: 1 }).lean() })));
+r.get("/shifts", requireRole("company_owner", "company_admin", "supervisor", "accountant", "manager"), ah(async (req, res) => res.json({ items: await Shift.find({ companyId: cid(req) }).sort({ isDefault: -1, name: 1 }).lean() })));
 r.post(
   "/shifts",
   requirePermission("settings.manage"),
@@ -303,7 +338,7 @@ for (const [path, M, field] of [
   ["designations", Designation, "designationId"],
 ] as const) {
   const body = z.object({ name: z.string().trim().min(1).max(80) });
-  r.get(`/${path}`, requireRole("company_owner", "company_admin", "supervisor"), ah(async (req, res) => res.json({ items: await (M as typeof Department).find({ companyId: cid(req) }).sort({ name: 1 }).lean() })));
+  r.get(`/${path}`, requireRole("company_owner", "company_admin", "supervisor", "accountant", "manager"), ah(async (req, res) => res.json({ items: await (M as typeof Department).find({ companyId: cid(req) }).sort({ name: 1 }).lean() })));
   r.post(
     `/${path}`,
     requirePermission("settings.manage"),
