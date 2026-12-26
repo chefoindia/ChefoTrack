@@ -75,7 +75,7 @@ Even before this step, the website's **Open in the app** button works on Android
 | Section | Answer |
 |---|---|
 | Privacy policy | https://track.chefo.in/privacy |
-| App access | **Restricted.** Give the reviewers a demo employee: company code + employee ID + password (create one in the owner portal, e.g. company code of a demo company, employee `REVIEW1`). Add: "Check in from anywhere; the demo company has no geofence." |
+| Sign in details (was "App access") | **Restricted.** Done 26 Dec 2026 with a separate demo company, **Play Review Demo Co** (company code `PLAF47`, owner `chefoindia25+playreview@gmail.com`). Reviewer: employee `REVIEW1`, `chefoindia25+review1@gmail.com`. Demo employee `EMP001`. The demo company has no work zone and one shift, 00:00–23:59 every day, so reviewers can check in anywhere at any hour. Passwords are not stored here. |
 | Ads | No ads |
 | Content rating | Questionnaire → Utility/Productivity, no objectionable content → *Everyone* |
 | Target audience | 18 and over |
