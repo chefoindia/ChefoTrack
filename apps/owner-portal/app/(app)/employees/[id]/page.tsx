@@ -167,6 +167,16 @@ function Profile() {
                 <Button variant="outline" onClick={() => setEditing(true)}>
                   <Pencil /> Edit
                 </Button>
+                {account?.status === "active" && (
+                  <Button variant="outline" onClick={() => setResetOpen(true)}>
+                    <KeyRound /> Reset password
+                  </Button>
+                )}
+                {account?.status === "invited" && (
+                  <Button variant="outline" onClick={() => resend.mutate(undefined)} loading={resend.isPending}>
+                    <MailPlus /> {e.status === "invited" ? "Resend invitation" : "Send new password link"}
+                  </Button>
+                )}
                 <DropdownMenu>
                   <DropdownMenuTrigger asChild>
                     <Button variant="outline" size="icon" aria-label="More actions">
@@ -174,16 +184,6 @@ function Profile() {
                     </Button>
                   </DropdownMenuTrigger>
                   <DropdownMenuContent>
-                    {account?.status === "invited" && (
-                      <DropdownMenuItem onSelect={() => resend.mutate(undefined)} disabled={resend.isPending}>
-                        <MailPlus /> Resend invitation
-                      </DropdownMenuItem>
-                    )}
-                    {account?.status === "active" && (
-                      <DropdownMenuItem onSelect={() => setResetOpen(true)}>
-                        <KeyRound /> Reset password
-                      </DropdownMenuItem>
-                    )}
                     <DropdownMenuItem onSelect={() => fileRef.current?.click()}>
                       <Camera /> Upload photo
                     </DropdownMenuItem>
@@ -372,12 +372,20 @@ function Profile() {
         open={resetOpen}
         onOpenChange={setResetOpen}
         title={`Reset ${e.name}'s password?`}
-        description="Their current password stops working now and they are signed out. You get a new link to share so they can choose a new password."
+        description="Their current password stops working now and they are signed out of the app. You get a link to send them on WhatsApp or SMS (and it is e-mailed if they have an e-mail): they tap it and choose a new password."
         confirmLabel="Reset password"
         loading={resetPw.isPending}
         onConfirm={() => resetPw.mutate(undefined)}
       />
-      <InvitationDialog open={!!invite} onOpenChange={(o) => !o && setInvite(null)} invitation={invite} name={e.name} kind="employee" />
+      <InvitationDialog
+        open={!!invite}
+        onOpenChange={(o) => !o && setInvite(null)}
+        invitation={invite}
+        name={e.name}
+        kind="employee"
+        reset={e.status !== "invited"}
+        title={e.status !== "invited" ? "Password reset — send them the link" : undefined}
+      />
     </>
   );
 }

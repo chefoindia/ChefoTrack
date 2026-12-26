@@ -37,6 +37,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
+import `in`.chefotech.chefotrack.field.ui.activate.ActivateScreen
 import `in`.chefotech.chefotrack.field.ui.consent.ConsentScreen
 import `in`.chefotech.chefotrack.field.ui.diagnostics.DiagnosticsScreen
 import `in`.chefotech.chefotrack.field.ui.history.HistoryScreen
@@ -69,6 +70,9 @@ object Routes {
     const val SOP = "sops/{id}"
     const val TASKS = "tasks"
     const val TASK = "tasks/{id}"
+    const val ACTIVATE = "activate?token={token}"
+
+    fun activate(token: String) = "activate?token=${Uri.encode(token)}"
 
     fun task(id: String) = "tasks/${Uri.encode(id)}"
 
@@ -137,6 +141,14 @@ fun AppNav(root: RootViewModel, start: String) {
         if (current == null || current == Routes.LOGIN || current == Routes.CONSENT || current?.startsWith("permissions") == true) return@LaunchedEffect
         root.openTaskHandled()
         nav.navigate(Routes.task(id)) { launchSingleTop = true }
+    }
+    // Opened from the employer's invitation / reset link: choose a password, then straight in.
+    val invite by root.invite.collectAsStateWithLifecycle()
+    LaunchedEffect(invite, current) {
+        val token = invite ?: return@LaunchedEffect
+        if (current == null) return@LaunchedEffect
+        root.inviteHandled()
+        nav.navigate(Routes.activate(token)) { launchSingleTop = true }
     }
     // Leaves switched off while it is open: go back to Today.
     LaunchedEffect(features.leaves, current) {
@@ -215,6 +227,18 @@ fun AppNav(root: RootViewModel, start: String) {
                         nav.previousBackStackEntry?.savedStateHandle?.set(Routes.PREFILL_EMAIL, email)
                         nav.popBackStack()
                     },
+                )
+            }
+            composable(Routes.ACTIVATE, arguments = listOf(navArgument("token") { type = NavType.StringType; defaultValue = "" })) { entry ->
+                val token = entry.arguments?.getString("token").orEmpty()
+                ActivateScreen(
+                    hiltViewModel(),
+                    link = "${`in`.chefotech.chefotrack.field.BuildConfig.PORTAL_URL}activate?token=${Uri.encode(token)}",
+                    onSignedIn = {
+                        signedOutMessage = null
+                        scope.launch { nav.resetTo(root.nextAfterLogin()) }
+                    },
+                    onGoToSignIn = { nav.resetTo(Routes.LOGIN) },
                 )
             }
             composable(Routes.SOPS) {

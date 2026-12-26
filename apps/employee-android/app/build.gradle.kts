@@ -24,33 +24,39 @@ val localProps = Properties().apply {
 fun config(key: String, default: String): String =
     (localProps.getProperty(key) ?: providers.gradleProperty(key).orNull ?: default).trim()
 
-val apiBaseUrl = config("chefotrack.apiBaseUrl", "http://10.0.2.2:5070/").let { if (it.endsWith("/")) it else "$it/" }
+val apiBaseUrl = config("chefotrack.apiBaseUrl", "https://chefotrack-api-v0yq.onrender.com/").let { if (it.endsWith("/")) it else "$it/" }
 // Google Maps key for the Home map card. Lives only in local.properties (gitignored); blank = placeholder card.
 val mapsApiKey = config("chefotrack.mapsApiKey", "")
-val portalUrl = config("chefotrack.portalUrl", "http://10.0.2.2:3060/").let { if (it.endsWith("/")) it else "$it/" }
+val portalUrl = config("chefotrack.portalUrl", "https://track.chefo.in/").let { if (it.endsWith("/")) it else "$it/" }
+// Invitation links (https://<portal>/activate?token=…) open this app (Android App Links).
+val portalHost = runCatching { URI(portalUrl).host }.getOrNull().orEmpty().ifBlank { "track.chefo.in" }
 
 android {
     namespace = "in.chefotech.chefotrack.field"
-    compileSdk = 35
+    compileSdk = 36
 
     defaultConfig {
         applicationId = "in.chefotech.chefotrack.field"
         minSdk = 26
-        targetSdk = 35
-        versionCode = 1
-        versionName = "1.0.0"
+        // Google Play: new apps and updates must target Android 16 (API 36) since 31 Aug 2026.
+        targetSdk = 36
+        // Every Play upload needs a higher versionCode. Bump both here, or pass -Pchefotrack.versionCode=…
+        versionCode = config("chefotrack.versionCode", "2").toInt()
+        versionName = config("chefotrack.versionName", "1.1.0")
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         buildConfigField("String", "API_BASE_URL", "\"$apiBaseUrl\"")
         buildConfigField("String", "PORTAL_URL", "\"$portalUrl\"")
         // Version of the in-app tracking notice the employee accepts (sent as noticeVersion).
         buildConfigField("String", "TRACKING_NOTICE_VERSION", "\"1\"")
         manifestPlaceholders["mapsApiKey"] = mapsApiKey
+        manifestPlaceholders["portalHost"] = portalHost
         // Only whether a key exists; the key itself stays in the manifest placeholder.
         buildConfigField("boolean", "HAS_MAPS_KEY", mapsApiKey.isNotBlank().toString())
     }
 
-    /* Release key for the APK owners share with employees. The keystore and its password live only in
-       local.properties / keystore/ (both gitignored). Without them the release APK is unsigned. */
+    /* Release (upload) key for the Play Store bundle and the APK owners share. The keystore and its
+       password live only in local.properties / keystore/ (both gitignored). Without them the release
+       build is unsigned. See documentation/PLAY_STORE.md. */
     val releaseStore = config("chefotrack.releaseStoreFile", "")
     if (releaseStore.isNotBlank() && file(rootProject.file(releaseStore)).exists()) {
         signingConfigs.create("release") {

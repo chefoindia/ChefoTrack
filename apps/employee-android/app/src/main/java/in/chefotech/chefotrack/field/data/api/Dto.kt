@@ -451,6 +451,36 @@ data class ResetPasswordRequest(val token: String, val password: String, val con
 @Serializable
 data class ResetPasswordResponse(val ok: Boolean = true, val role: String? = null)
 
+/* ---- joining from the employer's invitation link (…/activate?token=…) ---- */
+
+/** How the person signs in once their password is set. */
+@Serializable
+data class LoginHints(
+    val companyName: String? = null,
+    val companyCode: String? = null,
+    val employeeCode: String? = null,
+    val email: String? = null,
+    val phone: String? = null,
+)
+
+/** `GET employees/activate/info?token=`: who the link is for; does not use the link up. */
+@Serializable
+data class ActivateInfoResponse(
+    val name: String = "",
+    val role: String? = null,
+    val companyName: String? = null,
+    val companyCode: String? = null,
+    val employeeCode: String? = null,
+    val email: String? = null,
+    val phone: String? = null,
+)
+
+@Serializable
+data class ActivateRequest(val token: String, val password: String, val confirmPassword: String)
+
+@Serializable
+data class ActivateResponse(val ok: Boolean = true, val role: String? = null, val login: LoginHints? = null)
+
 @Serializable
 data class ChangePasswordRequest(val currentPassword: String, val newPassword: String)
 

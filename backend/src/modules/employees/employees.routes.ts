@@ -4,13 +4,13 @@ import { z } from "zod";
 import { EMPLOYMENT_STATUSES } from "@chefotrack/shared-types";
 import { assertEmployeeInScope, authenticate, cid, employeeFilter, requirePermission } from "../../middleware/auth";
 import { validate } from "../../middleware/validate";
-import { Department, Designation, Employee, EmployeeDevice, LastLocation, Shift, TrackingSession, User, Zone } from "../../models";
+import { Company, Department, Designation, Employee, EmployeeDevice, LastLocation, Shift, TrackingSession, User, Zone } from "../../models";
 import { ah, badRequest, conflict, notFound } from "../../utils/errors";
 import { escapeRegex, pageQuery, paged } from "../../utils/pagination";
 import { audit } from "../../utils/audit";
 import { imageUpload, storeImage } from "../../services/uploads";
 import { noteChange } from "../billing/billing.service";
-import { consumeOneTime, hashPassword } from "../auth/auth.service";
+import { consumeOneTime, hashPassword, peekOneTime } from "../auth/auth.service";
 import { password } from "../auth/auth.schemas";
 import { assertLoginFree, employeeView, revokeUserSessions, sendInvitation } from "./employees.service";
 
@@ -23,6 +23,35 @@ const phone = z
   .refine((s) => /^\+?\d{10,15}$/.test(s), "Enter a valid phone number");
 
 /* ---------- public: activation from an invitation ---------- */
+
+/** How the person signs in once the password is set (shown on the page; the app signs in with it). */
+async function loginDetails(user: { companyId?: unknown; employeeId?: unknown; email?: string | null; phone?: string | null }) {
+  const [company, emp] = await Promise.all([
+    user.companyId ? Company.findById(user.companyId, { name: 1, code: 1 }).lean() : null,
+    user.employeeId ? Employee.findById(user.employeeId, { code: 1 }).lean() : null,
+  ]);
+  return {
+    companyName: company?.name ?? null,
+    companyCode: company?.code ?? null,
+    employeeCode: emp?.code ?? null,
+    email: user.email ?? null,
+    phone: user.phone ?? null,
+  };
+}
+
+/** The invitation page and the app greet the person ("Ravi, join Acme") without using the link up. */
+r.get(
+  "/activate/info",
+  validate(z.object({ token: z.string().min(10) }), "query"),
+  ah(async (req, res) => {
+    const t = await peekOneTime("invite", String(req.query.token));
+    const user = await User.findById(t.userId, { name: 1, role: 1, companyId: 1, employeeId: 1, email: 1, phone: 1, status: 1 }).lean();
+    if (!user) throw notFound("Account");
+    const d = await loginDetails(user);
+    res.json({ name: user.name, role: user.role, ...d, expiresAt: t.expiresAt });
+  }),
+);
+
 r.post(
   "/activate",
   validate(z.object({ token: z.string().min(10), password, confirmPassword: z.string() }).refine((d) => d.password === d.confirmPassword, { message: "Passwords do not match", path: ["confirmPassword"] })),
@@ -39,7 +68,7 @@ r.post(
       if (user.companyId) noteChange(user.companyId as Types.ObjectId);
     }
     await audit(null, { companyId: user.companyId as Types.ObjectId, action: "account.activated", entity: "User", entityId: user._id });
-    res.json({ ok: true, role: user.role });
+    res.json({ ok: true, role: user.role, login: await loginDetails(user) });
   }),
 );
 
@@ -284,7 +313,7 @@ r.post(
     u.status = e.status === "active" ? "invited" : u.status;
     await u.save();
     await revokeUserSessions(u._id, "password_reset_by_admin");
-    const invitation = await sendInvitation({ _id: u._id, name: u.name, email: u.email, companyId }, e.code);
+    const invitation = await sendInvitation({ _id: u._id, name: u.name, email: u.email, companyId }, e.code, "reset");
     await audit(req, { action: "employee.reset_password", entity: "Employee", entityId: e._id });
     res.json({ invitation });
   }),

@@ -47,6 +47,15 @@ class RootViewModel @Inject constructor(
     fun requestOpenTask(id: String?) { if (!id.isNullOrBlank()) _openTask.value = id }
     fun openTaskHandled() { _openTask.value = null }
 
+    /** The token of an employer's invitation / reset link the app was opened with (App Links). */
+    private val _invite = MutableStateFlow<String?>(null)
+    val invite: StateFlow<String?> = _invite
+    fun requestInvite(link: String?) {
+        val host = runCatching { java.net.URI(`in`.chefotech.chefotrack.field.BuildConfig.PORTAL_URL).host }.getOrNull()
+        `in`.chefotech.chefotrack.field.domain.InviteLink.token(link, host)?.let { _invite.value = it }
+    }
+    fun inviteHandled() { _invite.value = null }
+
     fun refreshUnread() {
         viewModelScope.launch {
             if (!account.isSignedIn()) return@launch

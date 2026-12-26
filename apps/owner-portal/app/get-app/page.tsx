@@ -2,9 +2,9 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Download, ShieldCheck, Smartphone } from "lucide-react";
 import { Logo } from "@/components/brand";
-import { FIELD_APP } from "@/lib/field-app";
+import { FIELD_APP, ON_PLAY_STORE, PLAY_STORE_URL } from "@/lib/field-app";
 
-/* Public page employees open from the owner's WhatsApp message: download the APK, install it, sign in. */
+/* Public page employees open from the owner's WhatsApp message: install the app (Google Play once live, else the APK), sign in. */
 
 export const metadata: Metadata = {
   title: "Get the ChefoTrack Field app",
@@ -37,12 +37,20 @@ export default async function GetAppPage({ searchParams }: { searchParams: Promi
           </div>
 
           <a
-            href={FIELD_APP.file}
-            download
+            href={ON_PLAY_STORE ? PLAY_STORE_URL : FIELD_APP.file}
+            {...(ON_PLAY_STORE ? {} : { download: true })}
             className="mt-6 flex w-full items-center justify-center gap-2 rounded-xl bg-brand-600 px-4 py-3.5 text-base font-semibold text-white shadow-sm transition-colors hover:bg-brand-700"
           >
-            <Download className="size-5" /> Download the app
+            <Download className="size-5" /> {ON_PLAY_STORE ? "Get it on Google Play" : "Download the app"}
           </a>
+          {ON_PLAY_STORE && (
+            <p className="mt-2 text-center text-xs text-muted">
+              No Google Play on this phone?{" "}
+              <a href={FIELD_APP.file} download className="font-medium text-brand-600 hover:underline">
+                Download the APK
+              </a>
+            </p>
+          )}
 
           {code && (
             <div className="mt-5 rounded-xl border border-line bg-surface/60 p-4 text-center">
@@ -52,15 +60,26 @@ export default async function GetAppPage({ searchParams }: { searchParams: Promi
           )}
 
           <ol className="mt-6 space-y-3 text-[15px] leading-relaxed text-slate-700">
-            <Step n={1}>
-              Tap <b>Download the app</b>. If Chrome warns about the file, tap <b>Download anyway</b>.
+            {ON_PLAY_STORE ? (
+              <Step n={1}>
+                Tap <b>Get it on Google Play</b>, then <b>Install</b>.
+              </Step>
+            ) : (
+              <>
+                <Step n={1}>
+                  Tap <b>Download the app</b>. If Chrome warns about the file, tap <b>Download anyway</b>.
+                </Step>
+                <Step n={2}>
+                  Open the downloaded file. If asked, allow <b>Install unknown apps</b> for Chrome (or your file manager), then tap <b>Install</b>.
+                </Step>
+              </>
+            )}
+            <Step n={ON_PLAY_STORE ? 2 : 3}>
+              Tap the link your manager sent you (WhatsApp, SMS or e-mail). It opens the app: choose a password and you are signed in.
             </Step>
-            <Step n={2}>
-              Open the downloaded file. If asked, allow <b>Install unknown apps</b> for Chrome (or your file manager), then tap <b>Install</b>.
-            </Step>
-            <Step n={3}>
-              Open ChefoTrack Field and sign in with the company code
-              {code ? ` ${code}` : ""} and your employee ID, or your e-mail. Your manager sends you the link to set your password.
+            <Step n={ON_PLAY_STORE ? 3 : 4}>
+              Next time, sign in with the company code{code ? ` ${code}` : ""} and your employee ID, or your e-mail. Forgot your password? Tap{" "}
+              <b>Forgot password?</b> in the app, or ask your manager for a new link.
             </Step>
           </ol>
 

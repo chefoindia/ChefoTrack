@@ -36,7 +36,7 @@
         android:networkSecurityConfig="@xml/network_security_config"
         android:supportsRtl="true"
         android:theme="@style/Theme.ChefoTrack.Starting"
-        tools:targetApi="35">
+        tools:targetApi="36">
 
         <activity
             android:name=".MainActivity"
@@ -47,6 +47,17 @@
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <!-- The employer's invitation / password-reset link opens the app's "Set your password"
+                 screen (Android App Links; verified by https://<portal>/.well-known/assetlinks.json).
+                 Without the app the same link opens the website. -->
+            <intent-filter android:autoVerify="true">
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="https" />
+                <data android:host="${portalHost}" />
+                <data android:path="/activate" />
             </intent-filter>
         </activity>
 

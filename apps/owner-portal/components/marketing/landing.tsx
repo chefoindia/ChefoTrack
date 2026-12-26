@@ -40,7 +40,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { API_BASE } from "@/lib/api";
-import { FIELD_APP } from "@/lib/field-app";
+import { FIELD_APP, INSTALL_URL, ON_PLAY_STORE } from "@/lib/field-app";
 import { cn } from "@/lib/utils";
 import { Logo } from "@/components/brand";
 import { HeroDemo } from "./hero-demo";
@@ -709,8 +709,8 @@ function DownloadPanel({ t }: { t: Copy }) {
         </div>
         <div className="flex shrink-0 flex-col gap-3 sm:flex-row lg:flex-col">
           <a
-            href={FIELD_APP.file}
-            download
+            href={INSTALL_URL}
+            {...(ON_PLAY_STORE ? { target: "_blank", rel: "noreferrer" } : { download: true })}
             className="inline-flex items-center justify-center gap-2.5 rounded-xl bg-accent-500 px-7 py-4 text-lg font-bold text-ink shadow-lg shadow-black/20 hover:bg-accent-400"
           >
             <Download className="size-5" /> {t.download.button}

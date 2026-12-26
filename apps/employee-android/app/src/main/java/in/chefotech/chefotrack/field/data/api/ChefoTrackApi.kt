@@ -137,6 +137,13 @@ interface AuthApi {
     @POST("auth/reset-password")
     suspend fun resetPassword(@Body body: ResetPasswordRequest): ResetPasswordResponse
 
+    /* Joining from the employer's link (new invitation, or a password reset by the employer). */
+    @GET("employees/activate/info")
+    suspend fun activateInfo(@Query("token") token: String): ActivateInfoResponse
+
+    @POST("employees/activate")
+    suspend fun activate(@Body body: ActivateRequest): ActivateResponse
+
     /** Reachability probe for Diagnostics (any HTTP answer means the server is reachable). */
     @GET("/health")
     suspend fun ping(): retrofit2.Response<okhttp3.ResponseBody>

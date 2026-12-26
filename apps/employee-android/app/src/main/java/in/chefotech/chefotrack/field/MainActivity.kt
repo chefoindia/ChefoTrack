@@ -35,6 +35,8 @@ class MainActivity : ComponentActivity() {
         splash.setKeepOnScreenCondition { false }
         enableEdgeToEdge()
         root.requestOpenTask(intent?.getStringExtra(`in`.chefotech.chefotrack.field.tracking.Notifications.EXTRA_TASK_ID))
+        // Only a fresh launch: after rotation the link was already handled.
+        if (savedInstanceState == null) root.requestInvite(intent?.dataString)
         setContent {
             ChefoTrackTheme {
                 val start by root.start.collectAsStateWithLifecycle()
@@ -52,9 +54,10 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    /** A task notification tapped while the app is already open. */
+    /** A task notification, or an employer's invitation link, tapped while the app is already open. */
     override fun onNewIntent(intent: android.content.Intent) {
         super.onNewIntent(intent)
         root.requestOpenTask(intent.getStringExtra(`in`.chefotech.chefotrack.field.tracking.Notifications.EXTRA_TASK_ID))
+        root.requestInvite(intent.dataString)
     }
 }

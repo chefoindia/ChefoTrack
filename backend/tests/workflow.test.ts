@@ -137,9 +137,18 @@ describe("ChefoTrack end-to-end workflow", () => {
 
   it("7. the employee activates the account and signs in to ChefoTrack Field", async () => {
     const before = await api().post("/api/v1/auth/login").send({ identifier: "EMP001", companyCode: S.companyCode, password: "x", platform: "android" });
-    expect(before.status).toBe(401);
+    expect(before.status).toBe(403);
+    expect(before.body.error.code).toBe("NOT_ACTIVATED");
+    // The invitation page greets the employee without using the link up.
+    const info = await api().get("/api/v1/employees/activate/info").query({ token: tokenFrom(S.invite) });
+    expect(info.status).toBe(200);
+    expect(info.body).toMatchObject({ name: "Ravi Field", companyCode: S.companyCode, employeeCode: "EMP001", role: "employee" });
+    const bad = await api().get("/api/v1/employees/activate/info").query({ token: "not-a-real-token-123" });
+    expect(bad.status).toBe(400);
     const act = await api().post("/api/v1/employees/activate").send({ token: tokenFrom(S.invite), password: "Field@1234", confirmPassword: "Field@1234" });
     expect(act.status).toBe(200);
+    // What the app needs to sign the employee in straight after activation.
+    expect(act.body.login).toMatchObject({ companyCode: S.companyCode, employeeCode: "EMP001", email: "ravi@acme.test" });
     const web = await api().post("/api/v1/auth/login").send({ identifier: "ravi@acme.test", password: "Field@1234" });
     expect(web.status).toBe(403);
     expect(web.body.error.code).toBe("USE_FIELD_APP");

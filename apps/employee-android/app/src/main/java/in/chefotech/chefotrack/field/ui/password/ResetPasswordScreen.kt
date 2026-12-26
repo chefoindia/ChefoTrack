@@ -131,6 +131,12 @@ private fun EmailStep(ui: ResetUi, vm: ForgotPasswordViewModel, submit: () -> Un
         modifier = Modifier.fillMaxWidth(),
     )
     LoadingButton("Send code", ui.loading, onClick = submit)
+    Text(
+        "No e-mail on your account? Ask your employer to reset your password in ChefoTrack. " +
+            "They will send you a link (WhatsApp or SMS): tap it to choose a new password.",
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
 }
 
 @Composable

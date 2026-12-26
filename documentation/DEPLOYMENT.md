@@ -35,11 +35,10 @@ docker compose -f infrastructure/docker/docker-compose.yml --env-file backend/.e
 ```
 
 ## Android release
-1. Set `chefotrack.apiBaseUrl=https://api.track.example.com/` (see the app README).
-2. Add `app/google-services.json` for FCM.
-3. Create an upload keystore (kept outside the repo) and sign `bundleRelease`; publish on Play with the
-   background-location declaration and a video showing the in-app tracking notice (Google Play policy
-   for `ACCESS_BACKGROUND_LOCATION` and `FOREGROUND_SERVICE_LOCATION`).
+The app already points at the live API (`https://chefotrack-api-v0yq.onrender.com/`, in
+`apps/employee-android/gradle.properties`). `./gradlew bundleRelease` builds the signed bundle; the full
+Google Play checklist (listing, Data safety, background-location declaration, App Links) is in
+[`PLAY_STORE.md`](PLAY_STORE.md). Add `app/google-services.json` to turn on Firebase push.
 
 ## Operations
 - Health: `GET /health` (503 if MongoDB is down).

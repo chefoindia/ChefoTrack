@@ -41,6 +41,13 @@ export async function consumeOneTime(purpose: "verify_email" | "reset_password" 
   return t;
 }
 
+/** Look at a one-time token without using it up (e.g. to greet the person on the invitation page). */
+export async function peekOneTime(purpose: "verify_email" | "reset_password" | "invite", token: string) {
+  const t = await OneTimeToken.findOne({ tokenHash: sha256(token), purpose, usedAt: null, expiresAt: { $gt: new Date() } }).lean();
+  if (!t) throw badRequest("This link is invalid or has expired. Ask for a new one.", undefined, "TOKEN_EXPIRED");
+  return t;
+}
+
 /* ---------- four-digit e-mail codes ---------- */
 export const CODE_TTL_S = 600;
 export const CODE_RESEND_S = 60;
@@ -260,7 +267,12 @@ export async function login(input: z.infer<typeof loginSchema>) {
     user = emp?.userId ? await User.findById(emp.userId).select("+passwordHash") : null;
   }
   const fail = unauthorized("Incorrect login details.", "BAD_CREDENTIALS");
-  if (!user || !user.passwordHash) throw fail;
+  if (!user) throw fail;
+  // No password yet (new invitation, or the employer reset it): say so, so the person knows to use the link.
+  if (!user.passwordHash) {
+    if (user.status === "invited") throw forbidden("Set your password from the link your employer sent you first.", "NOT_ACTIVATED");
+    throw fail;
+  }
   if (user.lockedUntil && user.lockedUntil > new Date()) {
     throw new AppError(429, "ACCOUNT_LOCKED", `Too many attempts. Try again after ${Math.ceil((user.lockedUntil.getTime() - Date.now()) / 60000)} minutes.`);
   }

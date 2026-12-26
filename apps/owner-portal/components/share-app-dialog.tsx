@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { Check, Copy, Download, ExternalLink, MessageCircle, Smartphone } from "lucide-react";
 import { useAuth } from "@/lib/auth";
-import { FIELD_APP, fieldAppMessage, fieldAppPage } from "@/lib/field-app";
+import { FIELD_APP, INSTALL_URL, ON_PLAY_STORE, fieldAppMessage, fieldAppPage } from "@/lib/field-app";
 import { copyText } from "@/lib/utils";
 import { Dialog } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
@@ -75,8 +75,8 @@ export function ShareAppDialog({ open, onOpenChange }: { open: boolean; onOpenCh
             {copied === "msg" ? <Check className="text-emerald-600" /> : <Copy />} Copy message
           </Button>
           <Button asChild variant="outline">
-            <a href={FIELD_APP.file} download>
-              <Download /> Download APK
+            <a href={INSTALL_URL} {...(ON_PLAY_STORE ? { target: "_blank", rel: "noreferrer" } : { download: true })}>
+              <Download /> {ON_PLAY_STORE ? "Open on Google Play" : "Download APK"}
             </a>
           </Button>
         </div>

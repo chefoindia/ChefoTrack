@@ -33,13 +33,15 @@ The base URL is compiled in as `BuildConfig.API_BASE_URL`. Set it in `local.prop
 
 | Where the app runs | `chefotrack.apiBaseUrl` |
 |---|---|
-| Android emulator, backend on this PC (default) | `http://10.0.2.2:5070/` |
+| Production, the live API on Render (default for every build) | `https://chefotrack-api-v0yq.onrender.com/` |
+| Android emulator, backend on this PC | `http://10.0.2.2:5070/` |
 | Real phone over USB (`adb reverse tcp:5070 tcp:5070`) | `http://127.0.0.1:5070/` |
 | Real phone on the same Wi-Fi as the PC | `http://<PC-LAN-IP>:5070/` (e.g. `http://192.168.1.20:5070/`) — allow port 5070 in the Windows firewall |
-| Production | `https://api.your-domain/` |
 
-`chefotrack.portalUrl` (default `http://10.0.2.2:3060/`) is the Owner portal, named in the
-`USE_OWNER_PORTAL` sign-in message.
+`chefotrack.portalUrl` (default `https://track.chefo.in/`) is the Owner portal, named in the
+`USE_OWNER_PORTAL` sign-in message. Its host is also where invitation links
+(`https://track.chefo.in/activate?token=…`) open the app's **Set your password** screen (Android App
+Links). Publishing on Google Play: see [`documentation/PLAY_STORE.md`](../../documentation/PLAY_STORE.md).
 
 **Clear-text HTTP** is allowed only in **debug** builds and only for `10.0.2.2`, `localhost`,
 `127.0.0.1` and the host of `chefotrack.apiBaseUrl` when that is `http://`. The

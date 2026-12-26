@@ -69,7 +69,9 @@ describe("e-mail codes", () => {
     S.empId = emp.body.employee._id;
 
     const before = await api().post("/api/v1/auth/login").send({ identifier: "esha@codes.test", password: "Whatever1", platform: "android" });
-    expect(before.status).toBe(401);
+    // No password yet: the app is told to use the invitation, not "wrong password".
+    expect(before.status).toBe(403);
+    expect(before.body.error.code).toBe("NOT_ACTIVATED");
 
     const req1 = await api().post("/api/v1/auth/otp/request").send({ email: "esha@codes.test", purpose: "activate" });
     const code = req1.body.devCode as string;

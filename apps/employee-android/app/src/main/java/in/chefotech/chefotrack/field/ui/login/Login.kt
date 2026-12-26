@@ -168,13 +168,15 @@ class LoginViewModel @Inject constructor(
         return when (e?.code) {
             Contract.ErrorCode.BAD_CREDENTIALS -> LoginError(
                 msg,
-                if (employeeIdMode) "Check the company code, employee ID and password." else "Check the e-mail or mobile number and the password.",
+                (if (employeeIdMode) "Check the company code, employee ID and password." else "Check the e-mail or mobile number and the password.") +
+                    " Forgot it? Reset it with your e-mail, or ask your employer to send you a reset link.",
                 LoginFix.RESET_PASSWORD,
             )
             Contract.ErrorCode.ACCOUNT_LOCKED -> LoginError(msg, "This protects your account. Wait, then try again, or reset your password.", LoginFix.RESET_PASSWORD)
             Contract.ErrorCode.NOT_ACTIVATED -> LoginError(
-                "Your account is not activated yet",
-                "Activate it with a 4-digit code we e-mail you.",
+                "Set your password first",
+                "Tap the link your employer sent you (WhatsApp, SMS or e-mail) to choose a password. " +
+                    "Have an e-mail on your account? We can e-mail you a 4-digit code instead.",
                 LoginFix.SET_PASSWORD,
             )
             Contract.ErrorCode.USE_OWNER_PORTAL -> LoginError(msg, "Owners, admins and supervisors use the ChefoTrack Owner portal in a browser: ${BuildConfig.PORTAL_URL}")

@@ -4,7 +4,7 @@ import { useState } from "react";
 import { Check, Copy, ExternalLink, MessageCircle } from "lucide-react";
 import type { Invitation } from "@/lib/types";
 import { copyText } from "@/lib/utils";
-import { fieldAppPage } from "@/lib/field-app";
+import { ON_PLAY_STORE, PLAY_STORE_URL, fieldAppPage } from "@/lib/field-app";
 import { Dialog } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -19,6 +19,7 @@ export function InvitationDialog({
   name,
   kind,
   title,
+  reset = false,
 }: {
   open: boolean;
   onOpenChange: (o: boolean) => void;
@@ -26,12 +27,16 @@ export function InvitationDialog({
   name: string;
   kind: "employee" | "staff";
   title?: string;
+  /** The employer reset this person's password (the link chooses a new one). */
+  reset?: boolean;
 }) {
   const [copied, setCopied] = useState(false);
   if (!invitation) return null;
   const msg =
-    kind === "employee"
-      ? `Hello ${name}, you're invited to ChefoTrack. Set your password here: ${invitation.link}\n\nThen install the ChefoTrack Field app from ${fieldAppPage(typeof window === "undefined" ? "" : window.location.origin, invitation.companyCode)} and sign in with company code ${invitation.companyCode} and employee ID ${invitation.employeeCode ?? ""}. The link is valid for ${invitation.expiresInHours} hours.`
+    kind === "employee" && reset
+      ? `Hello ${name}, your ChefoTrack password was reset. Tap this link on your phone and choose a new password. You're signed in straight away: ${invitation.link}\n\nYour sign-in: company code ${invitation.companyCode}, employee ID ${invitation.employeeCode ?? ""}. The link works once and is valid for ${invitation.expiresInHours} hours.`
+      : kind === "employee"
+      ? `Hello ${name}, you're invited to ChefoTrack.\n\n1. Install the ChefoTrack Field app: ${ON_PLAY_STORE ? PLAY_STORE_URL : fieldAppPage(typeof window === "undefined" ? "" : window.location.origin, invitation.companyCode)}\n2. Tap this link on your phone and choose a password. You're signed in straight away: ${invitation.link}\n\nYour sign-in: company code ${invitation.companyCode}, employee ID ${invitation.employeeCode ?? ""}. The link works once and is valid for ${invitation.expiresInHours} hours.`
       : `Hello ${name}, you're invited to the ChefoTrack Owner portal. Set your password here: ${invitation.link}\n\nThe link is valid for ${invitation.expiresInHours} hours.`;
   const copy = async (text: string) => {
     if (await copyText(text)) {
@@ -50,7 +55,7 @@ export function InvitationDialog({
     >
       <div className="space-y-4">
         <div>
-          <p className="mb-1.5 text-xs font-medium text-muted">Activation link (valid {invitation.expiresInHours} h)</p>
+          <p className="mb-1.5 text-xs font-medium text-muted">{reset ? "New password link" : "Activation link"} (valid {invitation.expiresInHours} h)</p>
           <div className="flex gap-2">
             <Input readOnly value={invitation.link} onFocus={(e) => e.currentTarget.select()} aria-label="Activation link" className="font-mono text-xs" />
             <Button variant="outline" size="icon" onClick={() => copy(invitation.link)} aria-label="Copy link">
@@ -81,7 +86,7 @@ export function InvitationDialog({
           </Button>
         </div>
         {kind === "employee" && (
-          <p className="text-xs text-muted">After setting a password they sign in to ChefoTrack Field (Android) with the company code and employee ID, or their e-mail.</p>
+          <p className="text-xs text-muted">On their phone the link opens ChefoTrack Field (or the website if the app is not installed yet). After choosing a password they are signed in; later they sign in with the company code and employee ID, or their e-mail.</p>
         )}
       </div>
     </Dialog>

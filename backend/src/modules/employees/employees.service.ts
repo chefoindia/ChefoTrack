@@ -15,22 +15,35 @@ export interface Invitation {
 }
 
 /** Make (or re-make) an invitation. The link is returned so the owner can share it by WhatsApp/SMS when there is no e-mail. */
-export async function sendInvitation(user: { _id: Types.ObjectId; name: string; email?: string | null; companyId: Types.ObjectId }, employeeCode?: string): Promise<Invitation> {
+export async function sendInvitation(
+  user: { _id: Types.ObjectId; name: string; email?: string | null; companyId: Types.ObjectId },
+  employeeCode?: string,
+  reason: "invite" | "reset" = "invite",
+): Promise<Invitation> {
   const company = await Company.findById(user.companyId, { name: 1, code: 1 }).lean();
   if (!company) throw notFound("Company");
   const hours = 72;
   const token = await issueOneTime("invite", user._id, user.companyId, hours);
+  // On a phone with ChefoTrack Field installed this link opens the app (Android App Links); otherwise the website.
   const link = `${env.OWNER_PORTAL_URL}/activate?token=${token}`;
+  const getApp = `${env.OWNER_PORTAL_URL}/get-app?c=${encodeURIComponent(company.code)}`;
   let emailed = false;
   if (user.email) {
-    const howToLogin = employeeCode
-      ? `<p><b>Two ways to start:</b></p><ol><li>Tap the button below and set your password, <i>or</i></li><li>Install <b>ChefoTrack Field</b>, tap <b>First time? Set your password</b>, enter this e-mail and the 4-digit code we send you.</li></ol><p>Then sign in to ChefoTrack Field with this e-mail and your password (or company code <b>${company.code}</b> and employee ID <b>${employeeCode}</b>).</p>`
-      : `<p>After you set your password, sign in at <a href="${env.OWNER_PORTAL_URL}/login">${env.OWNER_PORTAL_URL}</a>.</p>`;
+    const signIn = employeeCode
+      ? `<p>Sign in to ChefoTrack Field with this e-mail, or with company code <b>${esc(company.code)}</b> and employee ID <b>${esc(employeeCode)}</b>.</p>`
+      : `<p>Then sign in at <a href="${env.OWNER_PORTAL_URL}/login">${env.OWNER_PORTAL_URL}</a>.</p>`;
+    const steps = employeeCode
+      ? `<ol><li>Install <b>ChefoTrack Field</b> from Google Play: <a href="${getApp}">${getApp}</a></li><li>Tap the button below on your phone and choose a password. You are signed in straight away.</li></ol>`
+      : "";
+    const reset = reason === "reset";
     const m = await sendMail(
       user.email,
-      `${company.name} invited you to ChefoTrack`,
-      `You are invited to join ${esc(company.name)} on ChefoTrack`,
-      `<p>Dear ${esc(user.name)},</p><p><b>${esc(company.name)}</b> uses ChefoTrack for attendance and field work, and has invited you to join. Welcome to the team.</p>${howToLogin}${button(link, "Activate your account")}<p>This invitation is valid for ${hours} hours. If it expires, please ask ${esc(company.name)} to send a new one.</p>`,
+      reset ? `${company.name} reset your ChefoTrack password` : `${company.name} invited you to ChefoTrack`,
+      reset ? "Choose a new password" : `You are invited to join ${esc(company.name)} on ChefoTrack`,
+      (reset
+        ? `<p>Dear ${esc(user.name)},</p><p><b>${esc(company.name)}</b> has reset the password of your ChefoTrack account. Your old password no longer works. Please choose a new one with the button below.</p>`
+        : `<p>Dear ${esc(user.name)},</p><p><b>${esc(company.name)}</b> uses ChefoTrack for attendance and field work, and has invited you to join. Welcome to the team.</p>${steps}`) +
+        `${button(link, reset ? "Choose a new password" : "Set my password")}${signIn}<p>This link is valid for ${hours} hours and works once. If it expires, please ask ${esc(company.name)} to send a new one.</p>`,
       link,
     );
     emailed = m.sent;
