@@ -36,16 +36,12 @@ acts as the **upload key** only.
 
 ## 3. Turn on "open invitation links in the app" (App Links)
 
-After the first upload: Play Console → **Test and release → App integrity → App signing** → copy the
-**SHA-256 certificate fingerprint** of the *App signing key*. In Vercel (owner portal project) →
-Settings → Environment Variables, add:
-
-| Name | Value |
-|---|---|
-| `ANDROID_APP_SHA256` | the fingerprint, e.g. `AB:CD:…` (several: comma-separated) |
-
-Redeploy. Check `https://track.chefo.in/.well-known/assetlinks.json` lists it. The upload key is already
-in the file, so APKs from the website verify too.
+**Done (26 Dec 2026).** Play's app signing key
+(`DD:21:BA:A3:…:D6:B4:4A:F8`, from Play Console → Protected with Play → App signing) is in
+`apps/owner-portal/app/.well-known/assetlinks.json/route.ts` next to the upload key, so
+`https://track.chefo.in/.well-known/assetlinks.json` verifies both Play installs and website APKs.
+If Play ever rotates the key, add the new fingerprint there or in `ANDROID_APP_SHA256` on Vercel
+(comma-separated).
 
 Even before this step, the website's **Open in the app** button works on Android (it uses an
 `intent://` link), so employees are never stuck.
@@ -71,8 +67,8 @@ Even before this step, the website's **Open in the app** button works on Android
 
 - **Category:** Business · **Contact e-mail:** chefoindia25@gmail.com · **Phone:** +91 99381 79834
 - **Privacy policy:** https://track.chefo.in/privacy
-- **Graphics:** icon 512×512 (from `documentation/chefotech_logo.png`), feature graphic 1024×500, and at
-  least 2 phone screenshots (sign-in, Today with check-in, History, Leaves).
+- **Graphics:** `documentation/play-store/icon-512.png` and `feature-graphic-1024x500.png` (made from
+  `chefotech_logo.png`), plus at least 2 phone screenshots (sign-in, Today with check-in, History, Leaves).
 
 ## 5. App content (Policy → App content)
 
