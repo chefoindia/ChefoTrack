@@ -68,7 +68,11 @@ Even before this step, the website's **Open in the app** button works on Android
 - **Category:** Business · **Contact e-mail:** chefoindia25@gmail.com · **Phone:** +91 99381 79834
 - **Privacy policy:** https://track.chefo.in/privacy
 - **Graphics:** `documentation/play-store/icon-512.png` and `feature-graphic-1024x500.png` (made from
-  `chefotech_logo.png`), plus at least 2 phone screenshots (sign-in, Today with check-in, History, Leaves).
+  `chefotech_logo.png`), and six phone screenshots `phone-1.png` … `phone-6.png` (Today, checked in,
+  Leaves, Apply for leave, location notice, sign-in), uploaded 26 Dec 2026. They were taken on a real phone
+  as the REVIEW1 demo employee and framed at 1080×1920 (Play rejects the phone's 20:9 ratio). The
+  status bar is hidden, and the check-in address and the map around the pin are blurred, because they show
+  where the phone was.
 
 ## 5. App content (Policy → App content)
 
