@@ -4,24 +4,25 @@ import { useRef, useState } from "react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
-import { ArrowLeft, Ban, CheckCircle2, ClipboardList, FilePlus2, Paperclip, Pause, Pencil, Play, Plus, Ruler, Upload, XCircle, CalendarClock } from "lucide-react";
+import { ArrowLeft, Ban, RotateCcw, Trash2, CheckCircle2, ClipboardList, FilePlus2, Paperclip, Pause, Pencil, Play, Plus, Ruler, Upload, XCircle, CalendarClock } from "lucide-react";
 import { api, ApiError, errorMessage } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { useApiMutation, useEmployeeOptions, useFeatureOn } from "@/lib/queries";
-import { API, approvalMethodLabel, inr, invoiceStatus, methodLabel, paymentStatus, useBillingOn, useBizMeta, useCatalog, workOrderStatus, type Payment, type WorkOrder } from "@/lib/business";
-import { ApprovalDialog, approvalBody, BizPage, HistoryList, KV, Note, PartyBlock, PdfButtons, ReasonDialog, TotalsBox } from "@/components/business/bits";
-import { LinesEditor, LinesTable, commercialPayload, emptyCommercial, validateCommercial, type CommercialDraft } from "@/components/business/lines-editor";
+import { API, approvalMethodLabel, inr, pct, rupeesInput, toPaise, type Line, invoiceStatus, methodLabel, paymentStatus, useBillingOn, useBizMeta, useCatalog, workOrderStatus, type Payment, type WorkOrder } from "@/lib/business";
+import { ApprovalDialog, approvalBody, BizPage, HistoryList, KV, MoneyInput, Note, PartyBlock, PdfButtons, ReasonDialog, TotalsBox } from "@/components/business/bits";
+import { LinesEditor, commercialPayload, emptyCommercial, validateCommercial, type CommercialDraft } from "@/components/business/lines-editor";
 import { Avatar } from "@/components/ui/avatar";
 import { Badge, StatusBadge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardBody, CardHeader, PageHeader } from "@/components/ui/card";
 import { Dialog } from "@/components/ui/dialog";
-import { Field, Input, Textarea } from "@/components/ui/input";
+import { Field, Input, Select, Textarea } from "@/components/ui/input";
 import { MultiSelect } from "@/components/ui/multi-select";
 import { Checkbox } from "@/components/ui/switch";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ErrorState } from "@/components/ui/states";
 import { toast } from "@/components/ui/toast";
+import { cn } from "@/lib/utils";
 
 interface Resp {
   workOrder: WorkOrder;
@@ -39,7 +40,7 @@ export default function WorkOrderPage() {
   );
 }
 
-type Dlg = "" | "edit" | "actuals" | "additional" | "approve" | "decline" | "complete" | "hold" | "cancel" | "tasks" | "schedule";
+type Dlg = "" | "edit" | "actuals" | "additional" | "approve" | "decline" | "complete" | "hold" | "cancel" | "tasks" | "schedule" | "line" | "remove";
 
 function Detail() {
   const { id } = useParams<{ id: string }>();
@@ -49,12 +50,16 @@ function Detail() {
   const featureOn = useFeatureOn();
   const [dlg, setDlg] = useState<Dlg>("");
   const [picked, setPicked] = useState<string[]>([]);
+  const [lineId, setLineId] = useState("");
+  const meta = useBizMeta();
+  const needsApproval = !!meta.data?.defaults?.additionalWorkNeedsApproval;
   const fileRef = useRef<HTMLInputElement>(null);
   const [uploading, setUploading] = useState(false);
   const key = ["biz", "work-order", id];
   const q = useQuery({ queryKey: key, queryFn: () => api.get<Resp>(`${API}/work-orders/${id}`) });
   const close = () => setDlg("");
   const act = useApiMutation((v: { path: string; body?: unknown }) => api.post<{ workOrder: WorkOrder; created?: number }>(`${API}/work-orders/${id}${v.path}`, v.body ?? {}), { invalidate: [key, ["biz", "work-orders"]], onSuccess: () => close() });
+  const patchLine = useApiMutation((v: { itemId: string; body: unknown }) => api.patch<{ workOrder: WorkOrder; changed: boolean }>(`${API}/work-orders/${id}/items/${v.itemId}`, v.body), { invalidate: [key, ["biz", "work-orders"]], onSuccess: () => close() });
   const run = (path: string, body: unknown, ok: string) => act.mutate({ path, body }, { onSuccess: () => toast.success(ok) });
   const status = (s: string, extra: Record<string, unknown> = {}, ok = "Status updated") => run("/status", { status: s, ...extra }, ok);
 
@@ -64,8 +69,8 @@ function Detail() {
   const manage = on && can("workorders.manage");
   const live = !["cancelled"].includes(w.status) && !invoices.some((i) => i.status !== "cancelled" && i.status !== "draft");
   const invoiced = invoices.some((i) => i.status !== "cancelled");
-  const pending = w.items.filter((l) => l.approvalStatus === "pending");
-  const hasActual = w.items.some((l) => l.actualQuantity != null);
+  const pending = w.items.filter((l) => l.approvalStatus === "pending" && !l.removed);
+  const line = w.items.find((l) => l._id === lineId);
   const received = advances.filter((p) => p.status === "confirmed").reduce((a, p) => a + p.amount - (p.refundedAmount ?? 0), 0);
   const changed = w.quotationId && w.quotedTotal !== w.totals.grandTotal;
 
@@ -198,7 +203,7 @@ function Detail() {
           <Card>
             <CardHeader
               title="Work"
-              description={hasActual ? "Where the done quantity differs from the quote, the done quantity is billed." : "Record the quantities actually done if they differ from the quote."}
+              description="Change it to match the work actually done: edit a line, remove what was not used, add extra work. Every change is kept in the history."
               actions={
                 manage &&
                 live && (
@@ -206,61 +211,43 @@ function Detail() {
                     <Button size="sm" variant="outline" onClick={() => setDlg("actuals")}>
                       <Ruler /> Actual quantities
                     </Button>
-                    {w.status !== "completed" && (
-                      <Button size="sm" variant="secondary" onClick={() => setDlg("additional")}>
-                        <Plus /> Additional work
-                      </Button>
-                    )}
+                    <Button size="sm" variant="secondary" onClick={() => setDlg("additional")}>
+                      <Plus /> Add work
+                    </Button>
                   </div>
                 )
               }
             />
-            <LinesTable items={w.items.filter((l) => l.source !== "additional")} taxMode={w.taxMode} showActual />
-            {w.items.some((l) => l.source === "additional") && (
-              <div className="border-t border-line">
-                <div className="flex flex-wrap items-center justify-between gap-2 px-4 pb-1 pt-4">
-                  <p className="text-sm font-semibold text-ink">Additional work</p>
-                  {pending.length > 0 && on && (
-                    <div className="flex gap-2">
-                      {can("quotations.approve") && (
-                        <Button size="sm" disabled={!picked.length} onClick={() => setDlg("approve")}>
-                          <CheckCircle2 /> Customer approved
-                        </Button>
-                      )}
-                      <Button size="sm" variant="outline" disabled={!picked.length} onClick={() => setDlg("decline")}>
-                        <XCircle /> Declined
+            <WorkLines
+              w={w}
+              editable={!!(manage && live)}
+              picked={picked}
+              setPicked={setPicked}
+              onEdit={(id) => (setLineId(id), setDlg("line"))}
+              onRemove={(id) => (setLineId(id), setDlg("remove"))}
+              onRestore={(id) => act.mutate({ path: `/items/${id}/restore` }, { onSuccess: () => toast.success("Line put back") })}
+            />
+            {pending.length > 0 && on && manage && live && (
+              <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line bg-amber-50/50 px-4 py-3">
+                <p className="text-sm text-amber-800">
+                  {pending.length} extra line(s) not billed yet. Tick them, then {needsApproval ? "record the customer's answer" : "add them to the bill"}.
+                </p>
+                <div className="flex gap-2">
+                  {needsApproval ? (
+                    can("quotations.approve") && (
+                      <Button size="sm" disabled={!picked.length} onClick={() => setDlg("approve")}>
+                        <CheckCircle2 /> Customer approved
                       </Button>
-                    </div>
+                    )
+                  ) : (
+                    <Button size="sm" disabled={!picked.length} loading={act.isPending} onClick={() => act.mutate({ path: "/additional/decide", body: { itemIds: picked, decision: "approve" } }, { onSuccess: () => (setPicked([]), toast.success("Added to the bill")) })}>
+                      <CheckCircle2 /> Add to bill
+                    </Button>
                   )}
+                  <Button size="sm" variant="outline" disabled={!picked.length} onClick={() => setDlg("decline")}>
+                    <XCircle /> {needsApproval ? "Declined" : "Don't bill"}
+                  </Button>
                 </div>
-                <ul className="divide-y divide-line">
-                  {w.items
-                    .filter((l) => l.source === "additional")
-                    .map((l) => (
-                      <li key={l._id} className="flex items-start gap-3 px-4 py-3 text-sm">
-                        {l.approvalStatus === "pending" ? (
-                          <Checkbox checked={picked.includes(l._id!)} onCheckedChange={(v) => setPicked((p) => (v ? [...p, l._id!] : p.filter((x) => x !== l._id)))} aria-label={`Select ${l.name}`} className="mt-0.5" />
-                        ) : (
-                          <span className="size-4" />
-                        )}
-                        <div className="min-w-0 flex-1">
-                          <p className="font-medium text-ink">
-                            {l.name} <span className="font-normal text-muted">· {l.quantity} {l.unit} × {inr(l.rate)}</span>
-                          </p>
-                          {l.description && <p className="text-xs text-muted">{l.description}</p>}
-                          {l.approval && (
-                            <p className="text-xs text-emerald-700">
-                              Approved by {l.approval.approverName} via {approvalMethodLabel(l.approval.method)}, {fmt.dateTime(l.approval.at)}
-                            </p>
-                          )}
-                        </div>
-                        <span className="text-right">
-                          <span className="block tabular-nums">{inr(l.taxable ?? 0)}</span>
-                          <Badge tone={l.approvalStatus === "approved" ? "success" : l.approvalStatus === "rejected" ? "neutral" : "warning"}>{l.approvalStatus === "pending" ? "Waiting approval" : l.approvalStatus === "approved" ? "Approved" : "Declined"}</Badge>
-                        </span>
-                      </li>
-                    ))}
-                </ul>
               </div>
             )}
           </Card>
@@ -398,7 +385,19 @@ function Detail() {
 
       <EditDialog open={dlg === "edit" || dlg === "schedule"} onOpenChange={(o) => !o && close()} w={w} onSave={(b) => act.mutate({ path: "", body: b }, { onSuccess: () => toast.success("Saved") })} loading={act.isPending} />
       <ActualsDialog open={dlg === "actuals"} onOpenChange={(o) => !o && close()} w={w} loading={act.isPending} onSave={(actuals) => act.mutate({ path: "", body: { actuals } }, { onSuccess: () => toast.success("Actual quantities saved") })} />
-      <AdditionalDialog open={dlg === "additional"} onOpenChange={(o) => !o && close()} loading={act.isPending} onSave={(body) => run("/additional", body, "Added. It waits for the customer's approval.")} />
+      <AdditionalDialog open={dlg === "additional"} onOpenChange={(o) => !o && close()} needsApproval={needsApproval} loading={act.isPending} onSave={(body) => run("/additional", body, needsApproval ? "Added. It waits for the customer's approval." : "Added to the bill")} />
+      <LineDialog open={dlg === "line"} onOpenChange={(o) => !o && close()} line={line} loading={patchLine.isPending} onSave={(body) => patchLine.mutate({ itemId: lineId, body }, { onSuccess: (d) => toast.success(d.changed ? "Line updated" : "Nothing changed") })} />
+      <ReasonDialog
+        open={dlg === "remove"}
+        onOpenChange={(o) => !o && close()}
+        title={`Remove ${line?.name ?? "this line"}?`}
+        description="It stays on the work order, struck through, and is not billed. You can put it back until the invoice is issued."
+        label="Why? (optional)"
+        required={false}
+        confirmLabel="Remove line"
+        loading={act.isPending}
+        onSubmit={(note) => act.mutate({ path: `/items/${lineId}/remove`, body: { note } }, { onSuccess: () => toast.success("Line removed") })}
+      />
       <ApprovalDialog
         open={dlg === "approve"}
         onOpenChange={(o) => !o && close()}
@@ -408,7 +407,7 @@ function Detail() {
         loading={act.isPending}
         onSubmit={(v) => act.mutate({ path: "/additional/decide", body: { itemIds: picked, decision: "approve", approval: approvalBody(v) } }, { onSuccess: () => (setPicked([]), toast.success("Approval recorded")) })}
       />
-      <ReasonDialog open={dlg === "decline"} onOpenChange={(o) => !o && close()} title="Customer declined the additional work" label="Reason (optional)" required={false} confirmLabel="Mark declined" loading={act.isPending} onSubmit={(reason) => act.mutate({ path: "/additional/decide", body: { itemIds: picked, decision: "reject", reason } }, { onSuccess: () => (setPicked([]), toast.success("Marked declined")) })} />
+      <ReasonDialog open={dlg === "decline"} onOpenChange={(o) => !o && close()} title={needsApproval ? "Customer declined the extra work" : "Don't bill these lines"} label="Reason (optional)" required={false} confirmLabel="Mark declined" loading={act.isPending} onSubmit={(reason) => act.mutate({ path: "/additional/decide", body: { itemIds: picked, decision: "reject", reason } }, { onSuccess: () => (setPicked([]), toast.success("Marked declined")) })} />
       <CompleteDialog open={dlg === "complete"} onOpenChange={(o) => !o && close()} pending={pending.length} today={fmt.today()} loading={act.isPending} onSave={(b) => status("completed", b, "Work order completed")} />
       <ReasonDialog open={dlg === "hold"} onOpenChange={(o) => !o && close()} title="Put on hold" label="Why?" required={false} tone="primary" confirmLabel="Put on hold" loading={act.isPending} onSubmit={(note) => status("on_hold", { note }, "On hold")} />
       <ReasonDialog open={dlg === "cancel"} onOpenChange={(o) => !o && close()} title={`Cancel ${w.number}?`} description="It stays on record as cancelled; its number is not reused." label="Reason" confirmLabel="Cancel work order" loading={act.isPending} onSubmit={(note) => status("cancelled", { note }, "Work order cancelled")} />
@@ -465,7 +464,7 @@ function EditDialog({ open, onOpenChange, w, onSave, loading }: { open: boolean;
 }
 
 function ActualsDialog({ open, onOpenChange, w, onSave, loading }: { open: boolean; onOpenChange: (o: boolean) => void; w: WorkOrder; onSave: (a: { itemId: string; actualQuantity: number | null }[]) => void; loading: boolean }) {
-  const lines = w.items.filter((l) => l.approvalStatus !== "rejected");
+  const lines = w.items.filter((l) => l.approvalStatus !== "rejected" && !l.removed);
   const init = () => Object.fromEntries(lines.map((l) => [l._id!, l.actualQuantity == null ? "" : String(l.actualQuantity)]));
   const [v, setV] = useState<Record<string, string>>(init);
   const [last, setLast] = useState(open);
@@ -521,7 +520,7 @@ function ActualsDialog({ open, onOpenChange, w, onSave, loading }: { open: boole
   );
 }
 
-function AdditionalDialog({ open, onOpenChange, onSave, loading }: { open: boolean; onOpenChange: (o: boolean) => void; onSave: (b: unknown) => void; loading: boolean }) {
+function AdditionalDialog({ open, onOpenChange, onSave, loading, needsApproval }: { open: boolean; onOpenChange: (o: boolean) => void; onSave: (b: unknown) => void; loading: boolean; needsApproval: boolean }) {
   const meta = useBizMeta();
   const catalog = useCatalog(open);
   const [d, setD] = useState<CommercialDraft>(() => emptyCommercial(meta.data));
@@ -541,8 +540,8 @@ function AdditionalDialog({ open, onOpenChange, onSave, loading }: { open: boole
       open={open}
       onOpenChange={onOpenChange}
       size="xl"
-      title="Additional work"
-      description="Extra work found on site. It is not billed until the customer approves it."
+      title="Add work"
+      description={needsApproval ? "Extra work found on site. It is billed once the customer approves it (Billing settings)." : "Extra work found on site. It is added to the bill straight away."}
       footer={
         <>
           <Button variant="outline" onClick={() => onOpenChange(false)} disabled={loading}>
@@ -557,7 +556,7 @@ function AdditionalDialog({ open, onOpenChange, onSave, loading }: { open: boole
               onSave({ items: commercialPayload(d).items, note });
             }}
           >
-            Add for approval
+            {needsApproval ? "Add for approval" : "Add to work order"}
           </Button>
         </>
       }
@@ -637,6 +636,207 @@ function TasksDialog({ open, onOpenChange, onSave, loading }: { open: boolean; o
         </Field>
         <Field label="Note to the team" htmlFor="tk-note">
           <Textarea id="tk-note" rows={3} value={note} onChange={(e) => setNote(e.target.value)} />
+        </Field>
+      </div>
+    </Dialog>
+  );
+}
+
+/* ---------------- the work lines ---------------- */
+
+function WorkLines({
+  w,
+  editable,
+  picked,
+  setPicked,
+  onEdit,
+  onRemove,
+  onRestore,
+}: {
+  w: WorkOrder;
+  editable: boolean;
+  picked: string[];
+  setPicked: (f: (p: string[]) => string[]) => void;
+  onEdit: (id: string) => void;
+  onRemove: (id: string) => void;
+  onRestore: (id: string) => void;
+}) {
+  const { fmt } = useAuth();
+  const gst = w.taxMode !== "none";
+  const order = [...w.items.filter((l) => l.source !== "additional"), ...w.items.filter((l) => l.source === "additional")];
+  return (
+    <div className="overflow-x-auto">
+      <table className="w-full min-w-[680px] text-sm">
+        <thead className="bg-surface/70 text-left text-xs text-muted">
+          <tr>
+            <th className="px-3 py-2 font-medium">Service</th>
+            <th className="px-3 py-2 text-right font-medium">Qty</th>
+            <th className="px-3 py-2 text-right font-medium">Rate</th>
+            {gst && <th className="px-3 py-2 text-right font-medium">GST</th>}
+            <th className="px-3 py-2 text-right font-medium">Amount</th>
+            {editable && <th className="w-20 px-3 py-2" aria-label="Actions" />}
+          </tr>
+        </thead>
+        <tbody className="divide-y divide-line">
+          {order.map((l) => {
+            const off = l.removed || l.approvalStatus === "rejected";
+            const qty = l.actualQuantity ?? l.quantity;
+            const waiting = l.approvalStatus === "pending" && !l.removed;
+            return (
+              <tr key={l._id} className={cn(waiting && "bg-amber-50/60", off && "text-muted")}>
+                <td className="px-3 py-2.5">
+                  <div className="flex items-start gap-2.5">
+                    {waiting && editable && (
+                      <Checkbox checked={picked.includes(l._id!)} onCheckedChange={(v) => setPicked((p) => (v ? [...p, l._id!] : p.filter((x) => x !== l._id)))} aria-label={`Select ${l.name}`} className="mt-0.5" />
+                    )}
+                    <div className="min-w-0">
+                      <p className={cn("font-medium", off ? "line-through" : "text-ink")}>{l.name}</p>
+                      {l.description && <p className="whitespace-pre-line text-xs text-muted">{l.description}</p>}
+                      {l.hsnSac && <p className="text-[11px] text-muted">HSN/SAC {l.hsnSac}</p>}
+                      <div className="mt-1 flex flex-wrap items-center gap-1.5">
+                        {l.source === "additional" && <Badge tone="info">Added on site</Badge>}
+                        {waiting && <Badge tone="warning">Not billed yet</Badge>}
+                        {l.approvalStatus === "rejected" && <Badge tone="neutral">Not billed</Badge>}
+                        {l.removed && <Badge tone="neutral">Removed{l.removedNote ? ` · ${l.removedNote}` : ""}</Badge>}
+                        {l.approval && (
+                          <span className="text-xs text-emerald-700">
+                            Approved by {l.approval.approverName} via {approvalMethodLabel(l.approval.method)}, {fmt.dateTime(l.approval.at)}
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                </td>
+                <td className={cn("px-3 py-2.5 text-right tabular-nums", off && "line-through")}>
+                  {qty} {l.unit}
+                  {l.actualQuantity != null && l.actualQuantity !== l.quantity && <span className="block text-[11px] text-amber-700 no-underline">quoted {l.quantity}</span>}
+                </td>
+                <td className={cn("px-3 py-2.5 text-right tabular-nums", off && "line-through")}>{inr(l.rate)}</td>
+                {gst && <td className={cn("px-3 py-2.5 text-right tabular-nums text-muted", off && "line-through")}>{pct(l.taxRateBp ?? 0)}</td>}
+                <td className={cn("px-3 py-2.5 text-right tabular-nums", off && "line-through")}>{inr(l.taxable ?? 0)}</td>
+                {editable && (
+                  <td className="px-2 py-2 text-right">
+                    {l.removed ? (
+                      <Button size="sm" variant="ghost" onClick={() => onRestore(l._id!)} aria-label={`Put back ${l.name}`}>
+                        <RotateCcw /> Put back
+                      </Button>
+                    ) : l.approvalStatus === "rejected" ? null : (
+                      <span className="inline-flex gap-0.5">
+                        <Button size="icon-sm" variant="ghost" onClick={() => onEdit(l._id!)} aria-label={`Edit ${l.name}`} title="Edit">
+                          <Pencil />
+                        </Button>
+                        <Button size="icon-sm" variant="ghost" className="text-danger-600 hover:text-danger-700" onClick={() => onRemove(l._id!)} aria-label={`Remove ${l.name}`} title="Remove">
+                          <Trash2 />
+                        </Button>
+                      </span>
+                    )}
+                  </td>
+                )}
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+/** Change one line: quantity, rate, GST, name, unit, HSN/SAC, description. Only what changed is sent. */
+function LineDialog({ open, onOpenChange, line, onSave, loading }: { open: boolean; onOpenChange: (o: boolean) => void; line?: Line; onSave: (b: Record<string, unknown>) => void; loading: boolean }) {
+  const meta = useBizMeta();
+  const rates = meta.data?.tax.rates ?? [0, 500, 1200, 1800, 2800];
+  const gst = meta.data?.tax.regime !== "none";
+  const init = () => ({
+    name: line?.name ?? "",
+    quantity: String(line ? (line.actualQuantity ?? line.quantity) : ""),
+    unit: line?.unit ?? "nos",
+    rate: rupeesInput(line?.rate ?? 0),
+    taxRateBp: line?.taxRateBp ?? 0,
+    hsnSac: line?.hsnSac ?? "",
+    description: line?.description ?? "",
+    note: "",
+  });
+  const [v, setV] = useState(init);
+  const [err, setErr] = useState<Record<string, string>>({});
+  const [last, setLast] = useState(open);
+  if (open !== last) {
+    setLast(open);
+    if (open) {
+      setV(init());
+      setErr({});
+    }
+  }
+  if (!line) return null;
+  const submit = () => {
+    const e: Record<string, string> = {};
+    const qty = Number(v.quantity);
+    if (!(qty > 0)) e.quantity = "More than 0";
+    const rate = toPaise(v.rate || "0");
+    if (rate === null) e.rate = "Enter an amount";
+    if (!v.name.trim()) e.name = "Required";
+    setErr(e);
+    if (Object.keys(e).length) return;
+    const b: Record<string, unknown> = {};
+    if (v.name.trim() !== line.name) b.name = v.name.trim();
+    if (qty !== (line.actualQuantity ?? line.quantity)) b.quantity = qty;
+    if (v.unit.trim() !== (line.unit ?? "nos")) b.unit = v.unit.trim();
+    if (rate !== line.rate) b.rate = rate;
+    if (v.taxRateBp !== (line.taxRateBp ?? 0)) b.taxRateBp = v.taxRateBp;
+    if (v.hsnSac.trim() !== (line.hsnSac ?? "")) b.hsnSac = v.hsnSac.trim();
+    if (v.description.trim() !== (line.description ?? "")) b.description = v.description.trim();
+    if (!Object.keys(b).length) return onOpenChange(false);
+    if (v.note.trim()) b.note = v.note.trim();
+    onSave(b);
+  };
+  return (
+    <Dialog
+      open={open}
+      onOpenChange={onOpenChange}
+      title={`Edit ${line.name}`}
+      description={line.source === "quotation" ? `Quoted: ${line.quantity} ${line.unit} × ${inr(line.rate)}. The quote stays as it was; the work order and its invoice use what you set here.` : "Change it to match the work actually done."}
+      footer={
+        <>
+          <Button variant="outline" onClick={() => onOpenChange(false)} disabled={loading}>
+            Cancel
+          </Button>
+          <Button loading={loading} onClick={submit}>
+            Save
+          </Button>
+        </>
+      }
+    >
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Field label="Service" htmlFor="ln-name" error={err.name} className="sm:col-span-2">
+          <Input id="ln-name" value={v.name} onChange={(e) => setV({ ...v, name: e.target.value })} />
+        </Field>
+        <Field label="Quantity" htmlFor="ln-qty" error={err.quantity}>
+          <div className="flex gap-2">
+            <Input id="ln-qty" inputMode="decimal" value={v.quantity} onChange={(e) => setV({ ...v, quantity: e.target.value })} className="flex-1" />
+            <Input aria-label="Unit" value={v.unit} onChange={(e) => setV({ ...v, unit: e.target.value })} className="w-24" />
+          </div>
+        </Field>
+        <Field label="Rate" htmlFor="ln-rate" error={err.rate}>
+          <MoneyInput id="ln-rate" value={v.rate} onChange={(x) => setV({ ...v, rate: x })} />
+        </Field>
+        {gst && (
+          <Field label="GST" htmlFor="ln-gst">
+            <Select id="ln-gst" value={String(v.taxRateBp)} onChange={(e) => setV({ ...v, taxRateBp: Number(e.target.value) })}>
+              {[...new Set([...rates, line.taxRateBp ?? 0])].sort((a, b) => a - b).map((bp) => (
+                <option key={bp} value={bp}>
+                  {pct(bp)}
+                </option>
+              ))}
+            </Select>
+          </Field>
+        )}
+        <Field label="HSN/SAC" htmlFor="ln-hsn">
+          <Input id="ln-hsn" value={v.hsnSac} onChange={(e) => setV({ ...v, hsnSac: e.target.value })} />
+        </Field>
+        <Field label="Description" htmlFor="ln-desc" className="sm:col-span-2">
+          <Textarea id="ln-desc" rows={2} value={v.description} onChange={(e) => setV({ ...v, description: e.target.value })} />
+        </Field>
+        <Field label="Why? (optional)" htmlFor="ln-note" hint="Saved in the history with the change." className="sm:col-span-2">
+          <Input id="ln-note" value={v.note} onChange={(e) => setV({ ...v, note: e.target.value })} placeholder="Customer asked for only one unit" />
         </Field>
       </div>
     </Dialog>

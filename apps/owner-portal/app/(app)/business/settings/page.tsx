@@ -421,6 +421,15 @@ function DefaultsTab({ s }: { s: BizSettings }) {
         <Field label="Invoice terms" htmlFor="df-it">
           <Textarea id="df-it" rows={6} value={v.invoiceTerms} onChange={(e) => setV({ ...v, invoiceTerms: e.target.value })} />
         </Field>
+        <div className="md:col-span-2">
+          <SwitchRow
+            id="df-extra-approval"
+            label="Extra work on a work order needs the customer's approval"
+            hint="Off: extra work added on site is billed straight away. On: it waits until you record who approved it."
+            checked={!!v.additionalWorkNeedsApproval}
+            onCheckedChange={(x) => setV({ ...v, additionalWorkNeedsApproval: x })}
+          />
+        </div>
         <Field label="Notes" htmlFor="df-notes" className="md:col-span-2">
           <Textarea id="df-notes" rows={2} value={v.notes} onChange={(e) => setV({ ...v, notes: e.target.value })} placeholder="Thank you for your business." />
         </Field>

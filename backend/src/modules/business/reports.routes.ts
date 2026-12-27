@@ -43,7 +43,7 @@ businessReports.get(
       Quotation.aggregate([{ $match: { companyId, date: { $gte: since90 }, status: { $in: ["approved", "rejected", "expired"] } } }, { $group: { _id: "$status", n: { $sum: 1 } } }]),
       Quotation.find({ companyId, isLatest: true, status: { $in: ["sent", "viewed"] }, validUntil: { $gte: day, $lte: addDays(day, 3) } }, { number: 1, "customer.name": 1, validUntil: 1, "totals.grandTotal": 1, status: 1 }).sort({ validUntil: 1 }).limit(10).lean(),
       WorkOrder.aggregate([{ $match: { companyId } }, { $group: { _id: "$status", n: { $sum: 1 } } }]),
-      WorkOrder.find({ companyId, status: { $ne: "cancelled" }, "items.approvalStatus": "pending" }, { number: 1, "customer.name": 1, status: 1 }).limit(10).lean(),
+      WorkOrder.find({ companyId, status: { $ne: "cancelled" }, items: { $elemMatch: { approvalStatus: "pending", removed: { $ne: true } } } }, { number: 1, "customer.name": 1, status: 1 }).limit(10).lean(),
       BizInvoice.aggregate([{ $match: { companyId, status: { $nin: ["draft", "cancelled"] }, date: { $gte: monthStart, $lte: day } } }, { $group: { _id: null, n: { $sum: 1 }, value: { $sum: "$totals.grandTotal" } } }]),
       BizInvoice.find({ companyId, status: { $in: ["issued", "partially_paid"] }, balance: { $gt: 0 } }, { number: 1, "customer.name": 1, customerId: 1, dueDate: 1, balance: 1, date: 1, status: 1 }).lean(),
       BizPayment.aggregate([{ $match: { companyId, status: { $in: ["confirmed", "refunded"] }, date: { $gte: monthStart, $lte: day } } }, { $group: { _id: null, n: { $sum: 1 }, value: { $sum: "$amount" }, refunded: { $sum: "$refundedAmount" } } }]),

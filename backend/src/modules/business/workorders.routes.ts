@@ -11,14 +11,17 @@ import { docUpload, storeDocument } from "../../services/uploads";
 import { loadSettings } from "../settings/settings.service";
 import { tellEmployee } from "../tasks/tasks.service";
 import { bizSettings, buildCommercial, commercialInput, customerSnapshot, historyEntry, isoDay, lineInput, nextNumber, objectId, requireBusiness, serviceLocationInput, today, tx, unallocated } from "./service";
-import { computeDocument } from "./money";
+import { computeDocument, money } from "./money";
 import { approvalInput, sendPdf } from "./quotations.routes";
 import { documentPdf } from "./pdf/view";
 
 /* Work orders: the job itself. Made from an approved quotation (or on its own),
-   carried out by your employees, with the quantities actually used. Extra work
-   found on site is added as "additional" lines that wait for the customer's
-   approval; only approved work can be invoiced. */
+   carried out by your employees. Until it is invoiced, its lines can be changed
+   to match the work actually done: quantities, rates and GST edited, quoted
+   lines removed (kept struck through, never billed), extra work added. Extra
+   work is billed straight away unless the business turns on "additional work
+   needs the customer's approval" in Billing settings. Every change is in the
+   history. */
 export const workOrders = Router();
 workOrders.use(requireBusiness("billing"));
 
@@ -27,8 +30,9 @@ type Line = WorkOrderDoc["items"][number];
 /** Totals from approved lines only; lines still waiting (or declined) get their own figures but are not billed. */
 export function recomputeWorkOrder(w: WorkOrderDoc, st: BizSettingsDoc) {
   const all = w.items.map((l) => (typeof (l as unknown as { toObject?: () => unknown }).toObject === "function" ? (l as unknown as { toObject: () => Line }).toObject() : l)) as Line[];
-  const approved = all.filter((l) => l.approvalStatus === "approved");
-  const others = all.filter((l) => l.approvalStatus !== "approved");
+  const billable = (l: Line) => l.approvalStatus === "approved" && !l.removed;
+  const approved = all.filter(billable);
+  const others = all.filter((l) => !billable(l));
   const asInput = (l: Line) => ({ ...l, catalogItemId: l.catalogItemId ? String(l.catalogItemId) : null, discountType: (l.discountType ?? null) as "percent" | "amount" | null, description: l.description ?? "", category: l.category ?? "", hsnSac: l.hsnSac ?? "", unit: l.unit ?? "nos", discountValue: l.discountValue ?? 0, taxRateBp: l.taxRateBp ?? 0 });
   const c = buildCommercial(
     {
@@ -46,9 +50,15 @@ export function recomputeWorkOrder(w: WorkOrderDoc, st: BizSettingsDoc) {
   const pend = computeDocument(others.map((l) => ({ ...l, quantity: l.actualQuantity ?? l.quantity })) as never, [], null, c.taxMode, false);
   let ai = 0;
   let pi = 0;
-  w.items = all.map((l) => (l.approvalStatus === "approved" ? { ...l, ...pick(c.items[ai++]) } : { ...l, ...pend.items[pi++], docDiscount: 0 })) as never;
+  let pendingValue = 0;
+  w.items = all.map((l) => {
+    if (billable(l)) return { ...l, ...pick(c.items[ai++]) };
+    const p = pend.items[pi++];
+    if (l.approvalStatus === "pending" && !l.removed) pendingValue += p.total;
+    return { ...l, ...p, docDiscount: 0 };
+  }) as never;
   w.totals = c.totals as never;
-  return { pendingValue: pend.totals.grandTotal };
+  return { pendingValue };
 }
 const pick = (l: { gross: number; discount: number; docDiscount: number; taxable: number; cgst: number; sgst: number; igst: number; total: number }) => ({ gross: l.gross, discount: l.discount, docDiscount: l.docDiscount, taxable: l.taxable, cgst: l.cgst, sgst: l.sgst, igst: l.igst, total: l.total });
 
@@ -91,7 +101,7 @@ workOrders.get(
     ]);
     res.json({
       ...paged(
-        items.map((w) => ({ ...w, pendingApprovals: w.items.filter((l) => l.approvalStatus === "pending").length, items: undefined })),
+        items.map((w) => ({ ...w, pendingApprovals: w.items.filter((l) => l.approvalStatus === "pending" && !l.removed).length, items: undefined })),
         q.page,
         q.limit,
         total,
@@ -113,7 +123,7 @@ workOrders.get(
       BizPayment.find({ companyId, $or: [{ workOrderId: w._id }, ...(w.quotationId ? [{ quotationId: w.quotationId }] : [])] }).sort({ date: 1 }).lean(),
       Task.find({ _id: { $in: w.taskIds ?? [] } }, { number: 1, title: 1, status: 1, assigneeId: 1 }).populate("assigneeId", "name").lean(),
     ]);
-    const pendingValue = w.items.filter((l) => l.approvalStatus === "pending").reduce((a, l) => a + (l.total ?? 0), 0);
+    const pendingValue = w.items.filter((l) => l.approvalStatus === "pending" && !l.removed).reduce((a, l) => a + (l.total ?? 0), 0);
     res.json({ workOrder: w, invoices, advances: advances.map((p) => ({ ...p, unallocated: unallocated(p) })), tasks, pendingValue });
   }),
 );
@@ -236,7 +246,7 @@ workOrders.patch(
   }),
 );
 
-/** Extra work found on site. It is not billable until the customer approves it. */
+/** Extra work found on site. Billed straight away, or held for the customer's approval when the business asks for that in settings. */
 workOrders.post(
   "/:id/additional",
   requirePermission("workorders.manage"),
@@ -245,11 +255,12 @@ workOrders.post(
     const companyId = cid(req);
     const w = await owned(companyId, req.params.id);
     await assertEditable(w);
-    if (w.status === "completed") throw conflict("Reopen the work order (set it back to In progress) to add more work.", "COMPLETED");
     const st = await bizSettings(companyId);
-    for (const l of req.body.items) w.items.push({ ...l, catalogItemId: l.catalogItemId ? new Types.ObjectId(l.catalogItemId) : null, source: "additional", approvalStatus: "pending" } as never);
+    const ask = !!st.defaults?.additionalWorkNeedsApproval;
+    for (const l of req.body.items) w.items.push({ ...l, catalogItemId: l.catalogItemId ? new Types.ObjectId(l.catalogItemId) : null, source: "additional", approvalStatus: ask ? "pending" : "approved" } as never);
     const { pendingValue } = recomputeWorkOrder(w, st);
-    w.history.push(historyEntry(req, "additional_work", `${req.body.items.length} line(s) waiting for the customer's approval${req.body.note ? `: ${req.body.note}` : ""}`));
+    const names = req.body.items.map((l: { name: string }) => l.name).join(", ");
+    w.history.push(historyEntry(req, "additional_work", `${ask ? "Waiting for the customer's approval" : "Added to the bill"}: ${names}${req.body.note ? `. ${req.body.note}` : ""}`));
     await w.save();
     await audit(req, { action: "biz.workorder.additional", entity: "WorkOrder", entityId: w._id, meta: { lines: req.body.items.length, pendingValue } });
     res.status(201).json({ workOrder: w, pendingValue });
@@ -265,21 +276,134 @@ workOrders.post(
     const w = await owned(companyId, req.params.id);
     await assertEditable(w);
     if (req.body.decision === "approve") {
-      if (!req.auth!.permissions.has("quotations.approve")) throw badRequest("Recording a customer's approval needs the \"Approve quotations\" permission.", undefined, "MISSING_PERMISSION");
-      if (!req.body.approval) throw badRequest("Say who approved the extra work and how.", [{ path: "approval", message: "Required" }], "VALIDATION");
+      if (req.body.approval && !req.auth!.permissions.has("quotations.approve")) throw badRequest("Recording a customer's approval needs the \"Approve quotations\" permission.", undefined, "MISSING_PERMISSION");
     }
     const st = await bizSettings(companyId);
+    const ask = !!st.defaults?.additionalWorkNeedsApproval;
+    // With approvals turned on, record who approved and how. With them off, approving just adds the lines to the bill.
+    if (req.body.decision === "approve" && ask && !req.body.approval) throw badRequest("Say who approved the extra work and how.", [{ path: "approval", message: "Required" }], "VALIDATION");
     for (const id of req.body.itemIds) {
       const l = w.items.find((x) => String(x._id) === id);
       if (!l || l.source !== "additional") throw badRequest("Only additional work lines can be approved or declined.");
       if (l.approvalStatus !== "pending") throw conflict(`"${l.name}" is already ${l.approvalStatus}.`, "DECIDED");
       l.approvalStatus = req.body.decision === "approve" ? "approved" : "rejected";
-      if (req.body.decision === "approve") l.approval = { ...req.body.approval!, at: req.body.approval!.at ?? new Date(), attachmentUrl: req.body.approval!.attachmentUrl ?? null, recordedBy: req.auth!.userId, recordedByName: req.auth!.name } as never;
+      if (req.body.decision === "approve" && req.body.approval) l.approval = { ...req.body.approval!, at: req.body.approval!.at ?? new Date(), attachmentUrl: req.body.approval!.attachmentUrl ?? null, recordedBy: req.auth!.userId, recordedByName: req.auth!.name } as never;
     }
     recomputeWorkOrder(w, st);
-    w.history.push(historyEntry(req, req.body.decision === "approve" ? "additional_approved" : "additional_declined", req.body.decision === "approve" ? `${req.body.approval!.approverName} (${req.body.approval!.method.replace(/_/g, " ")})` : req.body.reason));
+    w.history.push(historyEntry(req, req.body.decision === "approve" ? "additional_approved" : "additional_declined", req.body.decision === "approve" ? (req.body.approval ? `${req.body.approval.approverName} (${req.body.approval.method.replace(/_/g, " ")})` : "Added to the bill") : req.body.reason));
     await w.save();
     await audit(req, { action: `biz.workorder.additional_${req.body.decision}`, entity: "WorkOrder", entityId: w._id, meta: { itemIds: req.body.itemIds, approval: req.body.approval ?? null } });
+    res.json({ workOrder: w });
+  }),
+);
+
+/* ---------------- edit, remove and restore one line ---------------- */
+
+const fmtQty = (n: number) => String(Number(n.toFixed(3)));
+const lineEdit = z
+  .object({
+    name: z.string().trim().min(1, "Every line needs a service name").max(200),
+    description: z.string().trim().max(2000),
+    hsnSac: z.string().trim().max(12),
+    unit: z.string().trim().max(20),
+    quantity: z.number().positive("Quantity must be more than 0").max(1e6),
+    rate: z.number().int().min(0).max(1e12),
+    taxRateBp: z.number().int().min(0).max(10000),
+    note: z.string().trim().max(500),
+  })
+  .partial();
+
+/** Change a line to match the work actually done. A quoted line keeps its quoted quantity for comparison; the new one is what is billed. */
+workOrders.patch(
+  "/:id/items/:itemId",
+  requirePermission("workorders.manage"),
+  validate(lineEdit),
+  ah(async (req, res) => {
+    const companyId = cid(req);
+    const w = await owned(companyId, req.params.id);
+    await assertEditable(w);
+    const l = w.items.find((x) => String(x._id) === req.params.itemId);
+    if (!l) throw notFound("Line");
+    if (l.removed) throw conflict("This line was removed. Put it back first to change it.", "REMOVED");
+    const st = await bizSettings(companyId);
+    const cur = st.currency ?? "INR";
+    const b = req.body as z.infer<typeof lineEdit>;
+    if (b.taxRateBp !== undefined && st.tax?.regime !== "none" && !(st.tax?.rates ?? []).includes(b.taxRateBp)) throw badRequest("Choose a GST rate from your list in Billing settings.", [{ path: "taxRateBp", message: "Not in your GST rates" }], "VALIDATION");
+    const changes: string[] = [];
+    const billedQty = l.actualQuantity ?? l.quantity;
+    if (b.quantity !== undefined && b.quantity !== billedQty) {
+      changes.push(`quantity ${fmtQty(billedQty)} → ${fmtQty(b.quantity)}`);
+      if (l.source === "quotation") l.actualQuantity = b.quantity === l.quantity ? null : b.quantity;
+      else {
+        l.quantity = b.quantity;
+        l.actualQuantity = null;
+      }
+    }
+    if (b.rate !== undefined && b.rate !== l.rate) {
+      changes.push(`rate ${money(l.rate, cur)} → ${money(b.rate, cur)}`);
+      l.rate = b.rate;
+    }
+    if (b.taxRateBp !== undefined && b.taxRateBp !== (l.taxRateBp ?? 0)) {
+      changes.push(`GST ${(l.taxRateBp ?? 0) / 100}% → ${b.taxRateBp / 100}%`);
+      l.taxRateBp = b.taxRateBp;
+    }
+    for (const k of ["name", "description", "hsnSac", "unit"] as const) {
+      if (b[k] !== undefined && b[k] !== (l[k] ?? "")) {
+        changes.push(k === "hsnSac" ? "HSN/SAC" : k);
+        l[k] = b[k];
+      }
+    }
+    if (!changes.length) return res.json({ workOrder: w, changed: false });
+    const { pendingValue } = recomputeWorkOrder(w, st);
+    w.history.push(historyEntry(req, "line_changed", `${l.name}: ${changes.join(", ")}${b.note ? `. ${b.note}` : ""}`));
+    await w.save();
+    await audit(req, { action: "biz.workorder.line_change", entity: "WorkOrder", entityId: w._id, meta: { itemId: l._id, changes } });
+    res.json({ workOrder: w, changed: true, pendingValue });
+  }),
+);
+
+/** Take a line off the job: it stays on the work order, struck through, and is never billed. */
+workOrders.post(
+  "/:id/items/:itemId/remove",
+  requirePermission("workorders.manage"),
+  validate(z.object({ note: z.string().trim().max(500).default("") })),
+  ah(async (req, res) => {
+    const companyId = cid(req);
+    const w = await owned(companyId, req.params.id);
+    await assertEditable(w);
+    const l = w.items.find((x) => String(x._id) === req.params.itemId);
+    if (!l) throw notFound("Line");
+    if (l.removed) return res.json({ workOrder: w });
+    const left = w.items.filter((x) => !x.removed && x.approvalStatus !== "rejected" && String(x._id) !== String(l._id));
+    if (!left.length) throw conflict("This is the last line on the work order. Cancel the work order instead if no work will be done.", "LAST_LINE");
+    l.removed = true;
+    l.removedNote = req.body.note;
+    const st = await bizSettings(companyId);
+    recomputeWorkOrder(w, st);
+    w.history.push(historyEntry(req, "line_removed", `${l.name} removed${req.body.note ? `: ${req.body.note}` : ""}`));
+    await w.save();
+    await audit(req, { action: "biz.workorder.line_remove", entity: "WorkOrder", entityId: w._id, meta: { itemId: l._id, name: l.name } });
+    res.json({ workOrder: w });
+  }),
+);
+
+workOrders.post(
+  "/:id/items/:itemId/restore",
+  requirePermission("workorders.manage"),
+  ah(async (req, res) => {
+    const companyId = cid(req);
+    const w = await owned(companyId, req.params.id);
+    await assertEditable(w);
+    const l = w.items.find((x) => String(x._id) === req.params.itemId);
+    if (!l) throw notFound("Line");
+    if (!l.removed) return res.json({ workOrder: w });
+    l.removed = false;
+    l.removedNote = "";
+    const st = await bizSettings(companyId);
+    recomputeWorkOrder(w, st);
+    w.history.push(historyEntry(req, "line_restored", `${l.name} put back`));
+    await w.save();
+    await audit(req, { action: "biz.workorder.line_restore", entity: "WorkOrder", entityId: w._id, meta: { itemId: l._id, name: l.name } });
     res.json({ workOrder: w });
   }),
 );
@@ -304,7 +428,7 @@ workOrders.post(
     if (!NEXT[w.status]?.includes(to)) throw conflict(`A ${w.status.replace(/_/g, " ")} work order cannot move to ${to.replace(/_/g, " ")}.`, "BAD_STATUS");
     if (await invoiced(w)) throw conflict("This work has been invoiced; its status cannot change.", "INVOICED");
     if (to === "completed") {
-      const pending = w.items.filter((l) => l.approvalStatus === "pending");
+      const pending = w.items.filter((l) => l.approvalStatus === "pending" && !l.removed);
       if (pending.length && !req.body.note) throw conflict(`${pending.length} additional line(s) still wait for the customer's approval. Approve or decline them first, or add a note to complete anyway (they will not be invoiced).`, "PENDING_APPROVAL");
       w.completedAt = new Date();
       w.actualDate = req.body.actualDate ?? w.actualDate ?? (await today(companyId));
@@ -363,7 +487,7 @@ workOrders.post(
             number: (last?.number ?? 0) + 1,
             title: `${w.number}: ${w.title || w.customer?.name || "Service job"}`.slice(0, 200),
             description: [w.description, addr && `Location: ${addr}`, w.customer?.phone && `Customer phone: ${w.customer.phone}`, req.body.note].filter(Boolean).join("\n"),
-            keyPoints: w.items.filter((l) => l.approvalStatus === "approved").map((l) => `${l.name} × ${l.actualQuantity ?? l.quantity} ${l.unit ?? ""}`.trim()).slice(0, 20),
+            keyPoints: w.items.filter((l) => l.approvalStatus === "approved" && !l.removed).map((l) => `${l.name} × ${l.actualQuantity ?? l.quantity} ${l.unit ?? ""}`.trim()).slice(0, 20),
             assigneeId: eid,
             deadline: req.body.deadline ?? null,
             proof: {

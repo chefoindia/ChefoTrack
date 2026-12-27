@@ -104,7 +104,7 @@ Same state, so CGST + SGST: taxable `₹499.00 + ₹1,850.00 = ₹2,349.00`; CGS
 
 ### Does a direct work order need the customer's approval?
 
-No. Its lines count as approved work. Only **Additional work** added later waits for the customer's approval.
+No. Its lines count as approved work. Extra work added later is billed straight away too, unless you turn on **Extra work on a work order needs the customer's approval** in Billing settings.
 
 ### Can I ask for an advance on a direct work order?
 

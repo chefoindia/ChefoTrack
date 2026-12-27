@@ -24,7 +24,7 @@ A work order in ChefoTrack:
 - has a **scheduled date**, a **team** of employees and a description of the work;
 - can send the job to each team member's **ChefoTrack Field** app as a task with photo proof (when Tasks are on);
 - records the **quantities actually done**, which are what gets billed;
-- holds **additional work** found on site, which waits for the customer's approval before it can be billed;
+- changes to match the job actually done: extra work found on site, lines edited or removed, all kept in the history (extra work can optionally wait for the customer's approval);
 - keeps **photos and files**, **completion notes** and a full **history**;
 - becomes the **invoice** when the work is complete.
 

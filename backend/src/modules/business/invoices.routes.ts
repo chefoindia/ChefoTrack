@@ -44,11 +44,11 @@ const owned = async (companyId: Types.ObjectId, id: string, session?: ClientSess
   return inv;
 };
 
-type LineLike = Record<string, unknown> & { catalogItemId?: unknown; actualQuantity?: number | null; quantity: number; approvalStatus?: string };
+type LineLike = Record<string, unknown> & { catalogItemId?: unknown; actualQuantity?: number | null; quantity: number; approvalStatus?: string; removed?: boolean };
 /** Lines of a quotation or work order as invoice input: approved work only, at the quantity actually done. */
 const toInvoiceLines = (items: LineLike[], workOrderId?: Types.ObjectId) =>
   items
-    .filter((l) => (l.approvalStatus ?? "approved") === "approved")
+    .filter((l) => (l.approvalStatus ?? "approved") === "approved" && !l.removed)
     .map((l) => ({
       name: l.name as string,
       description: (l.description as string) ?? "",
@@ -223,7 +223,7 @@ invoices.post(
       for (const w of wos) {
         if (w.status === "cancelled") throw conflict(`${w.number} is cancelled.`, "CANCELLED");
         if (w.status !== "completed" && !b.allowIncomplete) throw conflict(`${w.number} is not completed yet. Complete it first, or confirm that you want to bill it now.`, "NOT_COMPLETED", { workOrderId: w._id });
-        const pending = w.items.filter((l) => l.approvalStatus === "pending").length;
+        const pending = w.items.filter((l) => l.approvalStatus === "pending" && !l.removed).length;
         if (pending && !b.allowIncomplete) throw conflict(`${w.number} has ${pending} additional line(s) waiting for the customer's approval. They will not be billed. Confirm to continue.`, "PENDING_APPROVAL", { workOrderId: w._id });
       }
       const dup = await BizInvoice.findOne({ companyId, workOrderIds: { $in: wos.map((w) => w._id) }, status: { $ne: "cancelled" } }, { number: 1, status: 1 }).lean();

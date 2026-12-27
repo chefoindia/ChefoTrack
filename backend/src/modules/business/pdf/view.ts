@@ -152,7 +152,7 @@ function upiLink(st: BizSettingsDoc, name: string, amount: number, note: string)
 /* ---------------- commercial documents ---------------- */
 
 type Commercial = {
-  items: { name: string; description?: string | null; hsnSac?: string | null; quantity: number; actualQuantity?: number | null; unit?: string | null; rate: number; discount?: number; docDiscount?: number; taxable?: number; taxRateBp?: number; cgst?: number; sgst?: number; igst?: number; total?: number; source?: string | null; approvalStatus?: string | null }[];
+  items: { name: string; description?: string | null; hsnSac?: string | null; quantity: number; actualQuantity?: number | null; unit?: string | null; rate: number; discount?: number; docDiscount?: number; taxable?: number; taxRateBp?: number; cgst?: number; sgst?: number; igst?: number; total?: number; source?: string | null; approvalStatus?: string | null; removed?: boolean | null; approval?: unknown }[];
   charges: { label: string; amount: number; taxRateBp?: number; total?: number }[];
   totals: { subtotal?: number; itemDiscount?: number; docDiscount?: number; taxable?: number; chargesTaxable?: number; cgst?: number; sgst?: number; igst?: number; tax?: number; roundOff?: number; grandTotal?: number; taxBreakup?: { rateBp: number; taxable: number; cgst: number; sgst: number; igst: number }[] } | null;
   taxMode: string;
@@ -168,12 +168,12 @@ type Commercial = {
 function commercialParts(doc: Commercial, cur: string, opts: { workOrder?: boolean } = {}) {
   const t = doc.totals ?? {};
   const mode = (doc.taxMode as DocView["taxMode"]) ?? "intra";
-  const items: DocView["items"] = doc.items.map((l) => ({
+  const items: DocView["items"] = doc.items.filter((l) => !(opts.workOrder && l.removed)).map((l) => ({
     name: l.name,
     description: l.description ?? "",
     note:
       [
-        opts.workOrder && l.source === "additional" ? (l.approvalStatus === "approved" ? "Additional work, approved by the customer" : l.approvalStatus === "rejected" ? "Additional work, declined by the customer" : "Additional work, waiting for the customer's approval") : "",
+        opts.workOrder && l.source === "additional" ? (l.approvalStatus === "approved" ? (l.approval ? "Additional work, approved by the customer" : "Additional work") : l.approvalStatus === "rejected" ? "Additional work, declined by the customer" : "Additional work, waiting for the customer's approval") : "",
         opts.workOrder && l.actualQuantity != null && l.actualQuantity !== l.quantity ? `Quoted ${l.quantity}, done ${l.actualQuantity}` : "",
       ]
         .filter(Boolean)

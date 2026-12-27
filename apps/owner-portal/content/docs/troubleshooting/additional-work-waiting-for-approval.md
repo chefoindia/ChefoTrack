@@ -14,6 +14,8 @@ related: [work-orders/additional-work, work-orders/carry-out-work-order, work-or
 reviewed: 2026-12-27
 ---
 
+This applies when **Extra work on a work order needs the customer's approval** is turned on in **Business → Billing settings → Defaults**. With it off (the default), extra work is billed as soon as it is added.
+
 ## Problem
 
 A work order shows "… additional line(s) worth ₹… wait for the customer's approval. They are not billed until approved." You cannot complete the work order without a note, the invoice leaves the extra work out, or you cannot find how to approve it.

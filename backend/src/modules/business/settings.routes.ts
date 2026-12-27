@@ -108,6 +108,7 @@ const settingsPatch = z.object({
       notes: z.string().max(4000),
       advanceType: z.enum(["none", "fixed", "percent"]),
       advanceValue: z.number().int().min(0),
+      additionalWorkNeedsApproval: z.boolean(),
     })
     .partial()
     .optional(),

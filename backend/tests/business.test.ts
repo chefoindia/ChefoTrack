@@ -267,7 +267,47 @@ describe("Quotation & Billing", () => {
     expect(d.body.advances.map((a: { _id: string }) => a._id)).toContain(S.adv);
   });
 
-  it("11. extra work waits for the customer; actual quantities are billed", async () => {
+  it("10b. the work order follows the real job: extra work is billed at once, lines are edited and removed, all in the history", async () => {
+    const W = `/api/v1/business/work-orders/${S.wo}`;
+    const start = (await api().get(W).set(auth(S.owner))).body.workOrder;
+    const before = start.totals.grandTotal;
+    // Approvals are off by default: extra work goes straight onto the bill.
+    const add = await api().post(`${W}/additional`).set(auth(S.owner)).send({ items: [{ name: "Cable tray", quantity: 3, rate: 20000, taxRateBp: 1800 }] });
+    expect(add.status).toBe(201);
+    expect(add.body.pendingValue).toBe(0);
+    const tray = add.body.workOrder.items.find((l: { name: string }) => l.name === "Cable tray");
+    expect(tray.approvalStatus).toBe("approved");
+    expect(add.body.workOrder.totals.grandTotal).toBeGreaterThan(before);
+    // Edit: quantity, rate and GST; a quoted line keeps its quoted quantity.
+    const sw = start.items.find((l: { name: string }) => l.name === "Switch replacement");
+    const bad = await api().patch(`${W}/items/${sw._id}`).set(auth(S.owner)).send({ taxRateBp: 700 });
+    expect(bad.status).toBe(400);
+    const ed = await api().patch(`${W}/items/${sw._id}`).set(auth(S.owner)).send({ quantity: 6, rate: sw.rate + 5000, taxRateBp: 1200, note: "Customer asked for one more" });
+    expect(ed.status).toBe(200);
+    const sw2 = ed.body.workOrder.items.find((l: { _id: string }) => l._id === sw._id);
+    expect(sw2.quantity).toBe(sw.quantity);
+    expect(sw2.actualQuantity).toBe(6);
+    expect(ed.body.workOrder.history.at(-1).note).toMatch(/Switch replacement: quantity 5 → 6, rate .* GST 18% → 12%\. Customer asked for one more/);
+    // Remove: kept, struck through, not billed; can be put back.
+    const rm = await api().post(`${W}/items/${tray._id}/remove`).set(auth(S.owner)).send({ note: "Not needed" });
+    expect(rm.status).toBe(200);
+    expect(rm.body.workOrder.items.find((l: { _id: string }) => l._id === tray._id).removed).toBe(true);
+    expect(rm.body.workOrder.history.at(-1).note).toBe("Cable tray removed: Not needed");
+    const noEdit = await api().patch(`${W}/items/${tray._id}`).set(auth(S.owner)).send({ quantity: 1 });
+    expect(noEdit.status).toBe(409);
+    const back = await api().post(`${W}/items/${tray._id}/restore`).set(auth(S.owner)).send({});
+    expect(back.body.workOrder.items.find((l: { _id: string }) => l._id === tray._id).removed).toBe(false);
+    // Leave the job as quoted for the tests that follow: undo the edit, remove the tray for good.
+    await api().patch(`${W}/items/${sw._id}`).set(auth(S.owner)).send({ quantity: sw.quantity, rate: sw.rate, taxRateBp: sw.taxRateBp });
+    const end = await api().post(`${W}/items/${tray._id}/remove`).set(auth(S.owner)).send({});
+    expect(end.body.workOrder.totals.grandTotal).toBe(before);
+    const pdf = await binary(api().get(`${W}/pdf`).set(auth(S.owner)));
+    expect(pdf.status).toBe(200);
+  });
+
+  it("11. with approvals turned on, extra work waits for the customer; actual quantities are billed", async () => {
+    const on = await api().patch("/api/v1/business/settings").set(auth(S.owner)).send({ defaults: { additionalWorkNeedsApproval: true } });
+    expect(on.status).toBe(200);
     await api().post(`/api/v1/business/work-orders/${S.wo}/status`).set(auth(S.owner)).send({ status: "in_progress" });
     const add = await api().post(`/api/v1/business/work-orders/${S.wo}/additional`).set(auth(S.owner)).send({ items: [{ name: "MCB replacement", quantity: 2, rate: 45000, taxRateBp: 1800 }], note: "Found burnt MCBs" });
     expect(add.status).toBe(201);
@@ -279,7 +319,8 @@ describe("Quotation & Billing", () => {
     const done = await api().post(`/api/v1/business/work-orders/${S.wo}/status`).set(auth(S.owner)).send({ status: "completed" });
     expect(done.status).toBe(409);
     expect(done.body.error.code).toBe("PENDING_APPROVAL");
-    const extra = add.body.workOrder.items.find((l: { source: string }) => l.source === "additional");
+    const extra = add.body.workOrder.items.find((l: { name: string }) => l.name === "MCB replacement");
+    expect(extra.approvalStatus).toBe("pending");
     const ok = await api()
       .post(`/api/v1/business/work-orders/${S.wo}/additional/decide`)
       .set(auth(S.owner))

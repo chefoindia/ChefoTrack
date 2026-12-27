@@ -97,6 +97,9 @@ const lineSchema = new Schema({
   /** Additional work waits for the customer's approval before it can be billed. */
   approvalStatus: { type: String, enum: ["approved", "pending", "rejected"], default: "approved" },
   approval: { type: approvalSchema, default: null },
+  /** Work-order line taken off the job (not done). Kept, struck through, never billed. */
+  removed: { type: Boolean, default: false },
+  removedNote: s(),
   /** The work-order line an invoice line came from. */
   workOrderId: { type: ObjectId, ref: "WorkOrder", default: null },
 });
@@ -513,6 +516,8 @@ const bizSettingsSchema = new Schema(
       notes: s("Thank you for your business."),
       advanceType: { type: String, enum: ["none", "fixed", "percent"], default: "none" },
       advanceValue: { type: Number, default: 0 },
+      /** Extra work added to a work order waits for the customer's approval. Off: it is billed straight away. */
+      additionalWorkNeedsApproval: { type: Boolean, default: false },
     },
     bank: {
       accountName: s(),

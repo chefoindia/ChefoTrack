@@ -113,6 +113,9 @@ export interface Line {
   source?: "quotation" | "additional" | "manual";
   approvalStatus?: "approved" | "pending" | "rejected";
   approval?: Approval | null;
+  /** Work-order line taken off the job: kept, struck through, never billed. */
+  removed?: boolean;
+  removedNote?: string;
 }
 export interface Charge {
   _id?: string;
@@ -342,6 +345,8 @@ export interface BizSettings {
     notes: string;
     advanceType: "none" | "fixed" | "percent";
     advanceValue: number;
+    /** Extra work on a work order waits for the customer's approval before it is billed. */
+    additionalWorkNeedsApproval?: boolean;
   };
   bank: { accountName: string; accountNumber: string; ifsc: string; bankName: string; branch: string; upiId: string };
   signature: { imageUrl: string | null; stampUrl: string | null; label: string };
