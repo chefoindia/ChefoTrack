@@ -1,3 +1,4 @@
+import { madeWithChefoTrack } from "../../../services/pdf-brand";
 import PDFDocument from "pdfkit";
 import QRCode from "qrcode";
 import { logger } from "../../../config/logger";
@@ -703,6 +704,8 @@ export async function renderPdf(design: Design, view: DocView): Promise<Buffer> 
           const label = design.pageNumbers.text.replace("{page}", String(i - range.start + 1)).replace("{pages}", String(range.count));
           doc.text(pdfText(label), m.left, fy, { width: c.w, align: design.pageNumbers.align, lineBreak: false });
         }
+        // "Made with ChefoTrack", linked to the website, on the side away from the page number.
+        madeWithChefoTrack(doc, m.left, Math.min(fy + 0.5, H - 12), { width: c.w, align: design.pageNumbers.show && design.pageNumbers.align === "left" ? "right" : "left" });
       }
       doc.end();
     } catch (e) {

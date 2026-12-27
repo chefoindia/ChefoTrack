@@ -4,6 +4,7 @@ import { Types } from "mongoose";
 import { z } from "zod";
 import ExcelJS from "exceljs";
 import PDFDocument from "pdfkit";
+import { madeWithChefoTrack } from "../../services/pdf-brand";
 import { authenticate, cid, requirePermission } from "../../middleware/auth";
 import { validate } from "../../middleware/validate";
 import { Attendance, BreakRecord, Company, Department, Employee, GeofenceEvent, LeaveRequest, LocationRecord } from "../../models";
@@ -229,7 +230,7 @@ export async function send(res: Response, t: Table, format: string, filename: st
     return res.end();
   }
   // pdf
-  const doc = new PDFDocument({ size: "A4", layout: "landscape", margin: 30 });
+  const doc = new PDFDocument({ size: "A4", layout: "landscape", margin: 30, bufferPages: true });
   res.setHeader("Content-Type", "application/pdf");
   res.setHeader("Content-Disposition", `attachment; filename="${filename}.pdf"`);
   doc.pipe(res);
@@ -259,6 +260,17 @@ export async function send(res: Response, t: Table, format: string, filename: st
   drawRow(t.columns.map((c) => c.label), true);
   for (const r of t.rows) drawRow(t.columns.map((c) => String(r[c.key] ?? "")), false);
   if (!t.rows.length) doc.moveDown().fontSize(9).fillColor("#6b778c").text("No records in this range.");
+  // Page numbers and the linked "Made with ChefoTrack" credit at the foot of every page.
+  const range = doc.bufferedPageRange();
+  for (let i = range.start; i < range.start + range.count; i++) {
+    doc.switchToPage(i);
+    const y = doc.page.height - 20;
+    madeWithChefoTrack(doc, 30, y, { width: usable });
+    const bottom = doc.page.margins.bottom;
+    doc.page.margins.bottom = 0;
+    doc.font("Helvetica").fontSize(6.5).fillColor("#94A3B8").text(`Page ${i - range.start + 1} of ${range.count}`, 30, y, { width: usable, align: "right", lineBreak: false });
+    doc.page.margins.bottom = bottom;
+  }
   doc.end();
 }
 
