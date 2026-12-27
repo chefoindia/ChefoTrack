@@ -47,7 +47,7 @@ To file GST, chase dues, see which services and customers bring the most busines
 ## Step by step
 
 1. Choose the **Report**.
-2. Choose the **Period**: **This month** (default), **Last month**, **Last 3 months** (the last 90 days), **This financial year** (from 1 April) or **Custom**. Changing **From** or **To** switches to Custom.
+2. Choose the **Period**: **This month** (default), **Last month**, **Last 3 months** (the last 90 days), **This financial year** (from the month set in **Financial year starts** in Billing settings, 1 April by default) or **Custom**. Changing **From** or **To** switches to Custom.
 3. Optional: choose a **Customer** to see only that customer. Click **All** to clear it.
 4. Read the summary cards and the table. The table shows up to 500 rows on screen ("Showing 500 of … rows. Download the file for all of them.").
 5. Click **PDF** to open it, the download arrow to save the PDF, or **Excel** or **CSV**.
@@ -170,7 +170,7 @@ Net taxable value ₹8,420.00, Net GST ₹1,515.60.
 
 ### My financial year starts in another month. Does "This financial year" follow it?
 
-No. On the Financial reports page **This financial year** always starts on 1 April. Use **Custom** dates for another year. (Your **Financial year starts** setting in Billing settings is used for document numbering.)
+Yes. **This financial year** starts on the first day of the month set in **Billing settings → Financial year starts** (1 April by default) and runs to today. For example, with January it covers 1 January to today. Use **Custom** for any other range.
 
 ### Can I filter by status or payment method?
 

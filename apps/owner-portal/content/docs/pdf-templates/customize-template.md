@@ -78,10 +78,19 @@ On the left are four tabs: **Layout**, **Style**, **Page**, **Fields**. On the r
 | **Space** | Empty space | **Height (points)** |
 | **Footer** | Your text at the bottom of every page | **Footer text**, default `{{company_name}} · {{company_phone}} · {{company_email}}` |
 
-Under **Text and spacing** each section also has **Space above**, **Font size**, **Align** and **Text colour**.
+Under **Text and spacing** each section also has **Space above**, **Font size**, **Align**, **Text colour**, **Padding**, **Background**, **Bold** and **Border**:
 
-> [!WARNING]
-> **Padding**, **Background**, **Bold** and **Border** also appear under Text and spacing, but the PDF does not use them at present. Changing them has no effect on the printed document. **Align** and **Text colour** affect only some sections (for example the title, headings, custom text and divider). Check the preview.
+| Setting | What it does in the PDF |
+|---|---|
+| **Padding** | Space, in points, between the section's edge and its content, on all four sides |
+| **Background** | Fills the section's area with the colour, behind its content |
+| **Border** | Draws a thin outline (in the **Lines** colour) round the section |
+| **Bold** | Prints the section's regular text in the bold face |
+
+A background or border with no padding set keeps 4 points between the edge and the content. A boxed section that fits on one page is kept together on one page; a longer one carries its background and border onto each page it runs over. A section with nothing to print gets no box. The ready-made designs set none of these four, so they print as before.
+
+> [!NOTE]
+> **Align** and **Text colour** affect only some sections (for example the title, headings, custom text and divider). Check the preview.
 
 A section with nothing to print is skipped: for example the QR code on an invoice with no balance, or bank details when none are saved.
 

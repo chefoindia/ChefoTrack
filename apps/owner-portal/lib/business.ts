@@ -371,6 +371,10 @@ export interface BizMeta {
   units: string[];
   categories: string[];
   dateFormat: string;
+  /** Month the financial year starts (1–12), from Billing settings. */
+  fyStartMonth?: number;
+  /** First day of the current financial year (YYYY-MM-DD). */
+  fyStart?: string;
   hasBank: boolean;
   uploads: boolean;
   nextNumbers: Record<SeriesKey, string>;

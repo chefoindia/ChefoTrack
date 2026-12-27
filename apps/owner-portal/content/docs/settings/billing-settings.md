@@ -58,7 +58,7 @@ The page has seven tabs: **Business**, **GST**, **Numbering**, **Defaults**, **B
 | **Address**, **City**, **PIN code**, **State** | Your business address | Prints in the letterhead |
 | **Phone**, **E-mail**, **Website** | Contact details | Print in the letterhead and the default footer |
 | **Date format** | dd/MM/yyyy (27/12/2026), dd-MM-yyyy, d MMM yyyy (27 Dec 2026), MMM d, yyyy, yyyy-MM-dd | All dates on PDFs |
-| **Financial year starts** | A month, April by default | Used for financial-year numbering |
+| **Financial year starts** | A month, April by default | Used for financial-year numbering and for the **This financial year** period on Financial reports |
 
 ## GST tab
 

@@ -26,7 +26,7 @@ Every payment has one status:
 | **Confirmed** | The money is in your account or cash is in hand | Yes | Yes | **Payment receipt** with a `REC-` number |
 | **Failed** | Was pending and never arrived | No, never | No; its reserved share is freed | No |
 | **Reversed** | Was confirmed, then taken back (a bounced cheque, money returned by the bank) | No longer | No longer; the invoices open again | Keeps its receipt number; the PDF now prints as **PAYMENT ACKNOWLEDGEMENT** marked **REVERSED** |
-| **Refunded** | Confirmed, and refunds now add up to the whole amount | Shown as refunded | No: refunds come only from money not applied to invoices | Receipt status reads **PARTLY REFUNDED** (the PDF uses that label for any refund) |
+| **Refunded** | Confirmed, and refunds now add up to the whole amount | Shown as refunded | No: refunds come only from money not applied to invoices | Receipt status reads **REFUNDED** (a partly refunded payment's receipt reads **PARTLY REFUNDED**) |
 
 ```flow
 Pending -> Confirmed -> Refunded

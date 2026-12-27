@@ -6,7 +6,7 @@ import { BizSettings, DOC_TYPES, DocTemplate, NUMBER_SERIES, type DocType } from
 import { ah, badRequest, conflict, notFound } from "../../utils/errors";
 import { audit } from "../../utils/audit";
 import { imageUpload, storeImage, uploadsEnabled } from "../../services/uploads";
-import { addressInput, assertGstin, bizSettings, objectId, previewNumber, requireBusiness, today } from "./service";
+import { addressInput, assertGstin, bizSettings, financialYearStart, objectId, previewNumber, requireBusiness, today } from "./service";
 import { GST_STATES, isValidGstin, stateName } from "./money";
 import { ITEM_COLUMNS, PRESETS, SECTION_TYPES, VARIABLES, designSchema, presetDesign } from "./pdf/design";
 import { documentPdf, sampleView, designFor } from "./pdf/view";
@@ -37,6 +37,9 @@ businessSettings.get(
       units: st.units,
       categories: st.categories,
       dateFormat: st.dateFormat,
+      fyStartMonth: st.fyStartMonth ?? 4,
+      /** First day of the current financial year, by the "Financial year starts" setting. */
+      fyStart: financialYearStart(day, st.fyStartMonth ?? 4),
       hasBank: !!(st.bank?.accountNumber || st.bank?.upiId),
       docTypes: DOC_TYPES,
       uploads: uploadsEnabled(),

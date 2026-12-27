@@ -85,8 +85,16 @@ In the designer, the **Fields** tab lists every field by group. "Use these in Cu
 
 Amounts print as "Rs. 11,116.00". Company and payment fields work on every document type.
 
-> [!WARNING]
-> On **customer statements** and **financial reports** only the company fields, `{{bank_details}}`, `{{upi_id}}`, `{{authorized_signature}}`, `{{customer_name}}` (statements) and `{{document_number}}` are filled with real values. Other document and amount fields on these two types can print the designer's sample values (for example a sample invoice number). Do not use them in statement or report designs.
+On **customer statements** and **financial reports** every field prints a real value or nothing:
+
+| Document | Fields filled |
+|---|---|
+| Customer statement | Company and payment fields; `{{customer_name}}`, `{{customer_address}}`, `{{customer_phone}}`, `{{customer_gstin}}`, `{{contact_person}}`, `{{greeting}}`; `{{document_number}}` ("Statement"); `{{document_date}}` (the day it is made); `{{remaining_balance}}` (the closing amount due, 0 when the customer is in credit) |
+| Financial report | Company and payment fields; `{{document_number}}` (the report name and period); `{{document_date}}` (the day it is made) |
+
+Any other field (for example `{{invoice_number}}` or `{{grand_total}}`) prints nothing on these two types. Bank details print only if you saved them in Billing settings.
+
+In the designer, the preview with **Sample data** prints sample values for these fields; a downloaded statement or report never does.
 
 ## Example
 

@@ -61,7 +61,12 @@ function Reports() {
       setTo(end);
     }
     if (k === "quarter") (setFrom(addDays(today, -90)), setTo(today));
-    if (k === "fy") (setFrom(`${m >= 4 ? y : y - 1}-04-01`), setTo(today));
+    if (k === "fy") {
+      // From the "Financial year starts" month in Billing settings (1 April when not set).
+      const fm = meta.data?.fyStartMonth ?? 4;
+      setFrom(meta.data?.fyStart ?? `${m >= fm ? y : y - 1}-${String(fm).padStart(2, "0")}-01`);
+      setTo(today);
+    }
   };
   const query = { from, to, customerId: customerId || undefined };
   const r = useQuery({ queryKey: ["biz", "report", type, query], queryFn: () => api.get<Report>(`${API}/reports/${type}`, { ...query, format: "json" }), placeholderData: keepPreviousData, enabled: from <= to });

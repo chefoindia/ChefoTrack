@@ -27,7 +27,7 @@ PDFs do not look as you designed them: changes do not appear, a column or sectio
 5. **₹ prints as "Rs."** The built-in PDF fonts have no rupee sign. This is expected.
 6. **Odia, Hindi or other non-English letters print as "?".** The PDF fonts support English letters only.
 7. **A field prints nothing**: it does not apply to that document type, has no value, or is misspelt (single braces).
-8. **Padding, Background, Bold and Border** under **Text and spacing** are not applied by the PDF at present, and **Align** and **Text colour** work on some sections only.
+8. **Align** and **Text colour** under **Text and spacing** work on some sections only. (**Padding**, **Background**, **Bold** and **Border** apply to every section; a section with nothing to print shows no box.)
 9. **Too much on one page**: large logo, large margins or A5 paper push content onto more pages.
 
 ## How to identify the issue
@@ -45,7 +45,7 @@ PDFs do not look as you designed them: changes do not appear, a column or sectio
 4. Switch the section to **Shown** and fill the data it needs (bank details, UPI ID).
 5. Write customer names and line text in English letters for the PDF.
 6. Use fields exactly as listed on the **Fields** tab, in double braces.
-7. Do not rely on Padding, Background, Bold or Border; use **Space above**, **Font size**, the letterhead style, **Table style** and the colour settings instead.
+7. Where **Align** or **Text colour** has no effect on a section, use **Padding**, **Background**, **Bold**, **Border**, **Space above**, **Font size**, the letterhead style, **Table style** and the colour settings instead.
 8. Reduce the logo **Width** and the margins, or use A4.
 9. If nothing helps, **Reset** the design to its original ready-made look (the current one stays in **Versions**).
 

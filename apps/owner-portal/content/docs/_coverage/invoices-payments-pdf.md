@@ -43,20 +43,21 @@ Reviewed 2026-12-27 against the code in `backend/src/modules/business/` and `app
 | Bounced cheques (reversal) | payments/payment-status#step-by-step-reverse-a-confirmed-payment-bounced-cheque | Available | POST /payments/:id/reverse |
 | Allocation to invoices | payments/apply-payments-to-invoices#what-it-does | Available | allocate() OVER_ALLOCATED guard |
 | Multiple payments / one payment many invoices | payments/apply-payments-to-invoices#example | Available | Oldest first autofill |
-| Take money off an invoice | payments/apply-payments-to-invoices#step-by-step-take-money-off-an-invoice | Partly available (button shown with payments.record but the API needs payments.confirm) | payments/[id] page vs unallocate route |
+| Take money off an invoice | payments/apply-payments-to-invoices#step-by-step-take-money-off-an-invoice | Available (button and API both need payments.confirm) | payments/[id] page; POST /payments/:id/unallocate |
 | Duplicate payment protection | payments/record-payment#duplicate-protection | Available | DUPLICATE_PAYMENT, requestId |
 | Editing / deleting a payment | payments/record-payment#can-i-edit-a-payment-after-saving-it | Not in ChefoTrack (fail/reverse and re-record instead) | no PATCH/DELETE route |
 | Customer payment history | payments/customer-payment-history#step-by-step-see-one-customers-payment-history | Available | customers/[id] Payments tab |
 | Outstanding and overdue | payments/customer-payment-history#what-it-does | Available | overview, invoices list cards |
 | Late fees / interest | payments/customer-payment-history#does-chefotrack-add-late-fees-or-interest | Not in ChefoTrack | no code |
 | Receipts | payments/payment-receipts#what-it-does | Available | receiptView, GET /payments/:id/receipt |
+| Receipt status for refunded payments (REFUNDED / PARTLY REFUNDED) | payments/payment-receipts#what-it-does | Available | view.ts receiptView statusLabel |
 | E-mailing receipts | payments/payment-receipts#common-mistakes | Not in ChefoTrack | no send route for receipts |
 | Refunds | payments/refunds#step-by-step | Available | POST /payments/:id/refund |
 | Refund PDF | payments/refunds#does-a-refund-have-a-pdf | Not in ChefoTrack | no refund PDF route |
 | Payment and financial reports (13 reports) | payments/financial-reports#the-reports | Available | reports.routes.ts BIZ_REPORTS |
 | Report export CSV / Excel / PDF | payments/financial-reports#export-formats | Available | send(), reportPdf() |
 | Report status / method filters | payments/financial-reports#can-i-filter-by-status-or-payment-method | Partly available (API only, not on the page) | reportQuery status/method |
-| "This financial year" follows company FY setting | payments/financial-reports#my-financial-year-starts-in-another-month-does-this-financial-year-follow-it | Partly available (page always uses 1 April) | reports/page.tsx pickRange |
+| "This financial year" follows company FY setting | payments/financial-reports#my-financial-year-starts-in-another-month-does-this-financial-year-follow-it | Available | GET /business/meta fyStart (service.ts financialYearStart); reports/page.tsx pickRange |
 | GST filing / Tally export | payments/financial-reports#can-i-export-to-tally-or-file-gstr-1-from-chefotrack | Not in ChefoTrack | no code |
 | Customer statement | customers/customer-history-and-statement (other area); payments/customer-payment-history | Available | GET /customers/:id/statement |
 | PDF templates overview, document types | pdf-templates/overview#what-it-does | Available | design.ts DOC_TYPES, PRESETS |
@@ -70,11 +71,11 @@ Reviewed 2026-12-27 against the code in `backend/src/modules/business/` and `app
 | Footer | pdf-templates/customize-template#layout-tab-sections | Available | footer section |
 | Table columns | pdf-templates/customize-template#style-tab-look-fonts-colours-table | Partly available (show/rename/width; only "move earlier"; no custom columns) | ITEM_COLUMNS, Move left button |
 | Signatures and stamps | pdf-templates/logo-signature-and-stamp#step-by-step | Available | /settings/images, signature section |
-| Dynamic fields | pdf-templates/dynamic-fields#the-fields | Partly available (statements/reports keep sample values for most document fields) | view.ts VARIABLES; reports.routes.ts sampleView vars |
+| Dynamic fields | pdf-templates/dynamic-fields#the-fields | Available (statements and reports fill real values or leave a field empty, never sample data) | view.ts VARIABLES, blankView; reports.routes.ts statement / reportPdf vars |
 | Page sizes, orientation, margins | pdf-templates/customize-template#page-tab-paper-logo-page-numbers-watermark | Available | design.page |
 | Multi-page documents | pdf-templates/overview#what-every-pdf-includes | Available | render.ts header repeat, keep-together |
 | Page numbers, watermarks | pdf-templates/customize-template#page-tab-paper-logo-page-numbers-watermark | Available | pageNumbers, watermark |
-| Section padding / background / bold / border | pdf-templates/customize-template#layout-tab-sections | Partly available (shown in designer, not drawn in the PDF) | render.ts uses only fontSize, align, color, marginTop |
+| Section padding / background / bold / border | pdf-templates/customize-template#layout-tab-sections | Available | render.ts drawBoxed |
 | Live preview | pdf-templates/customize-template#step-by-step | Available | POST /templates/preview, 700 ms debounce |
 | Save draft / publish / versions / reset | pdf-templates/customize-template#versions-reset-and-undo | Available | last 30 versions |
 | Exporting templates / per-document design choice | pdf-templates/overview#what-designs-cannot-change | Not in ChefoTrack | no export route; UI always uses default |

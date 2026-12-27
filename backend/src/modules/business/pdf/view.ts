@@ -473,7 +473,8 @@ export async function receiptView(companyId: Types.ObjectId, id: string | Types.
     docType: "receipt",
     title: confirmed ? docTitle("receipt") : "PAYMENT ACKNOWLEDGEMENT",
     number,
-    statusLabel: confirmed ? (pmt.refundedAmount ? "PARTLY REFUNDED" : "RECEIVED") : label(pmt.status),
+    // A payment refunded in full is "REFUNDED", not "PARTLY REFUNDED".
+    statusLabel: confirmed ? (pmt.status === "refunded" || (pmt.refundedAmount ?? 0) >= pmt.amount ? "REFUNDED" : pmt.refundedAmount ? "PARTLY REFUNDED" : "RECEIVED") : label(pmt.status),
     statusColor: STATUS_COLORS[pmt.status],
     watermark: confirmed ? "" : pmt.status === "pending" ? "NOT CONFIRMED" : label(pmt.status),
     company,
@@ -577,6 +578,40 @@ export async function creditNoteView(companyId: Types.ObjectId, id: string | Typ
     terms: "",
     paymentTerms: "",
     vars: baseVars(company, st, { customer_name: cn.customer?.name ?? "", document_number: cn.number, invoice_number: cn.invoiceNumber ?? "", document_date: fmtDay(cn.date, f), grand_total: money(cn.amount, cur) }),
+  };
+}
+
+/* ---------------- statements and reports ---------------- */
+
+/** The starting view for a customer statement or a financial report: the real company, bank details and
+    signatory, and nothing else. The caller fills in the rest. Fields that do not apply to the document
+    (quotation number, due date, grand total…) stay empty: never the designer's sample values. */
+export async function blankView(companyId: Types.ObjectId, docType: "statement" | "report", extraVars: Record<string, string> = {}): Promise<DocView> {
+  const st = await bizSettings(companyId);
+  const company = await companyBlock(companyId, st);
+  return {
+    docType,
+    title: docTitle(docType),
+    number: "",
+    statusLabel: "",
+    watermark: "",
+    company,
+    meta: [],
+    billTo: null,
+    serviceLocation: null,
+    taxMode: "none",
+    showHsn: false,
+    items: [],
+    totals: [],
+    words: "",
+    taxSummary: [],
+    paymentSummary: [],
+    bank: bankRows(st),
+    qr: { upi: null, link: null },
+    notes: "",
+    terms: "",
+    paymentTerms: "",
+    vars: baseVars(company, st, extraVars),
   };
 }
 

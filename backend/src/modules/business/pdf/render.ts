@@ -74,11 +74,14 @@ interface Ctx {
   qr: Buffer | null;
   /** The formal (black and white) letterhead: outlined boxes instead of tinted fills. */
   formal: boolean;
+  /** Called after a page break, while a section with a background, border or padding is being drawn. */
+  onNewPage?: () => void;
 }
 
 function newPage(c: Ctx) {
   c.doc.addPage();
   c.y = c.d.page.margins.top;
+  c.onNewPage?.();
 }
 function ensure(c: Ctx, h: number) {
   if (c.y + h > c.bottom) newPage(c);
@@ -711,6 +714,70 @@ const DRAW: Partial<Record<Section["type"], (c: Ctx, s: Section) => void>> = {
   },
 };
 
+/* ---------------- section box: padding, background, border, bold ---------------- */
+
+/** True when a section uses any of the "Text and spacing" box settings. The built-in designs set none of them. */
+const hasBox = (s: Section) => !!(s.style?.padding || s.style?.background || s.style?.border || s.style?.bold);
+
+/** Draws a section inside its box: the padding insets the content, the background and border are painted
+    behind it (on every page it runs over), and Bold prints its regular text in the bold face.
+    PDF has no "send to back", so the section is first laid out on a scratch document to learn its height. */
+function drawBoxed(c: Ctx, s: Section, draw: (c: Ctx, s: Section) => void, scratch: () => Doc) {
+  const st = s.style ?? {};
+  // A background or border with no padding set keeps 4 points between the edge and the text.
+  const pad = st.padding ?? (st.background || st.border ? 4 : 0);
+  const outer = { x: c.x, w: c.w, bottom: c.bottom, f: c.f };
+  const inset = (k: Ctx) => {
+    k.x = outer.x + pad;
+    k.w = outer.w - pad * 2;
+    k.bottom = outer.bottom - pad;
+    if (st.bold) k.f = { ...outer.f, regular: outer.f.bold };
+  };
+  const measure = (y: number) => {
+    const m: Ctx = { ...c, doc: scratch(), y: y + pad };
+    inset(m);
+    let pages = 0;
+    m.onNewPage = () => {
+      pages++;
+      m.y += pad;
+    };
+    draw(m, s);
+    return { pages, end: m.y + pad, empty: pages === 0 && m.y === y + pad };
+  };
+  let r = measure(c.y);
+  if (r.empty) return; // nothing to print: no empty box either
+  if (r.pages > 0) {
+    // Keep a box that fits on one page together rather than splitting it.
+    const fresh = measure(c.d.page.margins.top);
+    if (fresh.pages === 0) {
+      newPage(c);
+      r = fresh;
+    }
+  }
+  let page = 0;
+  const paint = (top: number) => {
+    const bottom = page === r.pages ? r.end : outer.bottom;
+    if (bottom <= top) return;
+    if (st.background) c.doc.rect(outer.x, top, outer.w, bottom - top).fill(st.background);
+    if (st.border) c.doc.rect(outer.x, top, outer.w, bottom - top).lineWidth(0.6).strokeColor(c.d.colors.border).stroke();
+  };
+  paint(c.y);
+  c.y += pad;
+  inset(c);
+  c.onNewPage = () => {
+    page++;
+    paint(c.y);
+    c.y += pad;
+  };
+  try {
+    draw(c, s);
+  } finally {
+    c.onNewPage = undefined;
+    Object.assign(c, outer);
+  }
+  c.y += pad;
+}
+
 /* ---------------- the document ---------------- */
 
 export async function renderPdf(design: Design, view: DocView): Promise<Buffer> {
@@ -762,12 +829,24 @@ export async function renderPdf(design: Design, view: DocView): Promise<Buffer> 
       qr: qrBuf,
       formal: design.sections.some((s) => s.type === "header" && s.enabled && (s.options as { variant?: string }).variant === "formal"),
     };
+    let scratchDoc: Doc | null = null;
+    const scratch = () => {
+      if (!scratchDoc) {
+        scratchDoc = new PDFDocument({ size: design.page.size, layout: design.page.orientation, margins: { top: 0, bottom: 0, left: 0, right: 0 } });
+        scratchDoc.on("data", () => undefined);
+      }
+      return scratchDoc;
+    };
     try {
       for (const s of design.sections) {
         if (!s.enabled || s.type === "footer") continue;
         if (s.style?.marginTop) c.y += s.style.marginTop;
-        DRAW[s.type]?.(c, s);
+        const draw = DRAW[s.type];
+        if (!draw) continue;
+        if (hasBox(s)) drawBoxed(c, s, draw, scratch);
+        else draw(c, s);
       }
+      (scratchDoc as Doc | null)?.end();
       // Footer, page numbers and the DRAFT / CANCELLED mark on every page.
       const range = doc.bufferedPageRange();
       for (let i = range.start; i < range.start + range.count; i++) {

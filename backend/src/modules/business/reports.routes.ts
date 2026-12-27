@@ -11,7 +11,7 @@ import { addDays } from "../../utils/time";
 import { send, type Table } from "../reports/reports.routes";
 import { bizSettings, displayStatus, expireQuotations, isoDay, objectId, requireBusiness, today, unallocated } from "./service";
 import { formatAmount, money, percent } from "./money";
-import { designFor, fmtDay, sampleView, safeFilename, type DocView } from "./pdf/view";
+import { addressLines, blankView, designFor, fmtDay, safeFilename, type DocView } from "./pdf/view";
 import { renderPdf } from "./pdf/render";
 import { sendPdf } from "./quotations.routes";
 
@@ -555,7 +555,8 @@ async function build(type: BizReport, companyId: Types.ObjectId, q: RQ): Promise
 /** A report as a branded PDF, printed with the company's report template. */
 async function reportPdf(companyId: Types.ObjectId, t: BuiltReport) {
   const st = await bizSettings(companyId);
-  const view: DocView = await sampleView(companyId, "report");
+  const day = await today(companyId);
+  const view: DocView = await blankView(companyId, "report", { document_number: t.title, document_date: fmtDay(day, st.dateFormat ?? "dd/MM/yyyy") });
   const cur = st.currency ?? "INR";
   Object.assign(view, {
     title: "REPORT",
@@ -583,7 +584,6 @@ async function reportPdf(companyId: Types.ObjectId, t: BuiltReport) {
       summary: t.summary,
     },
   });
-  view.vars.document_number = t.title;
   const design = await designFor(companyId, "report");
   design.page.orientation = t.columns.length > 8 ? "landscape" : design.page.orientation;
   return renderPdf(design, view);
@@ -653,7 +653,18 @@ businessReports.get(
     if (q.format === "json") return res.json({ customer: { _id: c._id, name: c.name }, from, to, opening, closing: bal, totals, rows });
     const name = safeFilename(`Statement ${c.name} ${from} to ${to}`);
     if (q.format === "pdf") {
-      const view = await sampleView(companyId, "statement");
+      const contact = (c.contactPerson ?? "").replace(/\s*\([^)]*\)/g, "").trim();
+      const view = await blankView(companyId, "statement", {
+        customer_name: c.name,
+        customer_address: addressLines(c.billingAddress).join(", "),
+        customer_gstin: c.gstin ?? "",
+        customer_phone: c.phone ?? "",
+        contact_person: contact,
+        greeting: contact ? `Dear ${contact},` : "Dear Sir/Madam,",
+        document_number: "Statement",
+        document_date: fmtDay(day, f),
+        remaining_balance: money(Math.max(bal, 0), cur),
+      });
       Object.assign(view, {
         title: "STATEMENT OF ACCOUNT",
         number: "",
@@ -686,8 +697,6 @@ businessReports.get(
         terms: "",
         paymentTerms: "",
       });
-      view.vars.customer_name = c.name;
-      view.vars.document_number = "Statement";
       const design = await designFor(companyId, "statement");
       return sendPdf(res, await renderPdf(design, view), name, false);
     }

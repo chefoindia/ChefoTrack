@@ -80,6 +80,16 @@ export async function tx<T>(fn: (session: ClientSession) => Promise<T>): Promise
   }
 }
 
+/* ---------------- financial year ---------------- */
+
+/** The first day (YYYY-MM-DD) of the financial year that `day` falls in, for a year starting in `fyStartMonth` (1–12). */
+export function financialYearStart(day: string, fyStartMonth = 4): string {
+  const m = Math.min(12, Math.max(1, Math.round(fyStartMonth) || 4));
+  const y = Number(day.slice(0, 4));
+  const start = Number(day.slice(5, 7)) >= m ? y : y - 1;
+  return `${start}-${String(m).padStart(2, "0")}-01`;
+}
+
 /* ---------------- document numbers ---------------- */
 
 function yearPart(fmt: string, date: string, fyStartMonth: number): string {

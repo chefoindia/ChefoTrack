@@ -25,7 +25,7 @@ The receipt PDF is made with your default **Payment receipt** design (built-in d
 | Part | Content |
 |---|---|
 | Title | **PAYMENT RECEIPT** for a confirmed or refunded payment |
-| Status | **RECEIVED**, or **PARTLY REFUNDED** when any refund was made from it |
+| Status | **RECEIVED**; **PARTLY REFUNDED** when part of it was refunded; **REFUNDED** when refunds add up to the whole payment |
 | Number and dates | **Receipt no.**, **Payment ref.** (the `PAY-` number), **Date**, **Method**, **Transaction ref.** |
 | Received from | Customer name, billing address, phone and GSTIN |
 | Receipt details | **AMOUNT RECEIVED**, paid by (method), reference and date |
