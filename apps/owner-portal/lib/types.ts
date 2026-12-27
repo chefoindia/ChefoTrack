@@ -359,6 +359,9 @@ export interface CompanyFeatures {
   missedCheckInAlarmMinutes: number;
   zones: boolean;
   tasks: boolean;
+  /** The Employee tracking module as a whole (paid per active employee; on unless turned off).
+      Off: every employee feature is off and the employee pages are hidden. */
+  workforce: boolean;
   /** Live location tracking during duty (on unless turned off). Off: no Live map, no Location history. */
   tracking: boolean;
   /** The Attendance page in this portal (on unless turned off). */

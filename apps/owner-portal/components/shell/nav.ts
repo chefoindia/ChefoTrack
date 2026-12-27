@@ -43,16 +43,16 @@ export interface NavItem {
   /** Hidden under "See more" in its section until opened (or its page is open). */
   more?: boolean;
   /** Shown only while this company feature is switched on (Settings → Features). */
-  feature?: "zones" | "tasks" | "breaks" | "leaves" | "sops" | "attendance" | "customers" | "billing" | "tracking";
+  feature?: "zones" | "tasks" | "breaks" | "leaves" | "sops" | "attendance" | "customers" | "billing" | "tracking" | "workforce";
   /** Shown when the user holds any one of these. */
   anyPerm?: Permission[];
 }
 
 export const companyNav: NavItem[] = [
-  { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard, section: "Overview", roles: ["company_owner", "company_admin", "supervisor"] },
+  { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard, section: "Overview", roles: ["company_owner", "company_admin", "supervisor"], feature: "workforce" },
   { href: "/live", label: "Live map", icon: Map, perm: "tracking.view", section: "Overview", feature: "tracking" },
   { href: "/tasks", label: "Tasks", icon: ClipboardCheck, roles: ["company_owner", "company_admin", "supervisor"], section: "Overview", feature: "tasks" },
-  { href: "/employees", label: "Employees", icon: Users, perm: "employees.view", section: "People" },
+  { href: "/employees", label: "Employees", icon: Users, perm: "employees.view", section: "People", feature: "workforce" },
   { href: "/attendance", label: "Attendance", icon: CalendarCheck2, perm: "attendance.view", section: "People", feature: "attendance" },
   { href: "/breaks", label: "Breaks", icon: Coffee, perm: "breaks.view", section: "People", feature: "breaks" },
   { href: "/leaves", label: "Leaves", icon: Palmtree, perm: "leaves.view", section: "People", feature: "leaves" },
@@ -68,7 +68,7 @@ export const companyNav: NavItem[] = [
   { href: "/business/settings", label: "Billing settings", icon: ReceiptText, section: "Business", more: true, feature: "billing", perm: "finance.settings" },
   { href: "/history", label: "Location history", icon: History, perm: "history.view", section: "Places", feature: "tracking" },
   { href: "/zones", label: "Zones", icon: MapPinned, perm: "zones.view", section: "Places", feature: "zones" },
-  { href: "/reports", label: "Reports", icon: BarChart3, perm: "reports.view", section: "Insights" },
+  { href: "/reports", label: "Reports", icon: BarChart3, perm: "reports.view", section: "Insights", feature: "workforce" },
   { href: "/users", label: "Team", icon: UsersRound, roles: ["company_owner", "company_admin"], section: "Company" },
   { href: "/sops", label: "SOPs", icon: BookOpenCheck, roles: ["company_owner", "company_admin", "supervisor"], section: "Company", feature: "sops" },
   { href: "/billing", label: "Billing", icon: CreditCard, roles: ["company_owner", "company_admin"], section: "Company" },

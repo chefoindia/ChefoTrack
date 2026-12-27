@@ -67,10 +67,18 @@ function Billing() {
     <>
       <PageHeader
         title="Billing"
-        description={`${inrShort(price)} per active employee per month. Quotation & Billing, if you switch it on, is ${inrShort(s?.pricing.addons?.billing?.price ?? 299)} a month extra.`}
+        description={`Two modules: Employee tracking is ${inrShort(price)} per active employee a month, Quotation & Billing ${inrShort(s?.pricing.addons?.billing?.price ?? 299)} a month. You pay only for the ones switched on.`}
       />
 
       <div className="space-y-6">
+        {month && (month as { workforceOn?: boolean }).workforceOn === false && (
+          <div className="flex items-start gap-3 rounded-xl border border-line bg-surface px-4 py-3 text-sm text-ink">
+            <Gift className="mt-0.5 size-5 shrink-0 text-muted" />
+            <p>
+              <b>Employee tracking is switched off,</b> so employees are not charged from the day after it was switched off. Switch it on again under Settings → Modules & features.
+            </p>
+          </div>
+        )}
         {trialOn && (
           <div className="flex items-start gap-3 rounded-xl border border-sky-200 bg-sky-50 px-4 py-3 text-sm text-sky-900">
             <Gift className="mt-0.5 size-5 shrink-0 text-sky-600" />

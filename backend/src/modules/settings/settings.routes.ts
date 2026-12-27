@@ -24,7 +24,7 @@ import { ah, badRequest, conflict, forbidden, notFound } from "../../utils/error
 import { audit } from "../../utils/audit";
 import { imageUpload, storeImage } from "../../services/uploads";
 import { invalidateSettings, loadSettings } from "./settings.service";
-import { pricing, recordToday, setAddon } from "../billing/billing.service";
+import { pricing, recordToday, setAddon, setWorkforce } from "../billing/billing.service";
 
 const r = Router();
 r.use(authenticate);
@@ -188,6 +188,7 @@ const sections = {
       missedCheckInAlarmMinutes: z.number().int().min(0).max(240),
       zones: z.boolean(),
       tracking: z.boolean(),
+      workforce: z.boolean(),
       tasks: z.boolean(),
       attendance: z.boolean(),
       customers: z.boolean(),
@@ -269,7 +270,20 @@ function withModuleDependencies(body: Record<string, unknown>, current: unknown)
  */
 function paidModuleGate(req: Request, current: unknown): Record<string, unknown> {
   const { acceptCharges, ...body } = req.body as Record<string, unknown>;
-  const wasOn = ((current ?? {}) as Record<string, unknown>).billing === true;
+  const cur = (current ?? {}) as Record<string, unknown>;
+  // Employee tracking is charged per active employee: switching it back on is the owner's decision too.
+  if (body.workforce === true && cur.workforce === false) {
+    if (req.auth!.role !== "company_owner") throw forbidden("Only the company owner can switch on Employee tracking, because it is charged monthly.", "OWNER_ONLY");
+    if (acceptCharges !== true) {
+      const p = pricing();
+      throw conflict(
+        `Employee tracking costs Rs. ${p.pricePerEmployee} per active employee a month${p.gstPercent ? ` plus ${p.gstPercent}% GST` : ""}, added to your monthly ChefoTrack invoice. Confirm the charge to switch it on.`,
+        "PAID_MODULE_CONSENT",
+        { module: "workforce", name: "Employee tracking", price: p.pricePerEmployee, perEmployee: true, gstPercent: p.gstPercent, currency: p.currency },
+      );
+    }
+  }
+  const wasOn = cur.billing === true;
   if (body.billing === true && !wasOn) {
     if (req.auth!.role !== "company_owner") throw forbidden("Only the company owner can switch on Quotation & Billing, because it is charged monthly.", "OWNER_ONLY");
     if (acceptCharges !== true) {
@@ -290,6 +304,7 @@ async function recordPaidModules(req: Request, current: unknown, body: Record<st
   const by = { name: req.auth!.name, id: req.auth!.userId };
   if (body.billing === true && !wasOn) await setAddon(cid(req), "billing", true, by);
   else if (body.billing === false) await setAddon(cid(req), "billing", false, by);
+  if (typeof body.workforce === "boolean") await setWorkforce(cid(req), body.workforce, by.name);
 }
 
 /* "Choose your modules" right after sign-up (and again from Settings at any time). */

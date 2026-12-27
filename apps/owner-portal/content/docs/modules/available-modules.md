@@ -26,7 +26,7 @@ Turning a module **off only hides it**. Nothing is deleted. When you turn it on 
 
 - Everyone can see the switches under **Settings → Modules & features**.
 - Changing them needs *Change company settings* (`settings.manage`). The owner always has it.
-- Only the **company owner** can switch **on** Quotation & Billing, because it is charged monthly.
+- Only the **company owner** can switch **on** Employee tracking or Quotation & Billing, because they are charged monthly.
 - The **What will you use ChefoTrack for?** screen after sign-up is for the owner only.
 
 ## Where to find it
@@ -35,6 +35,15 @@ Turning a module **off only hides it**. Nothing is deleted. When you turn it on 
 
 <!-- screenshot: /settings?tab=features | Modules & features with the Business modules and Employee app features sections -->
 ![Screenshot of the Settings → Modules & features page in the ChefoTrack Owner portal](/docs-assets/portal/settings-features.webp "Settings → Modules & features — shown with an example company")
+
+## The two modules
+
+| Module | Price | Starts | When off |
+|---|---|---|---|
+| **Employee tracking** | ₹99 per active employee a month | On | Employees cannot check in and nothing is tracked. The employee pages (Dashboard, Live map, Tasks, Employees, Attendance, Breaks, Leaves, Location history, Zones, Reports, SOPs) and their settings tabs are hidden. Employees are not charged from the next day. Everything saved is kept. |
+| **Quotation & Billing** | ₹299 a month | Off | The Business pages are hidden and the module is not charged from the next day. Everything saved is kept. |
+
+Switching a module on shows what it contains and its price, and needs the owner's agreement. Switching one off asks for confirmation. The switches below sit inside these two modules.
 
 ## Business modules
 

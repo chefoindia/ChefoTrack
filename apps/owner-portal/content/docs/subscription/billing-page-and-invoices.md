@@ -37,7 +37,7 @@ The Billing page shows your free trial, what this month costs so far, an estimat
 
 ## What you see on the page
 
-The heading says, for example, *₹99 per active employee per month. Quotation & Billing, if you switch it on, is ₹299 a month extra.*
+The heading says, for example, *Two modules: Employee tracking is ₹99 per active employee a month, Quotation & Billing ₹299 a month. You pay only for the ones switched on.* While Employee tracking is off, a note says employees are not charged from the day after it was switched off.
 
 | Part | What it shows |
 |---|---|

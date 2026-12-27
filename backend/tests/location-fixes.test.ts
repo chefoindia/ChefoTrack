@@ -8,7 +8,8 @@ import { DateTime } from "luxon";
 import { env } from "../src/config/env";
 import { connectDatabase } from "../src/database/connect";
 import { createApp } from "../src/app";
-import { Attendance, LastLocation, LocationRecord, TrackingSession } from "../src/models";
+import { Attendance, Employee, LastLocation, LocationRecord, Subscription, TrackingSession } from "../src/models";
+import { computeMonth } from "../src/modules/billing/billing.service";
 import { haversine, trackDistance } from "../src/utils/geo";
 import { keepLiveAddress, liveAddressLookupsOn } from "../src/modules/tracking/live-address";
 
@@ -195,5 +196,39 @@ describe("location fixes through the API", () => {
     const again = await api().post("/api/v1/locations/batch").set(auth(S.emp_at)).send({ points: [point(E, 110)] });
     expect(again.body.rejected).toEqual([]);
     expect(again.body.accepted).toBe(1);
+  });
+
+  it("Employee tracking module off: no check-in, no employee features, no per-employee charge; on again needs consent", async () => {
+    const off = await api().patch("/api/v1/settings/features").set(auth(S.owner)).send({ workforce: false });
+    expect(off.status).toBe(200);
+    const today = await api().get("/api/v1/attendance/today").set(auth(S.emp_at));
+    expect(today.body.features).toMatchObject({ workforce: false, tracking: false, leaves: false, tasks: false, missedCheckInAlarm: false });
+    const p = point(E, 120);
+    const batch = await api().post("/api/v1/locations/batch").set(auth(S.emp_at)).send({ points: [p] });
+    expect(batch.body.accepted).toBe(0);
+    expect(batch.body.acked).toEqual([p.clientId]);
+    // Close today's day, then a fresh check-in is refused.
+    await Attendance.updateMany({ employeeId: S.emp }, { $set: { state: "closed" } });
+    const ci = await api().post("/api/v1/attendance/check-in").set(auth(S.emp_at)).send({ ...A, accuracy: 10, deviceId: "device-loc-123" });
+    expect(ci.status).toBe(403);
+    expect(ci.body.error?.code ?? ci.body.code).toBe("FEATURE_DISABLED");
+
+    // Billing: the whole month paused → no employee is charged, and the month knows the module is off.
+    const companyId = (await Employee.findById(S.emp).lean())!.companyId as mongoose.Types.ObjectId;
+    await Subscription.updateOne({ companyId }, { $set: { trialEndsAt: null, workforcePauses: [{ startedAt: new Date(Date.now() - 40 * 86400_000), endedAt: null, by: "test" }] } });
+    const month = await computeMonth(companyId, DateTime.now().setZone(TZ).toFormat("yyyy-MM"));
+    expect(month.employeeDays).toBe(0);
+    expect(month.employeeSubtotal).toBe(0);
+    expect(month.workforceOn).toBe(false);
+
+    // Switching it back on is a paid decision: the price first, then it opens.
+    const ask = await api().patch("/api/v1/settings/features").set(auth(S.owner)).send({ workforce: true });
+    expect(ask.status).toBe(409);
+    expect(ask.body.error?.code ?? ask.body.code).toBe("PAID_MODULE_CONSENT");
+    const on = await api().patch("/api/v1/settings/features").set(auth(S.owner)).send({ workforce: true, acceptCharges: true });
+    expect(on.status).toBe(200);
+    const sub = await Subscription.findOne({ companyId }).lean();
+    expect(sub!.workforcePauses.every((x) => x.endedAt)).toBe(true);
+    expect((await computeMonth(companyId, DateTime.now().setZone(TZ).toFormat("yyyy-MM"))).workforceOn).toBe(true);
   });
 });

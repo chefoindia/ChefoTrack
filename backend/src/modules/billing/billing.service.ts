@@ -19,6 +19,9 @@ import { dateIn } from "../../utils/time";
    - Paid modules (Quotation & Billing) add a flat price per company per month,
      prorated the same way by the days the module was switched on. The owner
      sees and accepts the price before switching it on (Subscription.addons).
+   - The per-employee price is the Employee tracking module. A day it was switched off from start
+     to end costs nothing for employees (Subscription.workforcePauses); a company can use only
+     Quotation & Billing and pay just that.
    - A company the owner deactivates is billed once more, for the month it was
      deactivated: days up to and including the deactivation day, made after
      that month ends like any other bill. Nothing is counted after it, so no
@@ -61,6 +64,22 @@ export async function setAddon(companyId: Types.ObjectId, key: AddonKey, on: boo
     );
   } else if (!on && open) {
     await Subscription.updateOne({ companyId }, { $set: { "addons.$[a].endedAt": now, "addons.$[a].endedBy": by.name } }, { arrayFilters: [{ "a.key": key, "a.endedAt": null }] });
+  }
+}
+
+/** Note that the Employee tracking module was switched off (on = false) or on again. Idempotent. */
+export async function setWorkforce(companyId: Types.ObjectId, on: boolean, by: string) {
+  const sub = await Subscription.findOne({ companyId }, { workforcePauses: 1 }).lean();
+  const open = (sub?.workforcePauses ?? []).some((p) => !p.endedAt);
+  const now = new Date();
+  if (!on && !open) {
+    await Subscription.updateOne(
+      { companyId },
+      { $push: { workforcePauses: { startedAt: now, endedAt: null, by } }, $setOnInsert: { planKey: "per_employee", status: "active" } },
+      { upsert: true },
+    );
+  } else if (on && open) {
+    await Subscription.updateOne({ companyId }, { $set: { "workforcePauses.$[p].endedAt": now, "workforcePauses.$[p].endedBy": by } }, { arrayFilters: [{ "p.endedAt": null }] });
   }
 }
 
@@ -234,9 +253,18 @@ export async function computeMonth(companyId: Types.ObjectId, period: string) {
   const days = await BillingDay.find({ companyId, day: { $gte: m.start, $lte: lastCounted } }, { day: 1, employeeIds: 1 }).sort({ day: 1 }).lean();
   const trialUntil = await trialEnd(companyId, tz); // last free day, inclusive
   const isFree = (d: string) => !!trialUntil && d <= trialUntil;
+  // Days the Employee tracking module was off from start to end: nobody is charged for them.
+  const pauses = (await Subscription.findOne({ companyId }, { workforcePauses: 1 }).lean())?.workforcePauses ?? [];
+  const pausedNow = pauses.some((p) => !p.endedAt);
+  const pausedAllDay = (day: string) => {
+    const s = DateTime.fromISO(day, { zone: tz }).startOf("day").toJSDate();
+    const e = DateTime.fromISO(day, { zone: tz }).endOf("day").toJSDate();
+    return pauses.some((p) => p.startedAt <= s && (!p.endedAt || p.endedAt >= e));
+  };
 
   const per = new Map<string, { days: number; free: number; first: string; last: string }>();
   for (const d of days) {
+    if (pausedAllDay(d.day)) continue;
     for (const id of d.employeeIds) {
       const k = String(id);
       const x = per.get(k) ?? { days: 0, free: 0, first: d.day, last: d.day };
@@ -253,7 +281,7 @@ export async function computeMonth(companyId: Types.ObjectId, period: string) {
   const activeNow = running ? new Set((await Employee.find({ companyId, ...BILLABLE }, { _id: 1 }).lean()).map((e) => String(e._id))) : new Set<string>();
   // Days after today until the month ends that would be charged.
   let remaining = 0;
-  if (running) for (let d = DateTime.fromISO(today).plus({ days: 1 }); d.toISODate()! <= m.end; d = d.plus({ days: 1 })) if (!isFree(d.toISODate()!)) remaining++;
+  if (running && !pausedNow) for (let d = DateTime.fromISO(today).plus({ days: 1 }); d.toISODate()! <= m.end; d = d.plus({ days: 1 })) if (!isFree(d.toISODate()!)) remaining++;
 
   const lines: Line[] = [...per.entries()].map(([k, x]) => {
     const p = byId.get(k);
@@ -298,6 +326,8 @@ export async function computeMonth(companyId: Types.ObjectId, period: string) {
     pricePerEmployee,
     gstPercent,
     trialEndsOn: trialUntil,
+    /** The Employee tracking module is switched on now (running month only). */
+    workforceOn: running ? !pausedNow : undefined,
     lines,
     employees: lines.filter((l) => l.days > 0).length,
     activeNow: running ? activeNow.size : undefined,

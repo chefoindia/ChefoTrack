@@ -17,7 +17,8 @@ import { Input } from "@/components/ui/input";
 import { Checkbox, Switch, SwitchRow } from "@/components/ui/switch";
 import { NumberRow, ReadOnlyNote, SaveBar, Section, useSaveSection } from "./common";
 import { inrShort } from "@/lib/billing";
-import { BILLING_MODULE_PRICE_FALLBACK, ModuleChargeDialog } from "@/components/billing/module-charge-dialog";
+import { BILLING_MODULE_PRICE_FALLBACK, EMPLOYEE_PRICE_FALLBACK, MODULE_CONTENTS, ModuleChargeDialog, type PaidModule } from "@/components/billing/module-charge-dialog";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 
 const int = (min: number, max: number) => z.number({ invalid_type_error: "Enter a number" }).int("Whole numbers only").min(min, `At least ${min}`).max(max, `At most ${max}`);
 
@@ -526,6 +527,7 @@ const featuresSchema = z
     breaks: z.boolean(),
     zones: z.boolean(),
     tracking: z.boolean(),
+    workforce: z.boolean(),
     tasks: z.boolean(),
     attendance: z.boolean(),
     sops: z.boolean(),
@@ -552,6 +554,7 @@ function featureValues(f: Partial<CompanyFeatures> | undefined): FeaturesValues 
     breaks: f?.breaks === true, // opt-in: off until the owner turns it on
     zones: f?.zones === true, // opt-in: most owners do not use work zones
     tracking: f?.tracking !== false, // on unless the owner turns tracking off
+    workforce: f?.workforce !== false, // the Employee tracking module: on unless switched off
     tasks: f?.tasks === true, // opt-in: off until the owner turns it on
     attendance: on(f?.attendance),
     sops: on(f?.sops),
@@ -565,6 +568,10 @@ function featureValues(f: Partial<CompanyFeatures> | undefined): FeaturesValues 
   };
 }
 
+/* Two paid modules, each with one main switch: Employee tracking (per active employee) and
+   Quotation & Billing (per company). Switching one on shows what it contains and its price and
+   needs the owner's agreement; switching one off asks first. The switches inside a module keep
+   their values while the module is off. Nothing is saved until "Save changes". */
 export function FeatureSwitches({ data }: { data: SettingsResponse }) {
   const { can } = useAuth();
   const ro = !can("settings.manage");
@@ -574,11 +581,27 @@ export function FeatureSwitches({ data }: { data: SettingsResponse }) {
   const form = useForm<FeaturesValues>({ resolver: zodResolver(featuresSchema), defaultValues: values() });
   useEffect(() => form.reset(values()), [src]); // eslint-disable-line react-hooks/exhaustive-deps
   const alarmOn = form.watch("missedCheckInAlarm");
-  const [askCharge, setAskCharge] = useState(false);
-  const [accepted, setAccepted] = useState(false);
-  const billingWasOn = src?.billing === true;
+  const workforce = form.watch("workforce");
+  const billing = form.watch("billing");
+  const [askOn, setAskOn] = useState<PaidModule | null>(null);
+  const [askOff, setAskOff] = useState<PaidModule | null>(null);
+  const [accepted, setAccepted] = useState<Record<PaidModule, boolean>>({ billing: false, workforce: false });
+  const wasOn: Record<PaidModule, boolean> = { billing: src?.billing === true, workforce: src?.workforce !== false };
   const billingPrice = data.billing?.addons?.billing?.price ?? BILLING_MODULE_PRICE_FALLBACK;
+  const employeePrice = data.billing?.pricePerEmployee ?? EMPLOYEE_PRICE_FALLBACK;
   const company = data.company.name || "your company";
+
+  const apply = (m: PaidModule, v: boolean) => {
+    form.setValue(m, v, { shouldDirty: true });
+    if (m === "billing" && v) form.setValue("customers", true, { shouldDirty: true });
+  };
+  const turn = (m: PaidModule, v: boolean) => {
+    if (!v) return setAskOff(m);
+    // A paid module that is off on the server: show what it contains and its price first.
+    if (!wasOn[m] && !accepted[m]) return setAskOn(m);
+    apply(m, true);
+  };
+
   const appRows: [keyof FeaturesValues & ("tracking" | "attendance" | "zones" | "tasks" | "leaves" | "breaks" | "sops" | "corrections" | "recheckIn"), string, string][] = [
     ["tracking", "Live location tracking", "The phone shares the employee's location during duty: Live map, Location history, routes and kilometres. Off: nothing is shared or saved after check-in, and those pages are hidden; check-in and check-out still record where they happened."],
     ["attendance", "Attendance", "The day-by-day attendance page in this portal. Check-in and reports keep working when it is off."],
@@ -592,85 +615,35 @@ export function FeatureSwitches({ data }: { data: SettingsResponse }) {
   ];
   const submit = (v: FeaturesValues) => {
     // A hidden (alarm off) minutes box that holds junk is left as it was on the server.
-    const body: Partial<FeaturesValues> = { ...v };
+    const body: Partial<FeaturesValues> & { acceptCharges?: boolean } = { ...v };
     if (!v.missedCheckInAlarm && !int(0, 240).safeParse(v.missedCheckInAlarmMinutes).success) delete body.missedCheckInAlarmMinutes;
-    const send = v.billing && !billingWasOn ? { ...body, acceptCharges: accepted } : body;
-    save.mutate(send, { onError: (e) => applyServerErrors(e, form.setError, Object.keys(body)) });
+    const turningOn = (["billing", "workforce"] as const).filter((m) => v[m] && !wasOn[m]);
+    if (turningOn.length) body.acceptCharges = turningOn.every((m) => accepted[m]);
+    save.mutate(body, { onError: (e) => applyServerErrors(e, form.setError, Object.keys(body)) });
   };
   return (
     <form onSubmit={form.handleSubmit(submit)} noValidate>
       <ReadOnlyNote />
+      <p className="mb-4 max-w-3xl text-sm text-muted">
+        ChefoTrack has two modules. Use one or both: each has its own price, and switching one off hides it without deleting anything.
+      </p>
       <div className="space-y-6">
-        <Section
-          title="Business modules"
-          description="Extra modules for running your service business. Turning one off only hides it: customers, quotations, invoices and payments you saved stay, and come back when you turn it on again."
+        <ModuleCard
+          module="workforce"
+          title="Employee tracking"
+          price={`${inrShort(employeePrice)} per employee / month`}
+          on={workforce}
+          onChange={(v) => turn("workforce", v)}
+          disabled={ro}
+          offText="Off: employees cannot check in and nothing is tracked. Employees, Attendance, Live map, Reports and the other employee pages are hidden, and employees are not charged. Attendance and routes already saved are kept."
         >
-          <fieldset disabled={ro} className="divide-y divide-line">
-            <Controller
-              control={form.control}
-              name="billing"
-              render={({ field }) => (
-                <SwitchRow
-                  id="ft-billing"
-                  label={`Quotation & Billing · ${inrShort(billingPrice)}/month`}
-                  hint={`Quotations with customer approval, work orders, GST invoices, payments and receipts, credit notes, refunds, financial reports and your own PDF designs. A paid module: ${inrShort(billingPrice)} a month for the company, added to your monthly ChefoTrack invoice and charged by the day it is on. Turns Customers on too.`}
-                  checked={field.value}
-                  onCheckedChange={(v) => {
-                    if (v && !billingWasOn && !accepted) return setAskCharge(true);
-                    field.onChange(v);
-                    if (v) form.setValue("customers", true, { shouldDirty: true });
-                  }}
-                  disabled={ro}
-                />
-              )}
-            />
-            <Controller
-              control={form.control}
-              name="customers"
-              render={({ field }) => (
-                <SwitchRow
-                  id="ft-customers"
-                  label="Customers"
-                  hint="Your customers with their service locations, contacts and GSTIN. Quotation & Billing needs it, so turning this off turns that off too."
-                  checked={field.value}
-                  onCheckedChange={(v) => {
-                    field.onChange(v);
-                    if (!v) form.setValue("billing", false, { shouldDirty: true });
-                  }}
-                  disabled={ro}
-                />
-              )}
-            />
-          </fieldset>
-          <ModuleChargeDialog
-            open={askCharge}
-            onOpenChange={setAskCharge}
-            price={billingPrice}
-            gstPercent={data.billing?.gstPercent}
-            pricePerEmployee={data.billing?.pricePerEmployee}
-            onConfirm={() => {
-              setAccepted(true);
-              setAskCharge(false);
-              form.setValue("billing", true, { shouldDirty: true });
-              form.setValue("customers", true, { shouldDirty: true });
-            }}
-          />
-        </Section>
-        <Section
-          title="Employee app features"
-          description="Turning one off hides it in the ChefoTrack Field app. Records already made stay in the portal, so you can still see them."
-        >
+          <p className="mb-1 pt-1 text-xs font-semibold uppercase tracking-wide text-muted">Choose what your team uses</p>
           <fieldset disabled={ro} className="divide-y divide-line">
             {appRows.map(([name, label, hint]) => (
               <Controller key={name} control={form.control} name={name} render={({ field }) => <SwitchRow id={`ft-${name}`} label={label} hint={hint} checked={field.value} onCheckedChange={field.onChange} disabled={ro} />} />
             ))}
           </fieldset>
-        </Section>
-        <Section
-          title="Phone alerts"
-          description="What the employee's phone says or does at the start of the day."
-          footer={<SaveBar dirty={form.formState.isDirty} saving={save.isPending} onReset={() => form.reset(values())} />}
-        >
+          <p className="mb-1 mt-5 text-xs font-semibold uppercase tracking-wide text-muted">Phone alerts</p>
           <fieldset disabled={ro} className="divide-y divide-line">
             <Controller
               control={form.control}
@@ -713,8 +686,122 @@ export function FeatureSwitches({ data }: { data: SettingsResponse }) {
               )}
             </div>
           </fieldset>
-        </Section>
+        </ModuleCard>
+
+        <ModuleCard
+          module="billing"
+          title="Quotation & Billing"
+          price={`${inrShort(billingPrice)} / month`}
+          on={billing}
+          onChange={(v) => turn("billing", v)}
+          disabled={ro}
+          offText="Off: quotations, work orders, invoices and payments are hidden and not charged. Everything you saved is kept and comes back when you switch it on again."
+          offChildren={
+            <fieldset disabled={ro} className="mt-3 border-t border-line">
+              <Controller
+                control={form.control}
+                name="customers"
+                render={({ field }) => (
+                  <SwitchRow
+                    id="ft-customers"
+                    label="Customer list only (free)"
+                    hint="Keep a list of your customers with their service locations, contacts and GSTIN, without quotations or invoices."
+                    checked={field.value}
+                    onCheckedChange={field.onChange}
+                    disabled={ro}
+                  />
+                )}
+              />
+            </fieldset>
+          }
+        />
+
+        {!workforce && !billing && (
+          <p className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">Both modules are off, so ChefoTrack will have very little to show. Switch on at least one.</p>
+        )}
+        <div className="flex flex-wrap items-center justify-end gap-2">
+          <SaveBar dirty={form.formState.isDirty} saving={save.isPending} onReset={() => form.reset(values())} />
+        </div>
       </div>
+
+      {askOn && (
+        <ModuleChargeDialog
+          open
+          module={askOn}
+          onOpenChange={(o) => !o && setAskOn(null)}
+          price={billingPrice}
+          gstPercent={data.billing?.gstPercent}
+          pricePerEmployee={employeePrice}
+          onConfirm={() => {
+            setAccepted((a) => ({ ...a, [askOn]: true }));
+            apply(askOn, true);
+            setAskOn(null);
+          }}
+        />
+      )}
+      <ConfirmDialog
+        open={!!askOff}
+        onOpenChange={(o) => !o && setAskOff(null)}
+        title={askOff === "workforce" ? "Switch off Employee tracking?" : "Switch off Quotation & Billing?"}
+        description={
+          askOff === "workforce"
+            ? "Employees will not be able to check in and nothing will be tracked. Employees, Attendance, Live map, Reports and the other employee pages are hidden. Employees are not charged from tomorrow. Attendance and routes already saved are kept and come back when you switch it on again."
+            : "Quotations, work orders, invoices and payments are hidden and the module is not charged from tomorrow. Nothing is deleted: it all comes back when you switch it on again."
+        }
+        confirmLabel="Switch off"
+        onConfirm={() => {
+          if (askOff) apply(askOff, false);
+          setAskOff(null);
+        }}
+      >
+        <p className="text-sm text-muted">The change is saved when you click Save changes.</p>
+      </ConfirmDialog>
     </form>
+  );
+}
+
+function ModuleCard({
+  module,
+  title,
+  price,
+  on,
+  onChange,
+  disabled,
+  offText,
+  children,
+  offChildren,
+}: {
+  module: PaidModule;
+  title: string;
+  price: string;
+  on: boolean;
+  onChange: (v: boolean) => void;
+  disabled: boolean;
+  offText: string;
+  children?: React.ReactNode;
+  offChildren?: React.ReactNode;
+}) {
+  const id = `module-${module}`;
+  return (
+    <Section
+      title={
+        <span className="flex flex-wrap items-center gap-2">
+          <label htmlFor={id} className="cursor-pointer">
+            {title}
+          </label>
+          <span className="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-semibold text-amber-800">{price}</span>
+          <span className={cn("rounded-full px-2 py-0.5 text-xs font-medium", on ? "bg-brand-50 text-brand-700" : "bg-slate-100 text-slate-500")}>{on ? "On" : "Off"}</span>
+        </span>
+      }
+      description={MODULE_CONTENTS[module].items.join(" · ")}
+      actions={<Switch id={id} checked={on} onCheckedChange={onChange} disabled={disabled} aria-label={`${title} module`} className="h-6 w-11 [&>span]:size-5 [&>span]:data-[state=checked]:translate-x-[22px]" />}
+    >
+      {on ? children ?? <p className="text-sm text-muted">Everything above is included.</p> : (
+        <>
+          <p className="text-sm text-muted">{offText}</p>
+          {offChildren}
+        </>
+      )}
+    </Section>
   );
 }

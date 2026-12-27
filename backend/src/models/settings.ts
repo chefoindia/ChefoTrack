@@ -151,6 +151,11 @@ const settingsSchema = new Schema(
       missedCheckInAlarmMinutes: { type: Number, default: 15 },
       /** Work zones (geofences): zone check-in rule, inside/outside labels, zone alerts. Off unless the owner turns it on. */
       zones: { type: Boolean, default: false },
+      /** The Employee tracking module as a whole (₹ per active employee a month): check-in, attendance,
+          live tracking, zones, tasks, leaves, breaks, SOPs. Off: none of it runs, the employee pages are
+          hidden, and employees are not charged for the days it is off. Its own switches below keep their
+          values and apply again when it is switched back on. On unless turned off. */
+      workforce: { type: Boolean, default: true },
       /** Live location tracking during duty: the phone shares location, Live map and Location history.
           Off: the phone shares nothing after check-in and the server stores no route. Check-in and
           check-out still record where they happened, as attendance proof. On unless turned off. */
@@ -249,6 +254,12 @@ const subscriptionSchema = new Schema(
           _id: false,
         },
       ],
+      default: [],
+    },
+    /** Stretches of time the Employee tracking module was switched off. Employees are not charged
+        for a day it was off from start to end. */
+    workforcePauses: {
+      type: [{ startedAt: { type: Date, required: true }, endedAt: { type: Date, default: null }, by: { type: String, default: "" }, endedBy: { type: String, default: "" }, _id: false }],
       default: [],
     },
     /** Details printed on the company's invoices ("Bill to"). Empty = taken from the company profile. */

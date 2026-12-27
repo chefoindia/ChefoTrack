@@ -2,7 +2,7 @@ import mongoose, { Types } from "mongoose";
 import { Agenda } from "agenda";
 import { logger } from "../config/logger";
 import { Attendance, BreakRecord, Company, Counter, Employee, LocationRecord, Notification, Shift, TrackingSession, CompanySettings, type SettingsDoc } from "../models";
-import { loadSettings } from "../modules/settings/settings.service";
+import { loadSettings, trackingOn, workforceOn } from "../modules/settings/settings.service";
 import { expectedStatus, leaveDateSet, recompute, shiftWindow } from "../modules/attendance/attendance.service";
 import { interrupt } from "../modules/tracking/tracking.service";
 import { notifyStaff } from "../services/notify";
@@ -21,7 +21,7 @@ export async function staleSessionSweep() {
   for (const s of open) {
     const { settings } = await loadSettings(s.companyId as Types.ObjectId);
     // A company without location tracking expects no updates: silence is not an interruption.
-    if ((settings as unknown as { features?: { tracking?: boolean } }).features?.tracking === false) continue;
+    if (!trackingOn(settings)) continue;
     const staleMs = (settings.tracking as { staleAfterMinutes: number }).staleAfterMinutes * 60_000;
     const last = Math.max(s.startedAt.getTime(), s.lastLocationAt?.getTime() ?? 0, s.lastHeartbeatAt?.getTime() ?? 0);
     if (Date.now() - last > staleMs) {
@@ -72,6 +72,7 @@ export async function notCheckedInSweep() {
   for (const c of companies) {
     const companyId = c._id;
     const { settings, tz } = await loadSettings(companyId);
+    if (!workforceOn(settings)) continue; // the company does not use attendance at all
     const today = dateIn(tz);
     if (await Notification.exists({ companyId, type: "not_checked_in", "data.date": today })) continue;
     const shifts = await Shift.find({ companyId });
@@ -119,6 +120,7 @@ export async function finalizeDaySweep() {
   let rows = 0;
   for (const c of companies) {
     const { settings, tz } = await loadSettings(c._id);
+    if (!workforceOn(settings)) continue; // no attendance days to close: nobody is marked absent
     const date = addDays(dateIn(tz), -1);
     const shifts = await Shift.find({ companyId: c._id });
     const emps = await Employee.find({ companyId: c._id, deletedAt: null, status: "active", createdAt: { $lt: new Date(Date.now() - 86400_000) } }, { shiftId: 1 }).lean();

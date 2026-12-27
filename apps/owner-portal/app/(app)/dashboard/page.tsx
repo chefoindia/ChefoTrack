@@ -1,6 +1,7 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
 import { Bar, BarChart, CartesianGrid, Legend, ResponsiveContainer, Tooltip as ChartTooltip, XAxis, YAxis } from "recharts";
@@ -57,7 +58,15 @@ export default function DashboardPage() {
   const bill = d?.billing;
   const [more, setMore] = useState(false);
   const zonesOn = useZonesOn();
-  const trackingOn = useFeatureOn()("tracking");
+  const featureOn = useFeatureOn();
+  const trackingOn = featureOn("tracking");
+  // This dashboard is the Employee tracking module's. Without it, the company's home is Business.
+  const router = useRouter();
+  const settingsLoaded = !!useSettings().data;
+  const workforceOn = featureOn("workforce");
+  useEffect(() => {
+    if (settingsLoaded && !workforceOn) router.replace(featureOn("billing") ? "/business" : "/settings?tab=features");
+  }, [settingsLoaded, workforceOn]); // eslint-disable-line react-hooks/exhaustive-deps
   const seesBilling = me?.user.role === "company_owner" || me?.user.role === "company_admin";
 
   return (

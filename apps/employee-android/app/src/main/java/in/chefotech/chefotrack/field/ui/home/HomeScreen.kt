@@ -166,13 +166,14 @@ fun HomeScreen(
                     cameraState = camera,
                     offDuty = !t.isOpen,
                     offDutyText = when {
+                        !features.workforce -> "Your company does not use ChefoTrack for attendance right now, so there is nothing to check in to."
                         t.attendance?.checkOut?.at == null && !features.tracking -> "Check in to get started."
                         t.attendance?.checkOut?.at == null -> "Check in to get started. Your location is shared only while you are checked in."
                         features.recheckIn -> "You checked out for today. Need to work again? Check in with a reason."
                         else -> "You have checked out for today."
                     },
                     onCheckIn = when {
-                        t.fromCache -> null
+                        t.fromCache || !features.workforce -> null
                         t.attendance?.checkOut?.at == null -> ({ haptic(); vm.checkIn() })
                         features.recheckIn -> ({ haptic(); vm.openRecheckIn() })
                         else -> null
@@ -182,7 +183,7 @@ fun HomeScreen(
                 tasksCard()
                 ui.actionError?.let { Banner(BannerKind.ERROR, it.title, it.message, actionLabel = "OK", onAction = vm::dismissError) }
                 ui.info?.let { Banner(BannerKind.SUCCESS, it, null, actionLabel = "OK", onAction = vm::dismissError) }
-                ActionArea(
+                if (features.workforce) ActionArea(
                     today = t,
                     features = features,
                     action = ui.action,

@@ -16,7 +16,7 @@ import { circleVerdict } from "../../utils/geo";
 import { minutesBetween, dateIn, fmtTime } from "../../utils/time";
 import { emitEmployeeEvent } from "../../sockets";
 import { notifyStaff } from "../../services/notify";
-import { loadSettings } from "../settings/settings.service";
+import { loadSettings, trackingOn } from "../settings/settings.service";
 import { zonesForEmployee } from "../attendance/attendance.service";
 import { fillLiveAddress, keepLiveAddress } from "./live-address";
 
@@ -41,7 +41,7 @@ export async function ingestBatch(employee: EmployeeDoc, points: LocationPointIn
   if (!points.length) return res;
   // Tracking switched off by the company: nothing is stored. Acknowledge every point so an
   // older app version empties its queue instead of resending.
-  if ((settings as unknown as { features?: { tracking?: boolean } }).features?.tracking === false) {
+  if (!trackingOn(settings)) {
     for (const p of points) {
       res.rejected.push({ clientId: p.clientId, reason: "tracking_off" });
       res.acked.push(p.clientId);

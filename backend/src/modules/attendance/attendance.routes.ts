@@ -1,4 +1,4 @@
-import { featureOn, requireFeature } from "../settings/settings.service";
+import { featureOn, requireFeature, workforceOn } from "../settings/settings.service";
 import { Router } from "express";
 import { Types } from "mongoose";
 import { z } from "zod";
@@ -42,6 +42,7 @@ r.post(
   ),
   ah(async (req, res) => {
     const e = await svc.selfEmployee(req.auth!.employeeId!);
+    if (!workforceOn((await loadSettings(e.companyId as Types.ObjectId)).settings)) throw forbidden("Your company does not use ChefoTrack for attendance, so there is nothing to check in to.", "FEATURE_DISABLED");
     if (!e.trackingConsentAt) throw conflict("Accept the location tracking notice in the app before checking in.", "CONSENT_REQUIRED");
     const out = await svc.checkIn(e, req.body, req.body.deviceId ?? null, req.body.resume);
     await audit(req, { action: req.body.resume ? "attendance.check_in_again" : "attendance.check_in", entity: "Attendance", entityId: out.attendance._id as Types.ObjectId, meta: { lat: req.body.lat, lng: req.body.lng, accuracy: req.body.accuracy } });
@@ -392,7 +393,12 @@ export default r;
 
 function featuresFor(settings: SettingsDoc) {
   const f = ((settings as unknown as { features?: Record<string, unknown> }).features ?? {}) as Record<string, unknown>;
+  // The Employee tracking module off: every employee feature is off with it.
+  if (!workforceOn(settings)) {
+    return { workforce: false, leaves: false, breaks: false, sops: false, corrections: false, recheckIn: false, voiceAnnouncements: false, missedCheckInAlarm: false, missedCheckInAlarmMinutes: 15, zones: false, tasks: false, tracking: false };
+  }
   return {
+    workforce: true,
     leaves: featureOn(settings, "leaves"),
     breaks: featureOn(settings, "breaks"),
     sops: featureOn(settings, "sops"),

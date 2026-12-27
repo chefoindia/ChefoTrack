@@ -4,7 +4,7 @@ title: "Pricing, free trial and how your bill is worked out"
 slug: subscription/pricing-and-free-trial
 category: subscription
 order: 10
-description: "ChefoTrack costs ₹99 per active employee per month, charged by the day, with a 14-day free trial and an optional ₹299/month Quotation & Billing module. Worked examples included."
+description: "ChefoTrack costs ₹99 per active employee per month, charged by the day, two modules: Employee tracking at ₹99 per active employee per month and Quotation & Billing at ₹299 per month, charged by the day, with a 14-day free trial. Worked examples included."
 audience: [owner, admin]
 module: subscription
 permissions: []
@@ -18,10 +18,10 @@ This article explains exactly what ChefoTrack charges, who is counted and how ea
 
 ## What it does
 
-ChefoTrack has **one price**, no plans and no tiers:
+ChefoTrack has **two modules**, no plans and no tiers. You pay only for the modules that are switched on:
 
-- **₹99 per active employee per month**, charged by the day.
-- **Quotation & Billing** (optional): **₹299 per month for the whole company**, charged by the day while it is switched on.
+- **Employee tracking: ₹99 per active employee per month**, charged by the day. Switch it off and employees are not charged from the next day.
+- **Quotation & Billing: ₹299 per month for the whole company**, charged by the day while it is switched on.
 - **14 days free** for every new company. Days in the trial are counted and shown, but not charged.
 - **No limits**: add as many employees, zones and supervisors as you need.
 - **Nothing is switched off** if a bill is late.

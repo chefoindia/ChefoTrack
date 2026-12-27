@@ -41,7 +41,18 @@ export const isOvernight = (s: { start: string; end: string }) => hm(s.end) <= h
 export type FeatureName = "leaves" | "breaks" | "sops" | "corrections" | "tasks";
 export const FEATURE_LABEL: Record<FeatureName, string> = { leaves: "Leave requests", breaks: "Breaks", sops: "SOPs", corrections: "Attendance corrections", tasks: "Tasks" };
 
+/** The Employee tracking module as a whole. Off: check-in, tracking and every employee feature stop. */
+export function workforceOn(settings: SettingsDoc): boolean {
+  return (settings as unknown as { features?: { workforce?: boolean } }).features?.workforce !== false;
+}
+
+/** Live location sharing during duty: needs the Employee tracking module and its tracking switch. */
+export function trackingOn(settings: SettingsDoc): boolean {
+  return workforceOn(settings) && (settings as unknown as { features?: { tracking?: boolean } }).features?.tracking !== false;
+}
+
 export function featureOn(settings: SettingsDoc, f: FeatureName): boolean {
+  if (!workforceOn(settings)) return false;
   const features = (settings as unknown as { features?: Record<string, unknown> }).features;
   // Breaks are opt-in: not shown to employees until the owner turns them on. The rest count as on
   // when a document written before the switches existed lacks them.

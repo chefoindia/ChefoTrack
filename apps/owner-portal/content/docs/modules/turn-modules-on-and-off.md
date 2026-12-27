@@ -20,7 +20,7 @@ This article shows how to switch modules on or off, both right after registering
 
 - **After sign-up**, the owner sees **What will you use ChefoTrack for?** with a card for each main module.
 - **Any time later**, the same choices (plus a few extra switches) are under **Settings → Modules & features**.
-- Switching **Quotation & Billing** on shows a consent dialog with the price. It is switched on only after the owner ticks that they agree.
+- Switching **Employee tracking** or **Quotation & Billing** on (when it was off) shows a window with what it contains and its price. It is switched on only after the owner ticks that they agree.
 
 ## Who can use it
 
@@ -40,9 +40,10 @@ Other users see the switches greyed out with *You can view these settings. Chang
 
 ## Step by step: choose modules after sign-up
 
-1. On **What will you use ChefoTrack for?**, look at the two groups: **Your team in the field** (Employee tracking, Attendance, Work zones, Tasks, Leave requests, Breaks, SOPs) and **Customers and money** (Customers, Quotation & Billing).
-2. Click a card to switch it **On** or **Off**. The counter at the bottom shows *N module(s) selected*.
-   - **Employee tracking** shows ChefoTrack's per-employee price (₹99 per employee a month). Switch it off if you do not want employees' locations shared during duty; check-in still records where it happened. Switching it off does not change the per-employee price.
+1. On **What will you use ChefoTrack for?**, look at the two modules: **Module 1 · Your team in the field** (the **Employee tracking** card, and under it Live location tracking, Attendance, Work zones, Tasks, Leave requests, Breaks, SOPs) and **Module 2 · Customers and money** (Quotation & Billing; while it is off, also *Customer list only*, which is free). The parts of Employee tracking show only while its card is on.
+2. Click a card to switch it **On** or **Off**.
+   - **Employee tracking** is ₹99 per active employee a month. Switch it off if you only want quotations and invoices: employees are then not charged and the employee pages are hidden. To keep attendance but stop location sharing, leave it on and switch off **Live location tracking** under it instead.
+   - The counter at the bottom names the paid modules you chose, for example *Employee tracking + Quotation & Billing selected*.
 3. Click **Continue** to save, or **Decide later** to keep the starting values and go to the dashboard.
 
 <!-- screenshot: /onboarding/modules | Module cards with On/Off badges and the "Paid · ₹299/month" label on Quotation & Billing -->
@@ -53,7 +54,7 @@ After **Continue** you go to the **Dashboard**. If you switched on Quotation & B
 ## Step by step: change modules later
 
 1. Open **Settings → Modules & features**.
-2. Use the switches in **Business modules**, **Employee app features** and **Phone alerts**.
+2. Use the main switch at the top of the **Employee tracking** or **Quotation & Billing** card, and the switches inside **Employee tracking** (*Choose what your team uses* and *Phone alerts*).
 3. Click **Save changes** at the bottom. You see *Features saved*.
 
 Nothing changes until you click **Save changes**. **Discard** puts the switches back.

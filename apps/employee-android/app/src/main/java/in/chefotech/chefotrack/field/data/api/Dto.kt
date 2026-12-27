@@ -261,6 +261,8 @@ data class FeaturesDto(
     val tasks: Boolean = false, // opt-in: off until the owner turns Tasks on
     /** Live location sharing during duty. Off: nothing is shared after check-in (check-in still sends its one location). */
     val tracking: Boolean = true,
+    /** The company's Employee tracking module. Off: no check-in, no tracking, no employee features. */
+    val workforce: Boolean = true,
 )
 
 @Serializable

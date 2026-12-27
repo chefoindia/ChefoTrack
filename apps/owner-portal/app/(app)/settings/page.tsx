@@ -16,19 +16,19 @@ import { AccountSecurity, DataAndCompany, Support } from "@/components/settings/
 import { TaskSettingsSection } from "@/components/settings/task-sections";
 import type { SettingsResponse } from "@/lib/types";
 
-type Tab = { key: string; label: string; group: string; ownerOnly?: boolean; feature?: "tracking"; needsSettings: boolean; render: (d: SettingsResponse) => React.ReactNode };
+type Tab = { key: string; label: string; group: string; ownerOnly?: boolean; feature?: "tracking" | "workforce"; needsSettings: boolean; render: (d: SettingsResponse) => React.ReactNode };
 
 const TABS: Tab[] = [
   { key: "company", label: "Company profile", group: "Company", needsSettings: true, render: (d) => <CompanyProfile data={d} /> },
-  { key: "shifts", label: "Shifts", group: "Company", needsSettings: true, render: (d) => <Shifts data={d} /> },
+  { key: "shifts", label: "Shifts", group: "Company", needsSettings: true, feature: "workforce", render: (d) => <Shifts data={d} /> },
   { key: "org", label: "Departments & designations", group: "Company", needsSettings: true, render: (d) => <OrgLists data={d} /> },
-  { key: "holidays", label: "Holidays", group: "Company", needsSettings: true, render: (d) => <Holidays data={d} /> },
+  { key: "holidays", label: "Holidays", group: "Company", needsSettings: true, feature: "workforce", render: (d) => <Holidays data={d} /> },
   { key: "features", label: "Modules & features", group: "Rules", needsSettings: true, render: (d) => <FeatureSwitches data={d} /> },
-  { key: "attendance", label: "Attendance rules", group: "Rules", needsSettings: true, render: (d) => <AttendanceRules data={d} /> },
+  { key: "attendance", label: "Attendance rules", group: "Rules", needsSettings: true, feature: "workforce", render: (d) => <AttendanceRules data={d} /> },
   { key: "tracking", label: "Tracking", group: "Rules", needsSettings: true, feature: "tracking", render: (d) => <TrackingRules data={d} /> },
-  { key: "tasks", label: "Tasks", group: "Rules", needsSettings: true, render: (d) => <TaskSettingsSection data={d} /> },
-  { key: "breaks", label: "Breaks", group: "Rules", needsSettings: true, render: (d) => <BreakRules data={d} /> },
-  { key: "leave", label: "Leave quotas", group: "Rules", needsSettings: true, render: (d) => <LeaveQuotas data={d} /> },
+  { key: "tasks", label: "Tasks", group: "Rules", needsSettings: true, feature: "workforce", render: (d) => <TaskSettingsSection data={d} /> },
+  { key: "breaks", label: "Breaks", group: "Rules", needsSettings: true, feature: "workforce", render: (d) => <BreakRules data={d} /> },
+  { key: "leave", label: "Leave quotas", group: "Rules", needsSettings: true, feature: "workforce", render: (d) => <LeaveQuotas data={d} /> },
   { key: "notifications", label: "Notifications", group: "Rules", needsSettings: true, render: (d) => <NotificationRules data={d} /> },
   { key: "permissions", label: "Role permissions", group: "Rules", needsSettings: true, render: (d) => <RolePermissions data={d} /> },
   { key: "retention", label: "Data retention", group: "Data", needsSettings: true, render: (d) => <Retention data={d} /> },
