@@ -97,6 +97,20 @@ function hline(c: Ctx, y: number, color = c.d.colors.border, width = 0.6, x1 = c
 
 /* ---------------- sections ---------------- */
 
+/** How big the logo prints: as tall as before (¾ of the set width), and a wide logo may run up to three times the
+    set width instead of shrinking to a sliver. Square logos come out exactly as they always did. */
+function logoSize(c: Ctx, buf: Buffer | null, lw: number) {
+  const h = lw * 0.75;
+  if (!buf) return { w: 0, h: 0 };
+  try {
+    const img = (c.doc as unknown as { openImage(b: Buffer): { width: number; height: number } }).openImage(buf);
+    const k = Math.min((lw * 3) / img.width, h / img.height);
+    return { w: img.width * k, h: img.height * k };
+  } catch {
+    return { w: 0, h: 0 };
+  }
+}
+
 function header(c: Ctx, s: Section) {
   const o = s.options as { variant?: string; showAddress?: boolean; showGstin?: boolean; showContact?: boolean };
   const co = c.v.company;
@@ -105,8 +119,10 @@ function header(c: Ctx, s: Section) {
   const contact = [co.phone && `Ph: ${co.phone}`, co.email, co.website].filter(Boolean).join("  |  ");
   if (o.showContact !== false && contact) lines.push(contact);
   if (o.showGstin !== false && co.gstin) lines.push(`GSTIN: ${co.gstin}${co.pan ? `   PAN: ${co.pan}` : ""}`);
-  const logo = c.d.logo.show ? c.images.logo : null;
-  const lw = c.d.logo.width;
+  const box = logoSize(c, c.d.logo.show ? c.images.logo : null, c.d.logo.width);
+  const logo = box.w ? c.images.logo : null;
+  const lw = box.w;
+  const lh = box.h;
   const name = co.name;
   const variant = o.variant ?? "classic";
   const nameSize = fs(c, s, 1.9);
@@ -114,16 +130,16 @@ function header(c: Ctx, s: Section) {
   if (variant === "band") {
     const pageW = c.doc.page.width;
     const textW = c.w - (logo ? lw + 14 : 0);
-    const h = Math.max(logo ? lw * 0.75 + 24 : 0, heightOf(c, name, textW, c.f.bold, nameSize) + heightOf(c, lines.join("\n"), textW, c.f.regular, fs(c, s, 0.9)) + 30);
+    const h = Math.max(logo ? lh + 24 : 0, heightOf(c, name, textW, c.f.bold, nameSize) + heightOf(c, lines.join("\n"), textW, c.f.regular, fs(c, s, 0.9)) + 30);
     const top = 0;
     c.doc.rect(0, top, pageW, h + c.d.page.margins.top - 14).fill(c.d.colors.primary);
     c.doc.rect(0, top + h + c.d.page.margins.top - 14, pageW, 3).fill(c.d.colors.accent);
     let tx = c.x;
     const ty = c.d.page.margins.top - 6;
     if (logo) {
-      c.doc.roundedRect(c.x, ty, lw + 8, lw * 0.75 + 8, 4).fill("#FFFFFF");
+      c.doc.roundedRect(c.x, ty, lw + 8, lh + 8, 4).fill("#FFFFFF");
       try {
-        c.doc.image(logo, c.x + 4, ty + 4, { fit: [lw, lw * 0.75], align: "center", valign: "center" });
+        c.doc.image(logo, c.x + 4, ty + 4, { width: lw, height: lh });
       } catch {
         /* unreadable image: skip it */
       }
@@ -139,11 +155,11 @@ function header(c: Ctx, s: Section) {
     let y = c.y;
     if (logo) {
       try {
-        c.doc.image(logo, c.x + (c.w - lw) / 2, y, { fit: [lw, lw * 0.75], align: "center" });
+        c.doc.image(logo, c.x + (c.w - lw) / 2, y, { width: lw, height: lh });
       } catch {
         /* skip */
       }
-      y += lw * 0.75 + 6;
+      y += lh + 6;
     }
     y = text(c, name, c.x, y, c.w, { font: c.f.bold, size: nameSize, color: c.d.colors.primary, align: "center" });
     y = text(c, lines.join("\n"), c.x, y + 2, c.w, { size: fs(c, s, 0.9), color: c.d.colors.muted, align: "center" });
@@ -161,7 +177,7 @@ function header(c: Ctx, s: Section) {
   const top = c.y;
   if (logo) {
     try {
-      c.doc.image(logo, lx, top, { fit: [lw, lw * 0.75], ...(logoRight ? { align: "right" as const } : {}) });
+      c.doc.image(logo, lx, top, { width: lw, height: lh });
     } catch {
       /* skip */
     }
@@ -176,7 +192,7 @@ function header(c: Ctx, s: Section) {
     y = text(c, name, tx, top, tw, { font: c.f.bold, size: variant === "minimal" ? nameSize * 0.8 : nameSize, color: c.d.colors.primary });
     y = text(c, lines.join("\n"), tx, y + 2, tw, { size: fs(c, s, 0.9), color: c.d.colors.muted });
   }
-  y = Math.max(y, logo ? top + lw * 0.75 : y);
+  y = Math.max(y, logo ? top + lh : y);
   if (variant === "classic") {
     hline(c, y + 6, c.d.colors.accent, 1.4);
     c.y = y + 9;
@@ -230,11 +246,12 @@ function meta(c: Ctx, s: Section) {
   }
   const cols = c.w > 420 ? 4 : 3;
   const cw = c.w / cols;
-  const rowH = size * 2.6 + 6;
   const box = o.layout === "box" || c.d.table.style === "boxed";
   for (let i = 0; i < rows.length; i += cols) {
-    ensure(c, rowH);
     const slice = rows.slice(i, i + cols);
+    // A long value (a subject, say) wraps: the row grows to hold it instead of spilling out of the box.
+    const rowH = Math.max(size * 2.6 + 6, ...slice.map((m) => heightOf(c, m.value, cw - 10, c.f.bold, size) + size + 11));
+    ensure(c, rowH);
     if (box) c.doc.rect(c.x, c.y, c.w, rowH).lineWidth(0.6).strokeColor(c.d.colors.border).stroke();
     slice.forEach((m, j) => {
       const x = c.x + j * cw + 6;
@@ -520,9 +537,12 @@ function qr(c: Ctx, s: Section) {
 
 function paragraph(c: Ctx, s: Section, body: string, ttl?: string) {
   if (!body.trim()) return;
-  caption(c, s, ttl);
   const size = fs(c, s, 0.95);
   const lines = pdfText(body).split("\n");
+  // Keep a block that fits on one page together, so a heading is never left alone at the foot of a page.
+  const whole = lines.reduce((h, l) => h + heightOf(c, l || " ", c.w, c.f.regular, size), ttl ? fs(c, s) + 6 : 0);
+  if (whole < (c.bottom - c.d.page.margins.top) * 0.6) ensure(c, whole);
+  caption(c, s, ttl);
   for (const line of lines) {
     const h = heightOf(c, line || " ", c.w, c.f.regular, size);
     ensure(c, h);
@@ -534,26 +554,30 @@ function paragraph(c: Ctx, s: Section, body: string, ttl?: string) {
 function signature(c: Ctx, s: Section) {
   const o = s.options as { label?: string; second?: string; showImage?: boolean; showStamp?: boolean };
   const size = fs(c, s);
-  ensure(c, size * 2 + 66);
-  const w = Math.min(220, c.w / 2.2);
+  ensure(c, size * 2 + 74);
+  const w = Math.min(230, c.w / 2.2);
   const x = c.x + c.w - w;
   text(c, `For ${c.v.company.name}`, x, c.y, w, { font: c.f.bold, size, align: "center" });
   const top = c.y + size + 4;
-  if (o.showStamp !== false && c.images.stamp) {
+  const stamp = o.showStamp !== false ? c.images.stamp : null;
+  const sig = o.showImage !== false ? c.images.signature : null;
+  // Side by side above the line: the stamp on the left, the signature beside it (centred when alone).
+  if (stamp) {
     try {
-      c.doc.opacity(0.85).image(c.images.stamp, x + w / 2 - 50, top - 4, { fit: [64, 64] }).opacity(1);
+      c.doc.opacity(0.9).image(stamp, sig ? x + 12 : x + w / 2 - 29, top, { fit: [58, 58] }).opacity(1);
     } catch {
       c.doc.opacity(1);
     }
   }
-  if (o.showImage !== false && c.images.signature) {
+  if (sig) {
     try {
-      c.doc.image(c.images.signature, x + w / 2 - 55, top + 4, { fit: [110, 44], align: "center" });
+      const sx = stamp ? x + 78 : x + (w - 120) / 2;
+      c.doc.image(sig, sx, top + 10, { fit: [stamp ? w - 88 : 120, 44], align: "center", valign: "bottom" });
     } catch {
       /* skip */
     }
   }
-  const lineY = top + 52;
+  const lineY = top + 62;
   hline(c, lineY, c.d.colors.text, 0.6, x + 10, x + w - 10);
   // Older designs put "Customer signature" in `label`: the right-hand line is always the company's.
   const own = o.label && !/customer/i.test(o.label) ? o.label : c.v.company.signatureLabel || "Authorised signatory";

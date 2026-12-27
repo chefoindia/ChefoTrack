@@ -1,6 +1,6 @@
 import { DateTime } from "luxon";
 import type { Types } from "mongoose";
-import { BizInvoice, BizPayment, Company, Customer, CreditNote, DocTemplate, Quotation, WorkOrder, type BizSettingsDoc, type DocType } from "../../../models";
+import { BizInvoice, BizPayment, Company, Customer, CreditNote, DocTemplate, Quotation, User, WorkOrder, type BizSettingsDoc, type DocType } from "../../../models";
 import { env } from "../../../config/env";
 import { notFound } from "../../../utils/errors";
 import { amountInWords, formatAmount, money, percent, stateName } from "../money";
@@ -239,6 +239,20 @@ function baseVars(company: DocView["company"], st: BizSettingsDoc, extra: Record
   };
 }
 
+/** The opening of a formal letter: "Dear Mr. A. Mohanty," when there is a contact person, else "Dear Sir/Madam,". */
+function letterVars(contact?: string | null, subject?: string | null, preparedBy?: string | null): Record<string, string> {
+  // "Mr. Ravi Kumar (Facility Manager)" is greeted as "Dear Mr. Ravi Kumar,".
+  const who = (contact ?? "").replace(/\s*\([^)]*\)/g, "").trim();
+  const sub = (subject ?? "").trim();
+  return {
+    greeting: who ? `Dear ${who},` : "Dear Sir/Madam,",
+    contact_person: who,
+    subject: sub,
+    subject_for: sub ? ` for ${sub}` : "",
+    prepared_by: (preparedBy ?? "").trim(),
+  };
+}
+
 function placeLine(code?: string | null) {
   return code ? `${stateName(code) || code} (${code})` : "";
 }
@@ -255,6 +269,7 @@ export async function quotationView(companyId: Types.ObjectId, id: string | Type
   const f = st.dateFormat ?? "dd/MM/yyyy";
   const advance = q.advance?.amount ?? 0;
   const link = q.shareToken ? `${env.OWNER_PORTAL_URL.replace(/\/$/, "")}/q/${q.shareToken}` : null;
+  const preparedBy = q.createdBy ? ((await User.findById(q.createdBy, { name: 1 }).lean()) as { name?: string } | null)?.name ?? "" : "";
   return {
     docType: "quotation",
     title: docTitle("quotation"),
@@ -271,6 +286,7 @@ export async function quotationView(companyId: Types.ObjectId, id: string | Type
       { key: "revision", label: "Revision", value: q.revision > 1 ? `R${q.revision}` : "" },
       { key: "placeOfSupply", label: "Place of supply", value: p.taxMode === "none" ? "" : placeLine(q.placeOfSupply) },
       { key: "subject", label: "Subject", value: q.title ?? "" },
+      { key: "preparedBy", label: "Prepared by", value: preparedBy },
     ],
     billTo: p.billTo,
     serviceLocation: p.serviceLocation,
@@ -291,6 +307,7 @@ export async function quotationView(companyId: Types.ObjectId, id: string | Type
       customer_address: addressLines(q.customer?.billingAddress).join(", "),
       customer_gstin: q.customer?.gstin ?? "",
       customer_phone: q.customer?.phone ?? "",
+      ...letterVars(q.customer?.contactPerson, q.title, preparedBy),
       document_number: q.number,
       quotation_number: q.number,
       document_date: fmtDay(q.date, f),
@@ -604,6 +621,12 @@ export async function sampleView(companyId: Types.ObjectId, docType: DocType): P
       { key: "date", label: "Date", value: fmtDay(d, f) },
       { key: docType === "quotation" ? "validUntil" : "dueDate", label: docType === "quotation" ? "Valid until" : "Due date", value: fmtDay(DateTime.now().plus({ days: 15 }).toISODate(), f) },
       { key: "placeOfSupply", label: "Place of supply", value: mode === "none" ? "" : placeLine(st.stateCode || "21") },
+      ...(docType === "quotation"
+        ? [
+            { key: "subject", label: "Subject", value: "Rewiring of Block C basement" },
+            { key: "preparedBy", label: "Prepared by", value: "Priya Das" },
+          ]
+        : []),
     ],
     billTo: p.billTo,
     serviceLocation: p.serviceLocation,
@@ -627,6 +650,7 @@ export async function sampleView(companyId: Types.ObjectId, docType: DocType): P
     vars: baseVars(company, st, {
       customer_name: "Sunrise Apartments RWA",
       customer_address: "Plot 12, Saheed Nagar, Bhubaneswar",
+      ...letterVars("Mr. A. Mohanty", "Rewiring of Block C basement", "Priya Das"),
       document_number: "SAMPLE-0001",
       quotation_number: "QUO-2026-0101",
       invoice_number: "INV-2026-0042",

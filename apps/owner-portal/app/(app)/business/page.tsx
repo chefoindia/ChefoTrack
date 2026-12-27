@@ -261,13 +261,14 @@ function Home() {
 
 /** First steps, until they are done. */
 function Checklist() {
-  const { can } = useAuth();
+  const { can, me } = useAuth();
   const meta = useBizMeta();
   const customers = useQuery({ queryKey: ["biz", "customers", "count"], queryFn: () => api.get<{ total: number }>(`${API}/customers`, { limit: 1, status: "all" }), enabled: can("customers.view") });
   const quotes = useQuery({ queryKey: ["biz", "quotations", "count"], queryFn: () => api.get<{ total: number }>(`${API}/quotations`, { limit: 1, all: "true" }), enabled: can("quotations.view") });
   if (!meta.data || !can("finance.settings")) return null;
   const steps = [
     { done: !!meta.data.company.legalName || !!meta.data.company.gstin || !meta.data.company.registered, label: "Add your business details and GSTIN", href: "/business/settings" },
+    { done: !!me?.company?.logoUrl, label: "Upload your logo for quotations and invoices", href: "/business/settings?tab=bank" },
     { done: meta.data.hasBank, label: "Add bank or UPI details for invoices", href: "/business/settings?tab=bank" },
     { done: (customers.data?.total ?? 0) > 0, label: "Add your first customer", href: "/business/customers?new=1" },
     { done: (quotes.data?.total ?? 0) > 0, label: "Make your first quotation", href: "/business/quotations/new" },

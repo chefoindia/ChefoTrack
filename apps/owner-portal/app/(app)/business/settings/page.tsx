@@ -7,6 +7,7 @@ import { DateTime } from "luxon";
 import { CheckCircle2, ImageUp, Package, Pencil, Plus, Save, ShieldCheck, Trash2, XCircle } from "lucide-react";
 import { api, ApiError, errorMessage } from "@/lib/api";
 import { useApiMutation } from "@/lib/queries";
+import { useAuth } from "@/lib/auth";
 import { API, inr, pct, pctToBp, rupeesInput, SERIES_LABEL, toPaise, useBizMeta, type Address, type BizSettings, type Series, type SeriesKey, type ServiceItem } from "@/lib/business";
 import { AddressFields, BizPage, MoneyInput, Note } from "@/components/business/bits";
 import { Badge } from "@/components/ui/badge";
@@ -475,9 +476,10 @@ function BankTab({ s, uploads }: { s: BizSettings; uploads: boolean }) {
         <SaveBar onSave={submit} saving={saving} dirty={!same(v, s.bank) || label !== s.signature.label} />
       </Card>
       <Card>
-        <CardHeader title="Signature and stamp" description="PNG with a transparent background looks best. They print where the template has a signature section." />
-        <CardBody className="grid gap-4 sm:grid-cols-2">
+        <CardHeader title="Logo, signature and stamp" description="The logo prints at the top of every quotation, invoice and receipt. The signature and stamp print in the signature block. PNG with a transparent background looks best." />
+        <CardBody className="grid gap-4 sm:grid-cols-3">
           {!uploads && <Note tone="warning">Image storage is not set up on this server, so images cannot be uploaded yet.</Note>}
+          <LogoSlot disabled={!uploads} />
           <ImageSlot kind="signature" label="Signature" url={s.signature.imageUrl} disabled={!uploads} />
           <ImageSlot kind="stamp" label="Company stamp" url={s.signature.stampUrl} disabled={!uploads} />
         </CardBody>
@@ -522,6 +524,46 @@ function ImageSlot({ kind, label, url, disabled }: { kind: "signature" | "stamp"
           </Button>
         )}
       </div>
+    </div>
+  );
+}
+
+/** The company logo is the one in the company profile (also shown in the sidebar), so it is uploaded there. */
+function LogoSlot({ disabled }: { disabled: boolean }) {
+  const { me, can, reloadMe } = useAuth();
+  const qc = useQueryClient();
+  const ref = useRef<HTMLInputElement>(null);
+  const [busy, setBusy] = useState(false);
+  const url = me?.company?.logoUrl ?? null;
+  const allowed = can("settings.manage");
+  const upload = async (f: File) => {
+    if (!["image/png", "image/jpeg"].includes(f.type)) return toast.error("Use a PNG or JPEG image.");
+    if (f.size > 2 * 1024 * 1024) return toast.error("Use an image under 2 MB.");
+    setBusy(true);
+    try {
+      await api.upload("/settings/company/logo", "logo", f);
+      await Promise.all([reloadMe(), qc.invalidateQueries({ queryKey: ["settings"] })]);
+      toast.success("Logo uploaded. New PDFs print it.");
+    } catch (e) {
+      toast.error(errorMessage(e));
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <div className="rounded-xl border border-line p-3">
+      <p className="mb-2 text-sm font-medium text-ink">Company logo</p>
+      <div className="mb-3 flex h-28 items-center justify-center rounded-lg bg-[repeating-conic-gradient(#f1f5f9_0_25%,#fff_0_50%)] bg-[length:16px_16px]">
+        {url ? <img src={url} alt="Company logo" className="max-h-24 max-w-full object-contain" /> : <span className="text-xs text-muted">None</span>}
+      </div>
+      <input ref={ref} type="file" accept="image/png,image/jpeg" className="hidden" onChange={(e) => (e.target.files?.[0] && upload(e.target.files[0]), (e.target.value = ""))} />
+      {allowed ? (
+        <Button size="sm" variant="outline" onClick={() => ref.current?.click()} loading={busy} disabled={disabled}>
+          <ImageUp /> {url ? "Replace" : "Upload"}
+        </Button>
+      ) : (
+        <p className="text-xs text-muted">Only the owner can change the logo.</p>
+      )}
     </div>
   );
 }
