@@ -307,7 +307,9 @@ function itemCell(c: Ctx, col: Col, it: DocView["items"][number], idx: number, w
 
 function items(c: Ctx, s: Section) {
   const o = s.options as { workOrder?: boolean };
-  const cols = c.d.table.columns.filter((col) => col.show && (c.v.taxMode !== "none" || !["taxRate", "tax"].includes(col.key)) && (c.v.showHsn || col.key !== "hsnSac"));
+  // An SAC/HSN column with nothing in it only looks unfinished on a formal document: leave it out.
+  const anyHsn = c.v.items.some((it) => !!it.hsnSac?.trim());
+  const cols = c.d.table.columns.filter((col) => col.show && (c.v.taxMode !== "none" || !["taxRate", "tax"].includes(col.key)) && ((c.v.showHsn && anyHsn) || col.key !== "hsnSac"));
   if (!cols.length || !c.v.items.length) return;
   const size = fs(c, s);
   const total = cols.reduce((a, col) => a + col.width, 0);
