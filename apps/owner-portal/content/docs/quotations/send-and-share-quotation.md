@@ -23,7 +23,7 @@ Once a quotation is ready, you share it with the customer. ChefoTrack can e-mail
 | **Send** (e-mail) | E-mails the customer from ChefoTrack with your company name, the PDF attached, the amount, the validity, and a **View and accept the quotation** button that opens the approval link. Creates the approval link. | Draft → **Sent** |
 | **Send again** | E-mails it again (for example to another address). | Unchanged |
 | **Mark as sent (shared another way)** | Records that you shared it on WhatsApp, printed it or handed it over. Sends nothing. | Draft → **Sent** |
-| **Approval link** | Gives you the customer's link, with **Copy** and **WhatsApp** buttons. | Unchanged |
+| **Copy customer link** / **Share link on WhatsApp** | Copies the customer's link, or opens WhatsApp with it. | Unchanged |
 | **PDF** / download icon | Opens the PDF in a new tab / saves it. | Unchanged |
 
 Sending freezes the quotation: from then on it cannot be edited, only revised.
@@ -36,7 +36,7 @@ Sending freezes the quotation: from then on it cannot be edited, only revised.
 
 ## Who can use it
 
-- **Send**, **Send again**, **Mark as sent** and **Approval link** need *Create, edit and send quotations* (`quotations.manage`). By default: owner and Manager.
+- **Send**, **Send again**, **Mark as sent** and the customer link need *Create, edit and send quotations* (`quotations.manage`). By default: owner and Manager.
 - **PDF** and download need *View quotations* (`quotations.view`).
 
 ## Before you start
@@ -48,7 +48,7 @@ Sending freezes the quotation: from then on it cannot be edited, only revised.
 
 ## Where to find it
 
-Open the quotation: **Sidebar → Business → Quotations →** click the quotation. The buttons are at the top: **PDF**, the download icon, **Send** (or **Send again**), and the **⋯** menu with **Mark as sent (shared another way)** and **Approval link**.
+Open the quotation: **Sidebar → Business → Quotations →** click the quotation. The buttons are at the top: **PDF**, the download icon, **Send** (or **Send again**), and the **⋯** menu with **Mark as sent (shared another way)**, **Copy customer link** and **Share link on WhatsApp**.
 
 <!-- screenshot: /business/quotations/[id] | Quotation page header with PDF, Send and the More actions menu open -->
 ![Screenshot of the Quotation page in the ChefoTrack Owner portal](/docs-assets/portal/quotation-detail.webp "Quotation — shown with an example company")
@@ -69,8 +69,8 @@ The e-mail's subject is "Quotation QUO-2026-0007 from <your company name>". It s
 
 1. Open the draft quotation and choose **⋯ → Mark as sent (shared another way)**.
 2. In **How was it shared?** type, for example, "WhatsApp" (optional) and click **Mark as sent**. The status becomes **Sent** and the history says "Shared via WhatsApp".
-3. Choose **⋯ → Approval link**. ChefoTrack shows "Link ready" and a card with the link.
-4. Click **WhatsApp** to open WhatsApp with the message "Quotation QUO-2026-0007 from us: <link>", or **Copy** to paste it anywhere.
+3. Choose **⋯ → Share link on WhatsApp** to open WhatsApp with the message "Quotation QUO-2026-0007 from us: <link>".
+4. Or choose **⋯ → Copy customer link** ("Customer link copied") and paste it anywhere.
 
 The link can only be made after the quotation is sent or marked as sent, so the customer always sees the final version.
 

@@ -71,7 +71,7 @@ The page shows four cards: **Waiting for the customer** (sent and viewed), **App
 | Status | What it means | How it gets there | What you can do next |
 |---|---|---|---|
 | **Draft** | Saved, not shared. The customer has not seen it. | **Save draft** on a new quotation, **Save revision**, or **Duplicate** | **Edit**, **Send**, **Mark as sent**, **Record approval**, **Cancel quotation** |
-| **Sent** | Shared with the customer and frozen. | **Send** (e-mail) or **Mark as sent (shared another way)** | **Send again**, **Approval link**, **Record approval**, **Customer rejected**, **Mark expired**, **Make a revision**, **Record advance payment**, **Cancel quotation** |
+| **Sent** | Shared with the customer and frozen. | **Send** (e-mail) or **Mark as sent (shared another way)** | **Send again**, **Copy customer link**, **Record approval**, **Customer rejected**, **Mark expired**, **Make a revision**, **Record advance payment**, **Cancel quotation** |
 | **Viewed** | The customer opened the approval link. You get an in-app notice "<customer> opened quotation <number>". | Customer opens `/q/<link>` | Same as Sent. The customer can approve or decline on the link. |
 | **Approved** | The customer accepted. The approval shows who, when, how, and who recorded it. | Customer clicks **Approve quotation** on the link, or staff click **Record approval** | **Make work order**, **Make a revision** (until a work order exists), **Record advance payment** |
 | **Rejected** | The customer declined. The reason is shown. | Customer clicks **Decline** on the link, or staff choose **Customer rejected** | **Make a revision**, **Cancel quotation**, **Duplicate** |

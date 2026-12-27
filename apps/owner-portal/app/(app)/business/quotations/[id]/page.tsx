@@ -4,18 +4,19 @@ import { useState } from "react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
-import { ArrowLeft, Ban, CheckCircle2, Copy, FilePen, GitBranch, Hammer, HandCoins, Link2, MoreHorizontal, Send, Timer, XCircle } from "lucide-react";
+import { ArrowLeft, Ban, CheckCircle2, Copy, FilePen, GitBranch, Hammer, HandCoins, Link2, MessageCircle, MoreHorizontal, Send, Timer, XCircle } from "lucide-react";
 import { api, ApiError, errorMessage } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { useApiMutation, useEmployeeOptions } from "@/lib/queries";
 import { API, approvalMethodLabel, inr, methodLabel, paymentStatus, quotationStatus, refName, useBillingOn, type Payment, type Quotation } from "@/lib/business";
 import { ApprovalDialog, approvalBody, BizPage, HistoryList, KV, Note, PartyBlock, PdfButtons, ReasonDialog, TotalsBox } from "@/components/business/bits";
 import { LinesTable } from "@/components/business/lines-editor";
-import { SendDialog, ShareLink, recipientSummary } from "@/components/business/send-dialog";
+import { SendDialog, recipientSummary } from "@/components/business/send-dialog";
 import { Badge, StatusBadge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardBody, CardHeader, PageHeader } from "@/components/ui/card";
 import { Dialog } from "@/components/ui/dialog";
+import { copyText } from "@/lib/utils";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Field, Input, Textarea } from "@/components/ui/input";
 import { MultiSelect } from "@/components/ui/multi-select";
@@ -69,6 +70,15 @@ function Detail() {
   if (!q.data) return <Skeleton className="h-[70vh]" />;
   const { quotation: x, revisions, advances, workOrder } = q.data;
   const shareUrl = link ?? q.data.shareUrl;
+  /** The customer link, made on first use; then `use` it (copy or WhatsApp). */
+  const withLink = (use: (u: string) => unknown) => {
+    if (shareUrl) return void use(shareUrl);
+    run("share-link", {}, "Link ready", (d) => {
+      if (!d.url) return;
+      setLink(d.url);
+      use(d.url);
+    });
+  };
   const manage = on && can("quotations.manage");
   // Recording the customer's rejection needs the same permission as recording their approval (server: /reject).
   const recordAnswer = on && can("quotations.approve");
@@ -141,9 +151,14 @@ function Detail() {
                         <Copy /> Duplicate
                       </DropdownMenuItem>
                       {st !== "draft" && (
-                        <DropdownMenuItem onSelect={() => run("share-link", {}, "Link ready", (d) => d.url && setLink(d.url))}>
-                          <Link2 /> Approval link
-                        </DropdownMenuItem>
+                        <>
+                          <DropdownMenuItem onSelect={() => withLink((u) => copyText(u).then((ok) => (ok ? toast.success("Customer link copied", "They can open it to see the quotation and accept or reject it, without signing in.") : toast.info(u))))}>
+                            <Link2 /> Copy customer link
+                          </DropdownMenuItem>
+                          <DropdownMenuItem onSelect={() => withLink((u) => window.open(`https://wa.me/?text=${encodeURIComponent(`Quotation ${x.number} from us: ${u}`)}`, "_blank", "noopener"))}>
+                            <MessageCircle /> Share link on WhatsApp
+                          </DropdownMenuItem>
+                        </>
                       )}
                       {can("payments.record") && ["sent", "viewed", "approved"].includes(st) && (
                         <DropdownMenuItem onSelect={() => router.push(`/business/payments?new=1&customerId=${x.customerId}&quotationId=${x._id}${x.advance?.amount ? `&amount=${x.advance.amount}` : ""}`)}>
@@ -204,14 +219,6 @@ function Detail() {
           </Note>
         )}
         {st === "rejected" && <Note tone="danger">Rejected{x.rejection?.by ? ` by ${x.rejection.by}` : ""}{x.rejection?.reason ? `: ${x.rejection.reason}` : "."}</Note>}
-        {shareUrl && st !== "draft" && (
-          <Card>
-            <CardBody className="space-y-2">
-              <p className="text-sm text-muted">The customer can open this link to see the quotation and accept or reject it, without signing in.</p>
-              <ShareLink url={shareUrl} text={`Quotation ${x.number} from us:`} />
-            </CardBody>
-          </Card>
-        )}
       </div>
 
       <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_340px]">

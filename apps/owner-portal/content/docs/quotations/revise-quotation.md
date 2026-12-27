@@ -69,7 +69,7 @@ Open the quotation (**Business → Quotations →** the quotation) and choose **
 6. Check the **Total** panel. It says "Number on save: next revision".
 7. Click **Save revision**.
 8. The new version opens as a **Draft**, for example `QUO-2026-0001-R2`.
-9. Send it: **Send**, or **⋯ → Mark as sent** and share the **Approval link**. See [Send, share and download a quotation](/docs/quotations/send-and-share-quotation).
+9. Send it: **Send**, or **⋯ → Mark as sent** and share the link with **⋯ → Copy customer link** or **Share link on WhatsApp**. See [Send, share and download a quotation](/docs/quotations/send-and-share-quotation).
 
 ## Fields explained
 

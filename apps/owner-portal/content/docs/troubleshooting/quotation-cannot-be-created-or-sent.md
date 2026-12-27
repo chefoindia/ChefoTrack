@@ -51,8 +51,8 @@ You cannot make a new quotation, save it, edit it, or send it to the customer. T
 4. **Already sent**: open the quotation and choose **⋯ → Make a revision**. See [Revise a quotation](/docs/quotations/revise-quotation).
 5. **Older version**: open the latest version from the **Versions** card and work on that.
 6. **Status does not allow sending**: make a revision and send the revision. For an expired quotation the customer still accepts, use **Record approval** instead.
-7. **E-mail**: add the e-mail to the customer (**Business → Customers →** the customer → **Edit**) or type it in **To**. If the server cannot send e-mail, the quotation is still marked **Sent** and the approval link card appears: click **WhatsApp** or **Copy** and share the link yourself.
-8. **Draft link**: choose **⋯ → Mark as sent (shared another way)** or **Send** first, then **⋯ → Approval link**.
+7. **E-mail**: add the e-mail to the customer (**Business → Customers →** the customer → **Edit**) or type it in **To**. If the server cannot send e-mail, the quotation is still marked **Sent**: choose **⋯ → Share link on WhatsApp** or **Copy customer link** and share the link yourself.
+8. **Draft link**: choose **⋯ → Mark as sent (shared another way)** or **Send** first, then **⋯ → Copy customer link**.
 
 ## Expected result
 
