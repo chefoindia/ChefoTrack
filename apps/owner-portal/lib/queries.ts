@@ -24,7 +24,7 @@ export function useSettings(enabled = true) {
  * Whether a company feature is on. Breaks, Zones and Tasks are opt-in (off until the owner turns them
  * on); the rest are on unless turned off, which also covers companies saved before a switch existed.
  */
-export type SidebarFeature = "zones" | "tasks" | "breaks" | "leaves" | "sops" | "attendance" | "customers" | "billing";
+export type SidebarFeature = "zones" | "tasks" | "breaks" | "leaves" | "sops" | "attendance" | "customers" | "billing" | "tracking";
 const OPT_IN: SidebarFeature[] = ["zones", "tasks", "breaks", "customers", "billing"];
 export function useFeatureOn(): (f: SidebarFeature) => boolean {
   const f = useSettings().data?.settings.features as Partial<Record<SidebarFeature, boolean>> | undefined;

@@ -525,6 +525,7 @@ const featuresSchema = z
     leaves: z.boolean(),
     breaks: z.boolean(),
     zones: z.boolean(),
+    tracking: z.boolean(),
     tasks: z.boolean(),
     attendance: z.boolean(),
     sops: z.boolean(),
@@ -550,6 +551,7 @@ function featureValues(f: Partial<CompanyFeatures> | undefined): FeaturesValues 
     leaves: on(f?.leaves),
     breaks: f?.breaks === true, // opt-in: off until the owner turns it on
     zones: f?.zones === true, // opt-in: most owners do not use work zones
+    tracking: f?.tracking !== false, // on unless the owner turns tracking off
     tasks: f?.tasks === true, // opt-in: off until the owner turns it on
     attendance: on(f?.attendance),
     sops: on(f?.sops),
@@ -577,8 +579,9 @@ export function FeatureSwitches({ data }: { data: SettingsResponse }) {
   const billingWasOn = src?.billing === true;
   const billingPrice = data.billing?.addons?.billing?.price ?? BILLING_MODULE_PRICE_FALLBACK;
   const company = data.company.name || "your company";
-  const appRows: [keyof FeaturesValues & ("attendance" | "zones" | "tasks" | "leaves" | "breaks" | "sops" | "corrections" | "recheckIn"), string, string][] = [
-    ["attendance", "Attendance", "The day-by-day attendance page in this portal. Check-in, location sharing and reports keep working when it is off."],
+  const appRows: [keyof FeaturesValues & ("tracking" | "attendance" | "zones" | "tasks" | "leaves" | "breaks" | "sops" | "corrections" | "recheckIn"), string, string][] = [
+    ["tracking", "Live location tracking", "The phone shares the employee's location during duty: Live map, Location history, routes and kilometres. Off: nothing is shared or saved after check-in, and those pages are hidden; check-in and check-out still record where they happened."],
+    ["attendance", "Attendance", "The day-by-day attendance page in this portal. Check-in and reports keep working when it is off."],
     ["zones", "Work zones", "Mark work sites on the map. Shows whether people are inside a zone, alerts when they enter or leave, and lets you require check-in from inside a zone. Off: addresses only."],
     ["tasks", "Tasks", "Assign work with a deadline; employees submit photo proof from their phone. How tasks work is set under Settings → Tasks."],
     ["leaves", "Leave requests", "Employees can ask for leave from their phone. Off: the Leaves page is hidden too."],

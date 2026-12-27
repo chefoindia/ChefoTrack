@@ -23,6 +23,9 @@ ChefoTrack Field (the Android app) records the employee's position while they ar
 > [!IMPORTANT]
 > Location is recorded **only between check-in and check-out**. Before check-in and after check-out nothing is collected. This is enforced twice: the app stops its location service when the employee is not checked in, and the server refuses any point whose time falls outside an open working session (it allows a few minutes of phone-clock difference: up to 5 minutes before check-in and 1 minute after check-out).
 
+> [!NOTE]
+> Tracking can be switched off for the whole company under **Settings → Modules & features → Live location tracking** (or on the **Employee tracking** card right after sign-up). Then the phone shares nothing after check-in, the server saves no route, and **Live map** and **Location history** disappear from the sidebar. Check-in and check-out still record the place they happened, as proof of attendance. Needs ChefoTrack Field 1.2.0 or later on the phone; an older app version may still try to send points, which are thrown away.
+
 ## Why use it
 
 - See where field staff are during working hours without phoning them.

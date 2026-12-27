@@ -43,14 +43,14 @@ export interface NavItem {
   /** Hidden under "See more" in its section until opened (or its page is open). */
   more?: boolean;
   /** Shown only while this company feature is switched on (Settings → Features). */
-  feature?: "zones" | "tasks" | "breaks" | "leaves" | "sops" | "attendance" | "customers" | "billing";
+  feature?: "zones" | "tasks" | "breaks" | "leaves" | "sops" | "attendance" | "customers" | "billing" | "tracking";
   /** Shown when the user holds any one of these. */
   anyPerm?: Permission[];
 }
 
 export const companyNav: NavItem[] = [
   { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard, section: "Overview", roles: ["company_owner", "company_admin", "supervisor"] },
-  { href: "/live", label: "Live map", icon: Map, perm: "tracking.view", section: "Overview" },
+  { href: "/live", label: "Live map", icon: Map, perm: "tracking.view", section: "Overview", feature: "tracking" },
   { href: "/tasks", label: "Tasks", icon: ClipboardCheck, roles: ["company_owner", "company_admin", "supervisor"], section: "Overview", feature: "tasks" },
   { href: "/employees", label: "Employees", icon: Users, perm: "employees.view", section: "People" },
   { href: "/attendance", label: "Attendance", icon: CalendarCheck2, perm: "attendance.view", section: "People", feature: "attendance" },
@@ -66,7 +66,7 @@ export const companyNav: NavItem[] = [
   { href: "/business/reports", label: "Financial reports", icon: PieChart, section: "Business", more: true, feature: "billing", perm: "finance.reports" },
   { href: "/business/templates", label: "Document designs", icon: Palette, section: "Business", more: true, feature: "billing", perm: "templates.manage" },
   { href: "/business/settings", label: "Billing settings", icon: ReceiptText, section: "Business", more: true, feature: "billing", perm: "finance.settings" },
-  { href: "/history", label: "Location history", icon: History, perm: "history.view", section: "Places" },
+  { href: "/history", label: "Location history", icon: History, perm: "history.view", section: "Places", feature: "tracking" },
   { href: "/zones", label: "Zones", icon: MapPinned, perm: "zones.view", section: "Places", feature: "zones" },
   { href: "/reports", label: "Reports", icon: BarChart3, perm: "reports.view", section: "Insights" },
   { href: "/users", label: "Team", icon: UsersRound, roles: ["company_owner", "company_admin"], section: "Company" },

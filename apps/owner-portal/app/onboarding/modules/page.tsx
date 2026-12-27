@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useQueryClient } from "@tanstack/react-query";
-import { ArrowRight, BookOpenCheck, CalendarDays, ClipboardList, Coffee, FileSignature, MapPinned, Receipt, Users, type LucideIcon } from "lucide-react";
+import { ArrowRight, BookOpenCheck, Navigation, CalendarDays, ClipboardList, Coffee, FileSignature, MapPinned, Receipt, Users, type LucideIcon } from "lucide-react";
 import { api } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { useApiMutation, useSettings } from "@/lib/queries";
@@ -18,8 +18,9 @@ import { BILLING_MODULE_PRICE_FALLBACK, ModuleChargeDialog } from "@/components/
 /* "Choose your modules": right after sign-up, and again from Settings → Modules & features.
    Switching a module off hides it; nothing is deleted, and switching it on brings everything back. */
 
-type Key = "attendance" | "zones" | "tasks" | "leaves" | "breaks" | "sops" | "customers" | "billing";
+type Key = "tracking" | "attendance" | "zones" | "tasks" | "leaves" | "breaks" | "sops" | "customers" | "billing";
 const MODULES: { key: Key; title: string; text: string; icon: LucideIcon; group: string }[] = [
+  { key: "tracking", title: "Employee tracking", text: "Live location of your field staff during duty: live map, routes, kilometres travelled and location history.", icon: Navigation, group: "Team" },
   { key: "attendance", title: "Attendance", text: "Check-in and check-out from the phone, with the server's clock and the place.", icon: CalendarDays, group: "Team" },
   { key: "zones", title: "Work zones", text: "Mark sites on a map and see who is inside them.", icon: MapPinned, group: "Team" },
   { key: "tasks", title: "Tasks", text: "Assign work with a deadline and get photo proof back.", icon: ClipboardList, group: "Team" },
@@ -54,7 +55,7 @@ function Choose() {
   }, [isRole, router]);
   useEffect(() => {
     const f = settings.data?.settings.features;
-    if (f && !v) setV(Object.fromEntries(MODULES.map((m) => [m.key, m.key === "attendance" ? f.attendance !== false : !!f[m.key]])) as Record<Key, boolean>);
+    if (f && !v) setV(Object.fromEntries(MODULES.map((m) => [m.key, m.key === "attendance" || m.key === "tracking" ? f[m.key] !== false : !!f[m.key]])) as Record<Key, boolean>);
   }, [settings.data, v]);
   const save = useApiMutation((b: Record<Key, boolean>) => api.post("/settings/onboarding/modules", b.billing && !billingWasOn ? { ...b, acceptCharges: accepted } : b), {
     onSuccess: async () => {
@@ -111,6 +112,12 @@ function Choose() {
                             <span className={cn("rounded-full px-2 py-0.5 text-xs font-medium", on ? "bg-brand-50 text-brand-700" : "bg-slate-100 text-slate-500")}>{on ? "On" : "Off"}</span>
                           </span>
                           <span className="mt-1 block text-sm text-muted">{m.text}</span>
+                          {m.key === "tracking" && (
+                            <span className="mt-2 block text-xs text-muted">
+                              <span className="mr-1.5 rounded-full bg-amber-100 px-2 py-0.5 font-semibold text-amber-800">{inrShort(pricing?.pricePerEmployee ?? 99)} per employee / month</span>
+                              Off: no location is shared after check-in.
+                            </span>
+                          )}
                           {m.key === "billing" && (
                             <span className="mt-2 block text-xs text-muted">
                               <span className="mr-1.5 rounded-full bg-amber-100 px-2 py-0.5 font-semibold text-amber-800">Paid · {inrShort(billingPrice)}/month</span>

@@ -403,6 +403,8 @@ function featuresFor(settings: SettingsDoc) {
     missedCheckInAlarmMinutes: typeof f.missedCheckInAlarmMinutes === "number" ? f.missedCheckInAlarmMinutes : 15,
     zones: f.zones === true,
     tasks: f.tasks === true, // opt-in
+    /** Off: the app must not share location after check-in. */
+    tracking: f.tracking !== false,
   };
 }
 

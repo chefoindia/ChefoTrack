@@ -20,6 +20,8 @@ export async function staleSessionSweep() {
   let n = 0;
   for (const s of open) {
     const { settings } = await loadSettings(s.companyId as Types.ObjectId);
+    // A company without location tracking expects no updates: silence is not an interruption.
+    if ((settings as unknown as { features?: { tracking?: boolean } }).features?.tracking === false) continue;
     const staleMs = (settings.tracking as { staleAfterMinutes: number }).staleAfterMinutes * 60_000;
     const last = Math.max(s.startedAt.getTime(), s.lastLocationAt?.getTime() ?? 0, s.lastHeartbeatAt?.getTime() ?? 0);
     if (Date.now() - last > staleMs) {

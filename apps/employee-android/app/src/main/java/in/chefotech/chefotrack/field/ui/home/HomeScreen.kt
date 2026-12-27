@@ -166,6 +166,7 @@ fun HomeScreen(
                     cameraState = camera,
                     offDuty = !t.isOpen,
                     offDutyText = when {
+                        t.attendance?.checkOut?.at == null && !features.tracking -> "Check in to get started."
                         t.attendance?.checkOut?.at == null -> "Check in to get started. Your location is shared only while you are checked in."
                         features.recheckIn -> "You checked out for today. Need to work again? Check in with a reason."
                         else -> "You have checked out for today."
@@ -200,7 +201,7 @@ fun HomeScreen(
         BreakSheet(
             types = today?.today?.breakTypes.orEmpty(),
             allowance = today?.today?.breakAllowanceMinutes,
-            pausesTracking = today?.today?.tracking?.trackDuringBreaks == false,
+            pausesTracking = features.tracking && today?.today?.tracking?.trackDuringBreaks == false,
             onStart = { type -> pickBreak = false; vm.startBreak(type) },
             onDismiss = { pickBreak = false },
         )
@@ -210,7 +211,7 @@ fun HomeScreen(
         ConfirmSheet(
             title = "Check out now?",
             subtitle = worked?.let { "Worked ${TimeFormat.minutes((it / 60_000).toInt())} so far" },
-            message = "This ends your working day and stops location sharing." +
+            message = (if (features.tracking) "This ends your working day and stops location sharing." else "This ends your working day.") +
                 if (features.recheckIn) " If you have to work again later today, you can check in again with a reason." else "",
             icon = Icons.AutoMirrored.Filled.ExitToApp,
             confirmText = "Check out",

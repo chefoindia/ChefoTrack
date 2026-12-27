@@ -1,5 +1,6 @@
 "use client";
 
+import { useFeatureOn } from "@/lib/queries";
 import { Suspense, useRef, useState } from "react";
 import Link from "next/link";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
@@ -62,6 +63,7 @@ function Profile() {
   const sp = useSearchParams();
   const qc = useQueryClient();
   const { can, fmt } = useAuth();
+  const trackingOn = useFeatureOn()("tracking");
   const zonesOn = useZonesOn();
   const [editing, setEditing] = useState(false);
   const [statusAction, setStatusAction] = useState<StatusAction | null>(null);
@@ -155,7 +157,7 @@ function Profile() {
             </p>
           </div>
           <div className="flex flex-wrap gap-2">
-            {can("history.view") && (
+            {can("history.view") && trackingOn && (
               <Button asChild variant="outline">
                 <Link href={`/history?employeeId=${e._id}&date=${fmt.today()}`}>
                   <History /> Location history
@@ -575,6 +577,7 @@ const EVENT_DOT: Record<string, string> = {
 
 function ActivityTimeline({ employeeId }: { employeeId: string }) {
   const { fmt, can } = useAuth();
+  const trackingOn = useFeatureOn()("tracking");
   const [date, setDate] = useState(fmt.today());
   const q = useQuery({
     queryKey: ["activity", employeeId, date],
@@ -588,7 +591,7 @@ function ActivityTimeline({ employeeId }: { employeeId: string }) {
         actions={
           <>
             <Input type="date" value={date} max={fmt.today()} onChange={(e) => e.target.value && setDate(e.target.value)} aria-label="Date" className="w-44" />
-            {can("history.view") && (
+            {can("history.view") && trackingOn && (
               <Button asChild variant="outline" size="md">
                 <Link href={`/history?employeeId=${employeeId}&date=${date}`}>
                   <History /> Route

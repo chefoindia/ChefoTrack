@@ -57,7 +57,9 @@ class SyncWorker @AssistedInject constructor(
         if (serverOpen == false && TrackingServiceState.running.value) controller.stop()
 
         val s = settings.current()
-        if (s.checkedIn) {
+        // Tracking switched off by the company: make sure nothing keeps sharing, and report nothing.
+        if (!s.features.tracking && TrackingServiceState.running.value) controller.stop()
+        if (s.checkedIn && s.features.tracking) {
             val status = statusRepo.snapshot()
             if (!status.facts.serviceRunning) {
                 // Android stopped the service (or the phone rebooted). Try to resume only where Android allows it.

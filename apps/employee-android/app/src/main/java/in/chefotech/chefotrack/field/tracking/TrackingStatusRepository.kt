@@ -85,6 +85,7 @@ class TrackingStatusRepository @Inject constructor(
             mockDetectedAt = s.mockDetectedAt,
             staleAfterMillis = stale,
             now = System.currentTimeMillis(),
+            trackingEnabled = s.features.tracking,
         )
         return TrackingStatusDeriver.derive(reader.read(running), local)
     }

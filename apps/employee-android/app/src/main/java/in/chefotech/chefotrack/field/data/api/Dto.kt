@@ -259,6 +259,8 @@ data class FeaturesDto(
     val zones: Boolean = false,
     /** Tasks from the owner, with photo proof. On unless the owner turns them off. */
     val tasks: Boolean = false, // opt-in: off until the owner turns Tasks on
+    /** Live location sharing during duty. Off: nothing is shared after check-in (check-in still sends its one location). */
+    val tracking: Boolean = true,
 )
 
 @Serializable

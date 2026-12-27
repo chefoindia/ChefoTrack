@@ -55,7 +55,8 @@ These appear in **Settings → Modules & features → Employee app features**. *
 
 | Switch | Starts | What it does | When off |
 |---|---|---|---|
-| **Attendance** | On | *The day-by-day attendance page in this portal.* | The **Attendance** page is hidden from the sidebar. *Check-in, location sharing and reports keep working when it is off.* |
+| **Live location tracking** | On | The phone shares the employee's location during duty: Live map, Location history, routes and kilometres | The phone shares nothing after check-in and the server saves no route. **Live map**, **Location history**, the **Tracking** settings tab and the tracking tiles on the dashboard are hidden. Check-in and check-out still record where they happened. Routes already saved stay and come back when you switch it on again. |
+| **Attendance** | On | *The day-by-day attendance page in this portal.* | The **Attendance** page is hidden from the sidebar. *Check-in and reports keep working when it is off.* |
 | **Work zones** | Off | Mark work sites on the map; inside/outside labels; enter/leave alerts; optional rule to check in only inside a zone | The **Zones** page, zone tiles on the dashboard and zone parts of the map are hidden. The "check in inside a zone" rule is not applied. |
 | **Tasks** | Off | Assign work with a deadline; employees submit photo proof | The **Tasks** page is hidden and the app refuses task actions. |
 | **Leave requests** | On | Employees ask for leave from the phone | *Off: the Leaves page is hidden too.* The app refuses leave requests. |

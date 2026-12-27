@@ -359,6 +359,8 @@ export interface CompanyFeatures {
   missedCheckInAlarmMinutes: number;
   zones: boolean;
   tasks: boolean;
+  /** Live location tracking during duty (on unless turned off). Off: no Live map, no Location history. */
+  tracking: boolean;
   /** The Attendance page in this portal (on unless turned off). */
   attendance: boolean;
   /** Customer list (opt-in). */

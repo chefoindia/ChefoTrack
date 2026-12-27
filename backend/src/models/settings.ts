@@ -151,6 +151,10 @@ const settingsSchema = new Schema(
       missedCheckInAlarmMinutes: { type: Number, default: 15 },
       /** Work zones (geofences): zone check-in rule, inside/outside labels, zone alerts. Off unless the owner turns it on. */
       zones: { type: Boolean, default: false },
+      /** Live location tracking during duty: the phone shares location, Live map and Location history.
+          Off: the phone shares nothing after check-in and the server stores no route. Check-in and
+          check-out still record where they happened, as attendance proof. On unless turned off. */
+      tracking: { type: Boolean, default: true },
       /** The attendance register page in the owner portal. Check-in and tracking do not depend on it. */
       attendance: { type: Boolean, default: true },
       /** Tasks: the owner assigns work, the employee submits photo proof. */

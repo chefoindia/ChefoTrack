@@ -1,5 +1,6 @@
 "use client";
 
+import { useFeatureOn } from "@/lib/queries";
 import { Suspense } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useAuth } from "@/lib/auth";
@@ -15,7 +16,7 @@ import { AccountSecurity, DataAndCompany, Support } from "@/components/settings/
 import { TaskSettingsSection } from "@/components/settings/task-sections";
 import type { SettingsResponse } from "@/lib/types";
 
-type Tab = { key: string; label: string; group: string; ownerOnly?: boolean; needsSettings: boolean; render: (d: SettingsResponse) => React.ReactNode };
+type Tab = { key: string; label: string; group: string; ownerOnly?: boolean; feature?: "tracking"; needsSettings: boolean; render: (d: SettingsResponse) => React.ReactNode };
 
 const TABS: Tab[] = [
   { key: "company", label: "Company profile", group: "Company", needsSettings: true, render: (d) => <CompanyProfile data={d} /> },
@@ -24,7 +25,7 @@ const TABS: Tab[] = [
   { key: "holidays", label: "Holidays", group: "Company", needsSettings: true, render: (d) => <Holidays data={d} /> },
   { key: "features", label: "Modules & features", group: "Rules", needsSettings: true, render: (d) => <FeatureSwitches data={d} /> },
   { key: "attendance", label: "Attendance rules", group: "Rules", needsSettings: true, render: (d) => <AttendanceRules data={d} /> },
-  { key: "tracking", label: "Tracking", group: "Rules", needsSettings: true, render: (d) => <TrackingRules data={d} /> },
+  { key: "tracking", label: "Tracking", group: "Rules", needsSettings: true, feature: "tracking", render: (d) => <TrackingRules data={d} /> },
   { key: "tasks", label: "Tasks", group: "Rules", needsSettings: true, render: (d) => <TaskSettingsSection data={d} /> },
   { key: "breaks", label: "Breaks", group: "Rules", needsSettings: true, render: (d) => <BreakRules data={d} /> },
   { key: "leave", label: "Leave quotas", group: "Rules", needsSettings: true, render: (d) => <LeaveQuotas data={d} /> },
@@ -49,7 +50,8 @@ function Settings() {
   const router = useRouter();
   const sp = useSearchParams();
   const settings = useSettings();
-  const tabs = TABS.filter((t) => !t.ownerOnly || isRole("company_owner"));
+  const featureOn = useFeatureOn();
+  const tabs = TABS.filter((t) => (!t.ownerOnly || isRole("company_owner")) && (!t.feature || featureOn(t.feature)));
   const active = tabs.find((t) => t.key === sp.get("tab")) ?? tabs[0];
   const go = (k: string) => router.replace(`/settings?tab=${k}`, { scroll: false });
   const groups = [...new Set(tabs.map((t) => t.group))];

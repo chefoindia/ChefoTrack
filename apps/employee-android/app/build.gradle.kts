@@ -41,8 +41,8 @@ android {
         // Google Play: new apps and updates must target Android 16 (API 36) since 31 Aug 2026.
         targetSdk = 36
         // Every Play upload needs a higher versionCode. Bump both here, or pass -Pchefotrack.versionCode=…
-        versionCode = config("chefotrack.versionCode", "2").toInt()
-        versionName = config("chefotrack.versionName", "1.1.0")
+        versionCode = config("chefotrack.versionCode", "3").toInt()
+        versionName = config("chefotrack.versionName", "1.2.0")
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         buildConfigField("String", "API_BASE_URL", "\"$apiBaseUrl\"")
         buildConfigField("String", "PORTAL_URL", "\"$portalUrl\"")

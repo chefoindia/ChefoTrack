@@ -37,6 +37,8 @@ data class LocalFacts(
     val mockDetectedAt: Long,
     val staleAfterMillis: Long,
     val now: Long,
+    /** The company uses live location tracking. Off: nothing runs after check-in, so nothing can be "interrupted". */
+    val trackingEnabled: Boolean = true,
 )
 
 enum class Severity { BLOCKING, WARNING }
@@ -87,7 +89,9 @@ data class TrackingStatus(
 
 /** Pure derivation of the honest tracking state, used by the heartbeat AND shown on screen. */
 object TrackingStatusDeriver {
-    fun derive(d: DeviceFacts, l: LocalFacts): TrackingStatus {
+    fun derive(d: DeviceFacts, l0: LocalFacts): TrackingStatus {
+        // Tracking switched off by the company: judge the phone as if not checked in (only check-in needs location).
+        val l = if (l0.trackingEnabled) l0 else l0.copy(checkedIn = false, pendingUploads = 0)
         val p = mutableListOf<Problem>()
         if (d.locationAccess == LocationAccess.DENIED) {
             p += Problem(ProblemKind.LOCATION_DENIED, Severity.BLOCKING, "Location permission is off",
@@ -96,7 +100,7 @@ object TrackingStatusDeriver {
             p += Problem(ProblemKind.LOCATION_APPROXIMATE, Severity.WARNING, "Only approximate location is allowed",
                 "Turn on \"Use precise location\" in Settings → Permissions → Location so check-in zones work.")
         }
-        if (d.locationAccess != LocationAccess.DENIED && !d.backgroundGranted) {
+        if (l.trackingEnabled && d.locationAccess != LocationAccess.DENIED && !d.backgroundGranted) {
             p += Problem(ProblemKind.BACKGROUND_DENIED, Severity.BLOCKING, "Location is not allowed all the time",
                 "Choose \"Allow all the time\" in Settings → Permissions → Location so sharing continues when the screen is off.")
         }
@@ -108,7 +112,7 @@ object TrackingStatusDeriver {
             p += Problem(ProblemKind.NOTIFICATIONS_OFF, Severity.WARNING, "Notifications are off",
                 "Allow notifications so you can always see when your location is being shared.")
         }
-        if (d.batteryOptimized) {
+        if (l.trackingEnabled && d.batteryOptimized) {
             p += Problem(ProblemKind.BATTERY_OPTIMIZED, Severity.WARNING, "Battery optimisation may pause sharing",
                 "Set ChefoTrack Field to \"Unrestricted\" battery use so Android does not stop it while you work.")
         }
@@ -145,7 +149,7 @@ object TrackingStatusDeriver {
         }
         // When not checked in, only show what needs fixing before the next check-in.
         val shown = if (l.checkedIn) p else p.filter { it.kind != ProblemKind.NO_RECENT_FIX && it.kind != ProblemKind.MOCK_LOCATION }
-        return TrackingStatus(phase, shown, stopReason, d, l)
+        return TrackingStatus(phase, shown, stopReason, d, l0)
     }
 
     private const val MOCK_WARNING_MS = 30 * 60_000L

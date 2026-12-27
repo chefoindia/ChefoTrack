@@ -50,7 +50,8 @@ class WorkSessionManager @Inject constructor(
     suspend fun checkIn(loc: Location?, resume: ResumeRequest? = null): Result<Pair<CheckInResponse, StartResult>> =
         attendance.checkIn(fixRequest(loc, resume)).map { r ->
             loc?.takeIf { it.isMockCompat() }?.let { settings.setMockDetected(System.currentTimeMillis()) }
-            val started = controller.start(fromBackground = false)
+            // The company does not use live tracking: check-in sent its one location, nothing more runs.
+            val started = if (settings.current().features.tracking) controller.start(fromBackground = false) else StartResult.Started
             scheduler.ensurePeriodic()
             attendance.refreshToday()
             r to started
@@ -69,6 +70,10 @@ class WorkSessionManager @Inject constructor(
     /** Called with every fresh /attendance/today: keep the service in line with the server. */
     fun reconcile(state: TodayState, inForeground: Boolean): StartResult? {
         val running = TrackingServiceState.running.value
+        if (!state.today.features.tracking) {
+            if (running) controller.stop()
+            return null
+        }
         return when {
             state.isOpen && !running && inForeground -> controller.start(fromBackground = false)
             state.isOpen && running -> {
@@ -83,7 +88,8 @@ class WorkSessionManager @Inject constructor(
         }
     }
 
-    suspend fun resumeTracking(): StartResult = controller.start(fromBackground = false)
+    suspend fun resumeTracking(): StartResult =
+        if (settings.current().features.tracking) controller.start(fromBackground = false) else StartResult.Started
 
     /** Sign out in one go (no questions): stop, upload what we can, then forget everything. */
     suspend fun signOut() {

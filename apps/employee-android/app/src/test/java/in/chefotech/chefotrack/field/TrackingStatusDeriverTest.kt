@@ -116,4 +116,14 @@ class TrackingStatusDeriverTest {
         assertEquals(77, d.battery)
         assertEquals(true, d.serviceRunning)
     }
+
+    @Test
+    fun `tracking switched off by the company is never interrupted`() {
+        val off = checkedIn.copy(trackingEnabled = false)
+        val s = TrackingStatusDeriver.derive(goodDevice.copy(serviceRunning = false, backgroundGranted = false, batteryOptimized = true), off)
+        assertEquals(TrackingPhase.OFF, s.phase)
+        assertEquals(null, s.stopReason)
+        assertTrue(s.blocking.isEmpty())
+        assertTrue(ProblemKind.BACKGROUND_DENIED !in s.problems.map { it.kind })
+    }
 }

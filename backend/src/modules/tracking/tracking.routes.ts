@@ -43,6 +43,11 @@ tracking.post(
   validate(diagnosticsSchema),
   ah(async (req, res) => {
     const e = await selfEmployee(req.auth!.employeeId!);
+    const { settings: cs } = await loadSettings(e.companyId as Types.ObjectId);
+    // The company turned tracking off. Answer calmly (older app versions treat an error here as a
+    // failed start and retry); a current app does not call this when tracking is off, and any
+    // points an older one sends are acknowledged and thrown away.
+    if ((cs as unknown as { features?: { tracking?: boolean } }).features?.tracking === false) return void res.json({ ok: true, trackingOff: true, config: cs.tracking });
     const out = await svc.heartbeat(e, { ...req.body, serviceRunning: true });
     if (!out.session) throw badRequest("Check in first. Tracking only runs during working time.", undefined, "NOT_CHECKED_IN");
     const { settings } = await loadSettings(e.companyId as Types.ObjectId);

@@ -40,8 +40,9 @@ Other users see the switches greyed out with *You can view these settings. Chang
 
 ## Step by step: choose modules after sign-up
 
-1. On **What will you use ChefoTrack for?**, look at the two groups: **Your team in the field** (Attendance, Work zones, Tasks, Leave requests, Breaks, SOPs) and **Customers and money** (Customers, Quotation & Billing).
+1. On **What will you use ChefoTrack for?**, look at the two groups: **Your team in the field** (Employee tracking, Attendance, Work zones, Tasks, Leave requests, Breaks, SOPs) and **Customers and money** (Customers, Quotation & Billing).
 2. Click a card to switch it **On** or **Off**. The counter at the bottom shows *N module(s) selected*.
+   - **Employee tracking** shows ChefoTrack's per-employee price (₹99 per employee a month). Switch it off if you do not want employees' locations shared during duty; check-in still records where it happened. Switching it off does not change the per-employee price.
 3. Click **Continue** to save, or **Decide later** to keep the starting values and go to the dashboard.
 
 <!-- screenshot: /onboarding/modules | Module cards with On/Off badges and the "Paid · ₹299/month" label on Quotation & Billing -->

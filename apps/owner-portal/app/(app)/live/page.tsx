@@ -1,5 +1,6 @@
 "use client";
 
+import { RequireTracking } from "@/components/tracking-off";
 import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import Link from "next/link";
@@ -43,9 +44,11 @@ type Row = LiveEmployee & { eff: Freshness };
 export default function LiveMapPage() {
   return (
     <RequirePerm perm="tracking.view" what="the live map">
-      <Suspense>
-        <LiveMap />
-      </Suspense>
+      <RequireTracking>
+        <Suspense>
+          <LiveMap />
+        </Suspense>
+      </RequireTracking>
     </RequirePerm>
   );
 }

@@ -35,7 +35,7 @@ class BootReceiver : BroadcastReceiver() {
                 // Alarms do not survive a reboot or an update: arm the missed check-in reminder again.
                 reminders.schedule()
                 val s = settings.current()
-                if (s.checkedIn) {
+                if (s.checkedIn && s.features.tracking) {
                     when (controller.start(fromBackground = true)) {
                         StartResult.Started -> Unit
                         is StartResult.NotAllowed -> Notifications.postResumeNeeded(context)

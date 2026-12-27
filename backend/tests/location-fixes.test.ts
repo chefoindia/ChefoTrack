@@ -175,4 +175,25 @@ describe("location fixes through the API", () => {
     const ll = (await LastLocation.findOne({ employeeId: S.emp }).lean())!;
     expect(ll.addressLat ?? null).toBeNull();
   });
+
+  it("tracking switched off: the app is told, points are acknowledged but not stored, tracking start is calm", async () => {
+    expect((await api().patch("/api/v1/settings/features").set(auth(S.owner)).send({ tracking: false })).status).toBe(200);
+    const today = await api().get("/api/v1/attendance/today").set(auth(S.emp_at));
+    expect(today.body.features.tracking).toBe(false);
+    const before = await LocationRecord.countDocuments({ employeeId: S.emp });
+    const p = point(E, 100);
+    const res = await api().post("/api/v1/locations/batch").set(auth(S.emp_at)).send({ points: [p] });
+    expect(res.status).toBe(200);
+    expect(res.body.accepted).toBe(0);
+    expect(res.body.acked).toEqual([p.clientId]); // an older app empties its queue instead of resending
+    expect(await LocationRecord.countDocuments({ employeeId: S.emp })).toBe(before);
+    const start = await api().post("/api/v1/tracking/start").set(auth(S.emp_at)).send({});
+    expect(start.status).toBe(200);
+    expect(start.body.trackingOff).toBe(true);
+    // Back on: points are stored again.
+    expect((await api().patch("/api/v1/settings/features").set(auth(S.owner)).send({ tracking: true })).status).toBe(200);
+    const again = await api().post("/api/v1/locations/batch").set(auth(S.emp_at)).send({ points: [point(E, 110)] });
+    expect(again.body.rejected).toEqual([]);
+    expect(again.body.accepted).toBe(1);
+  });
 });

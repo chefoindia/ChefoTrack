@@ -118,15 +118,15 @@ class AttendanceRepository @Inject constructor(
         val at = if (again) r.attendance.resumes.lastOrNull()?.at ?: r.serverTime else r.attendance.checkIn?.at
         val company = s.companyName.ifBlank { "your company" }
         announce(
-            "${if (again) "Checked in again" else "Checked in"} at ${spokenTime(at, s.companyTimezone)}. " +
-                "Your location is now being shared with $company until you check out.",
+            "${if (again) "Checked in again" else "Checked in"} at ${spokenTime(at, s.companyTimezone)}." +
+                if (s.features.tracking) " Your location is now being shared with $company until you check out." else "",
         )
     }
 
     suspend fun checkOut(fix: FixRequest): Result<CheckOutResponse> = apiCall { api.checkOut(fix) }.onSuccess { r ->
         settings.setAttendanceState(false, null, false)
         applyAttendance(r.attendance, r.serverTime)
-        announce("Checked out. Location sharing has stopped. You worked ${WorkedTime.spoken(r.attendance.workedMinutes)} today.")
+        announce("Checked out.${if (settings.current().features.tracking) " Location sharing has stopped." else ""} You worked ${WorkedTime.spoken(r.attendance.workedMinutes)} today.")
     }
 
     suspend fun startBreak(type: String, lat: Double?, lng: Double?) =

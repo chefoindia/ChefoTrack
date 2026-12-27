@@ -39,6 +39,15 @@ export async function ingestBatch(employee: EmployeeDoc, points: LocationPointIn
   const now = new Date();
   const res: BatchResult = { accepted: 0, duplicates: 0, rejected: [], acked: [] };
   if (!points.length) return res;
+  // Tracking switched off by the company: nothing is stored. Acknowledge every point so an
+  // older app version empties its queue instead of resending.
+  if ((settings as unknown as { features?: { tracking?: boolean } }).features?.tracking === false) {
+    for (const p of points) {
+      res.rejected.push({ clientId: p.clientId, reason: "tracking_off" });
+      res.acked.push(p.clientId);
+    }
+    return res;
+  }
 
   const times = points.map((p) => new Date(p.deviceTime).getTime()).filter((t) => !Number.isNaN(t));
   const minT = Math.min(...times);

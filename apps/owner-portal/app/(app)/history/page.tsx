@@ -1,5 +1,6 @@
 "use client";
 
+import { RequireTracking } from "@/components/tracking-off";
 import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
@@ -42,9 +43,11 @@ import { toast } from "@/components/ui/toast";
 export default function HistoryPage() {
   return (
     <RequirePerm perm="history.view" what="location history">
-      <Suspense>
-        <History />
-      </Suspense>
+      <RequireTracking>
+        <Suspense>
+          <History />
+        </Suspense>
+      </RequireTracking>
     </RequirePerm>
   );
 }

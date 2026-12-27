@@ -212,7 +212,9 @@ class HomeViewModel @Inject constructor(
         if (_ui.value.action != HomeAction.Idle) return
         _ui.update { it.copy(actionError = null, info = null, askBackgroundBeforeCheckIn = false) }
         if (!locationReady()) return
-        if (!skipBackgroundCheck && !reader.backgroundGranted()) {
+        // "Allow all the time" only matters when the company tracks location during duty.
+        val trackingOn = today.value?.today?.features?.tracking ?: true
+        if (!skipBackgroundCheck && trackingOn && !reader.backgroundGranted()) {
             _ui.update { it.copy(askBackgroundBeforeCheckIn = true) }
             return
         }

@@ -43,7 +43,8 @@ Turning one off hides it in ChefoTrack Field. Records already made stay in the p
 
 | Switch | Default | What it does |
 |---|---|---|
-| **Attendance** | On | The day-by-day attendance page in the portal. Check-in, location sharing and reports keep working when it is off. |
+| **Live location tracking** | On | The phone shares the employee's location during duty: Live map, Location history, routes and kilometres. Off: nothing is shared or saved after check-in; **Live map**, **Location history**, the **Tracking** settings tab and the tracking tiles on the dashboard are hidden. Check-in and check-out still record where they happened. |
+| **Attendance** | On | The day-by-day attendance page in the portal. Check-in and reports keep working when it is off. |
 | **Work zones** | Off | Work sites on the map, inside/outside labels, zone entry/exit alerts, and the option to require check-in from inside a zone. Off: addresses only. |
 | **Tasks** | Off | Assign work with a deadline; employees submit photo proof. Configure it under **Settings → Tasks**. |
 | **Leave requests** | On | Employees ask for leave from their phone. Off: the Leaves page is hidden too. |

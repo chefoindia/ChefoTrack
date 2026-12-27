@@ -187,6 +187,7 @@ const sections = {
       missedCheckInAlarm: z.boolean(),
       missedCheckInAlarmMinutes: z.number().int().min(0).max(240),
       zones: z.boolean(),
+      tracking: z.boolean(),
       tasks: z.boolean(),
       attendance: z.boolean(),
       customers: z.boolean(),

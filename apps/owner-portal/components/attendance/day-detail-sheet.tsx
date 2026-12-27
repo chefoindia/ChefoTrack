@@ -1,5 +1,6 @@
 "use client";
 
+import { useFeatureOn } from "@/lib/queries";
 import { Suspense, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -56,6 +57,7 @@ export function Flags({ a }: { a: Attendance | null }) {
 
 export function DetailSheet({ id, onClose, onEdit }: { id: string | null; onClose: () => void; onEdit: (p: ManualPreset) => void }) {
   const { fmt, can } = useAuth();
+  const trackingOn = useFeatureOn()("tracking");
   const q = useQuery({
     queryKey: ["attendance", "detail", id],
     queryFn: () => api.get<{ attendance: Attendance; breaks: BreakRecord[]; trackingSession: TrackingSession | null; corrections: Correction[] }>(`/attendance/${id}`),
@@ -72,7 +74,7 @@ export function DetailSheet({ id, onClose, onEdit }: { id: string | null; onClos
       footer={
         d && (
           <>
-            {can("history.view") && emp && (
+            {can("history.view") && trackingOn && emp && (
               <Button asChild variant="outline">
                 <Link href={`/history?employeeId=${emp._id}&date=${d.attendance.date}`}>
                   <History /> Route

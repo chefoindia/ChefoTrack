@@ -39,7 +39,7 @@ import { MapView, type MapCircle } from "@/components/map/map-view";
 import { peopleOnMap } from "@/components/map/people";
 import { freshness as freshnessMeta } from "@/lib/labels";
 import { DEFAULT_FRESHNESS, effectiveFreshness, useNow } from "@/lib/live";
-import { useSettings, useZones, useZonesOn } from "@/lib/queries";
+import { useSettings, useZones, useZonesOn, useFeatureOn } from "@/lib/queries";
 import type { LiveResponse } from "@/lib/types";
 
 const activityIcon: Record<string, { icon: typeof LogIn; cls: string }> = {
@@ -57,6 +57,7 @@ export default function DashboardPage() {
   const bill = d?.billing;
   const [more, setMore] = useState(false);
   const zonesOn = useZonesOn();
+  const trackingOn = useFeatureOn()("tracking");
   const seesBilling = me?.user.role === "company_owner" || me?.user.role === "company_admin";
 
   return (
@@ -92,14 +93,14 @@ export default function DashboardPage() {
             <StatCard loading={!d} label="Employees" value={c?.total} icon={<Users />} tone="brand" href={can("employees.view") ? "/employees" : undefined} />
             <StatCard loading={!d} label="Checked in" value={c?.checkedIn} icon={<LogIn />} tone="success" href={can("attendance.view") ? "/attendance" : undefined} />
             <StatCard loading={!d} label="Not checked in" value={c?.notCheckedIn} icon={<UserX />} tone="neutral" href={can("attendance.view") ? "/attendance" : undefined} />
-            <StatCard loading={!d} label="Tracking live" value={d?.tracking.live} icon={<Radio />} tone="success" href={can("tracking.view") ? "/live" : undefined} />
+            {trackingOn && <StatCard loading={!d} label="Tracking live" value={d?.tracking.live} icon={<Radio />} tone="success" href={can("tracking.view") ? "/live" : undefined} />}
             <StatCard
               loading={!d}
               label="Needs your attention"
-              value={d ? d.pending.leaves + d.pending.corrections + d.tracking.interrupted : undefined}
+              value={d ? d.pending.leaves + d.pending.corrections + (trackingOn ? d.tracking.interrupted : 0) : undefined}
               icon={<FilePenLine />}
               tone="warning"
-              hint="Leave requests, corrections, tracking problems"
+              hint={trackingOn ? "Leave requests, corrections, tracking problems" : "Leave requests and corrections"}
               href={can("leaves.view") ? "/leaves" : undefined}
             />
           </section>
@@ -118,8 +119,8 @@ export default function DashboardPage() {
                   <StatCard loading={!d} label="Absent" value={c?.absent} icon={<CalendarX2 />} tone="danger" />
                 </section>
                 <section aria-label="Tracking and pending work" className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
-                  <StatCard loading={!d} label="Delayed" value={d?.tracking.delayed} icon={<SignalLow />} tone="warning" hint="Older than live" />
-                  <StatCard loading={!d} label="Interrupted" value={d?.tracking.interrupted} icon={<Signal />} tone="danger" hint="Permission / GPS / app" />
+                  {trackingOn && <StatCard loading={!d} label="Delayed" value={d?.tracking.delayed} icon={<SignalLow />} tone="warning" hint="Older than live" />}
+                  {trackingOn && <StatCard loading={!d} label="Interrupted" value={d?.tracking.interrupted} icon={<Signal />} tone="danger" hint="Permission / GPS / app" />}
                   {zonesOn && <StatCard loading={!d} label="Inside zone" value={d?.tracking.insideZone} icon={<MapPin />} tone="brand" />}
                   {zonesOn && <StatCard loading={!d} label="Outside zone" value={d?.tracking.outsideZone} icon={<MapPinOff />} tone="accent" />}
                   <StatCard loading={!d} label="Pending leaves" value={d?.pending.leaves} icon={<Palmtree />} tone="info" href={can("leaves.view") ? "/leaves" : undefined} />
@@ -130,7 +131,7 @@ export default function DashboardPage() {
           </div>
 
           <div className="grid gap-6 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
-            {can("tracking.view") ? (
+            {can("tracking.view") && trackingOn ? (
               <LiveMapCard />
             ) : (
               <Card>
