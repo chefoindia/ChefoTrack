@@ -54,7 +54,7 @@ After **Continue** you go to the **Dashboard**. If you switched on Quotation & B
 ## Step by step: change modules later
 
 1. Open **Settings → Modules & features**.
-2. Use the main switch at the top of the **Employee tracking** or **Quotation & Billing** card, and the switches inside **Employee tracking** (*Choose what your team uses* and *Phone alerts*).
+2. Use the main switch at the top of the **Employee tracking** or **Quotation & Billing** card, the switches inside **Employee tracking** (*Choose what your team uses* and *Phone alerts*), and the section switches inside **Quotation & Billing** (*Choose the sections you use*: Quotations, Work orders, Invoices, Payments page, Credit notes & refunds, Financial reports).
 3. Click **Save changes** at the bottom. You see *Features saved*.
 
 Nothing changes until you click **Save changes**. **Discard** puts the switches back.

@@ -77,6 +77,19 @@ While **Employee tracking** is on, its card lists these switches under *Choose w
 | **Missed check-in alarm** | On | Rings on the employee's phone with a spoken reminder if they have not checked in by then. Quiet on weekly offs, holidays and approved leave. |
 | **Ring this long after shift start** | 15 min | Shown when the alarm is on. 0 to 240 minutes; 0 rings right at shift start. |
 
+## Inside Quotation & Billing
+
+While **Quotation & Billing** is on, its card lists its sections under *Choose the sections you use*. The price is the same whichever sections you use. A section you switch off disappears from the sidebar and nothing new can be made in it; what you saved stays and still opens from a link, with a note that the section is off. The customer list and **Business overview** are always part of the module.
+
+| Switch | Default | What it does |
+|---|---|---|
+| **Quotations** | On | Price offers with a link the customer opens to approve, and advances recorded against them. |
+| **Work orders** | On | The job after a quotation is approved: who does it, when, extra work and actual quantities. Off: an approved quotation shows **Make invoice** instead of **Make work order**. |
+| **Invoices** | On | GST invoices from a work order, a quotation or on their own, with payments recorded on them. |
+| **Payments page** | On | One list of all money received, with receipts. Off: the page is hidden, but you can still record a payment on an invoice or an advance on a quotation. |
+| **Credit notes & refunds** | On | Reduce an issued invoice and give money back. Needs **Invoices**: while Invoices is off, this switch is off too. |
+| **Financial reports** | On | Sales, GST, money received and what customers owe, with CSV, Excel and PDF export. |
+
 ## Step by step
 
 1. Open **Settings → Modules & features**.

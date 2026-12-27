@@ -7,6 +7,7 @@ import { Check, ChevronDown, Download, Eye, Info, LocateFixed, Plus, Search, Tri
 import type { Permission } from "@chefotrack/shared-types";
 import { api, downloadFile, errorMessage, openPdf } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
+import { useFeatureOn, useSettings } from "@/lib/queries";
 import { cn } from "@/lib/utils";
 import { addressText, approvalMethods, historyLabel, inr, pct, useBillingOn, useCustomerOptions, type Address, type Customer, type HistoryEntry, type Totals, type TaxMode } from "@/lib/business";
 import { RequirePerm } from "@/components/shell/guard";
@@ -18,25 +19,42 @@ import { toast } from "@/components/ui/toast";
 /* ---------------- page gate ---------------- */
 
 /** A Quotation & Billing page: checks the permission and says so when the module is switched off (records stay readable). */
-export function BizPage({ perm, what, children }: { perm: Permission | Permission[]; what: string; children: ReactNode }) {
+export function BizPage({ perm, what, section, create, children }: { perm: Permission | Permission[]; what: string; section?: BizSection; create?: boolean; children: ReactNode }) {
   const perms = Array.isArray(perm) ? perm : [perm];
   const { can } = useAuth();
+  const featureOn = useFeatureOn();
+  const settings = useSettings();
+  // A "new …" page of a switched-off section has nothing to offer: say so instead of a form that cannot be saved.
+  const blocked = create && !!section && !!settings.data && featureOn("billing") && !featureOn(section);
   // Any one of the permissions is enough to open the page.
   return (
     <RequirePerm perm={perms.some((p) => can(p)) ? undefined : perms[0]} what={what}>
-      <ModuleOffNote />
-      {children}
+      <ModuleOffNote section={section} />
+      {!blocked && children}
     </RequirePerm>
   );
 }
 
-export function ModuleOffNote() {
+export type BizSection = "quotations" | "workOrders" | "invoices" | "payments" | "creditNotes" | "financeReports";
+const SECTION_OFF: Record<BizSection, string> = {
+  quotations: "Quotations are turned off. Quotations you saved can still be opened, but no new ones can be made.",
+  workOrders: "Work orders are turned off. Work orders you saved can still be opened, but no new ones can be made.",
+  invoices: "Invoices are turned off. Invoices you saved can still be opened, but no new ones can be made.",
+  payments: "The Payments page is turned off. You can still record a payment on an invoice or an advance on a quotation.",
+  creditNotes: "Credit notes and refunds are turned off. Those you saved can still be opened, but no new ones can be made.",
+  financeReports: "Financial reports are turned off.",
+};
+
+export function ModuleOffNote({ section }: { section?: BizSection } = {}) {
   const on = useBillingOn();
+  const featureOn = useFeatureOn();
   const { isRole, me } = useAuth();
-  if (on || !me) return null;
+  if (!me) return null;
+  const sectionOff = on && !!section && !featureOn(section);
+  if (on && !sectionOff) return null;
   return (
     <p className="mb-4 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
-      Quotation &amp; Billing is turned off. Everything saved is kept and can be read, but nothing new can be made.{" "}
+      {sectionOff ? SECTION_OFF[section!] : "Quotation & Billing is turned off. Everything saved is kept and can be read, but nothing new can be made."}{" "}
       {isRole("company_owner", "company_admin") && (
         <Link className="font-medium underline" href="/settings?tab=features">
           Turn it on in Settings → Modules &amp; features

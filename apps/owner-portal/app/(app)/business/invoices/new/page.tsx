@@ -17,7 +17,7 @@ import { toast } from "@/components/ui/toast";
 
 export default function InvoiceEditorPage() {
   return (
-    <BizPage perm="invoices.manage" what="invoices">
+    <BizPage perm="invoices.manage" what="invoices" section="invoices" create>
       <Suspense>
         <Router />
       </Suspense>

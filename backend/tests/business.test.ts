@@ -614,6 +614,28 @@ describe("Quotation & Billing", () => {
     expect((await api().get("/api/v1/business/reports/invoices").set(auth(S.acc))).status).toBe(200);
   });
 
+  it("22b. each section has its own switch: off hides nothing saved, but nothing new is made in it", async () => {
+    const off = await api().patch("/api/v1/settings/features").set(auth(S.owner)).send({ quotations: false, invoices: false });
+    expect(off.status).toBe(200);
+    expect(off.body.settings.features.billing).toBe(true);
+    expect(off.body.settings.features.quotations).toBe(false);
+    // Old documents still open.
+    expect((await api().get("/api/v1/business/quotations").set(auth(S.owner))).status).toBe(200);
+    expect((await api().get(`/api/v1/business/invoices/${S.inv}`).set(auth(S.owner))).status).toBe(200);
+    const q = await api().post("/api/v1/business/quotations").set(auth(S.owner)).send({ customerId: S.cust, items: [{ name: "x", quantity: 1, rate: 1 }] });
+    expect(q.status).toBe(403);
+    expect(q.body.error.code).toBe("FEATURE_DISABLED");
+    expect(q.body.error.message).toMatch(/Quotations are turned off/);
+    // Credit notes need invoices, so they are off with them.
+    const cn = await api().post(`/api/v1/business/invoices/${S.inv}/credit-notes`).set(auth(S.owner)).send({ reason: "x", amount: 1 });
+    expect(cn.body.error.code).toBe("FEATURE_DISABLED");
+    // Work orders were left on: the switch lets the request through (this one is finished, so the job itself says no).
+    const wo = await api().patch(`/api/v1/business/work-orders/${S.wo}`).set(auth(S.owner)).send({ description: "Still on" });
+    expect(wo.body.error?.code).not.toBe("FEATURE_DISABLED");
+    const on = await api().patch("/api/v1/settings/features").set(auth(S.owner)).send({ quotations: true, invoices: true });
+    expect(on.body.settings.features.quotations).toBe(true);
+  });
+
   it("23. another company sees nothing; turning the module off keeps the data", async () => {
     const b = await api().post("/api/v1/auth/company/register").send({
       companyName: "Other Co", companyEmail: "o@other.test", companyPhone: "9100000201", ownerName: "Olu", ownerEmail: "olu@other.test",

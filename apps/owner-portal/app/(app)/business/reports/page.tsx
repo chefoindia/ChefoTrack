@@ -26,7 +26,7 @@ interface Report {
 
 export default function ReportsPage() {
   return (
-    <BizPage perm="finance.reports" what="financial reports">
+    <BizPage perm="finance.reports" what="financial reports" section="financeReports">
       <Reports />
     </BizPage>
   );

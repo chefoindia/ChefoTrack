@@ -23,6 +23,7 @@ import {
   objectId,
   recomputeInvoice,
   requireBusiness,
+  requireBizSection,
   serviceLocationInput,
   today,
   tx,
@@ -36,7 +37,7 @@ import { documentPdf, fmtDay } from "./pdf/view";
    then on its lines and amounts never change: a mistake is corrected with a
    credit note (or by cancelling it while nothing has been paid). */
 export const invoices = Router();
-invoices.use(requireBusiness("billing"));
+invoices.use(requireBusiness("billing"), requireBizSection("invoices"));
 
 const owned = async (companyId: Types.ObjectId, id: string, session?: ClientSession) => {
   const inv = await BizInvoice.findOne({ _id: id, companyId }).session(session ?? null);
@@ -580,6 +581,7 @@ const creditBody = z.object({
 
 invoices.post(
   "/:id/credit-notes",
+  requireBizSection("creditNotes"),
   requirePermission("invoices.issue"),
   validate(creditBody),
   ah(async (req, res) => {
@@ -677,7 +679,7 @@ invoices.post(
 
 /* Credit-note list + PDF (mounted at /business/credit-notes). */
 export const creditNotes = Router();
-creditNotes.use(requireBusiness("billing"));
+creditNotes.use(requireBusiness("billing"), requireBizSection("creditNotes"));
 creditNotes.get(
   "/",
   requirePermission("invoices.view"),

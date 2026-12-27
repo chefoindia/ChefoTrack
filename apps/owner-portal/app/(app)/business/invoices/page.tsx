@@ -22,7 +22,7 @@ import { Segmented } from "@/components/ui/tabs";
 
 export default function InvoicesPage() {
   return (
-    <BizPage perm="invoices.view" what="invoices">
+    <BizPage perm="invoices.view" what="invoices" section="invoices">
       <Suspense>
         <List />
       </Suspense>
@@ -43,7 +43,7 @@ function List() {
   const router = useRouter();
   const sp = useSearchParams();
   const { can, fmt } = useAuth();
-  const on = useBillingOn();
+  const on = useBillingOn("invoices");
   const init = sp.get("status") ?? "";
   const [status, setStatus] = useState<F>(((FILTERS as readonly string[]).includes(init) ? init : "") as F);
   const [search, setSearch] = useState("");

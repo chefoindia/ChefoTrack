@@ -28,6 +28,41 @@ export function requireBusiness(module: "billing" | "customers" = "billing") {
   };
 }
 
+export type BizSection = "quotations" | "workOrders" | "invoices" | "payments" | "creditNotes" | "financeReports";
+const SECTION_LABEL: Record<BizSection, string> = {
+  quotations: "Quotations are",
+  workOrders: "Work orders are",
+  invoices: "Invoices are",
+  payments: "Payments are",
+  creditNotes: "Credit notes and refunds are",
+  financeReports: "Financial reports are",
+};
+
+/** A section of Quotation & Billing is on unless the owner turned it off. Credit notes need invoices. */
+export function bizSectionOn(features: Record<string, unknown> | undefined, s: BizSection): boolean {
+  const f = features ?? {};
+  if (f.billing !== true) return false;
+  if (s === "creditNotes" && f.invoices === false) return false;
+  return f[s] !== false;
+}
+
+/** Changes in a switched-off section are refused. Reading stays open, so links to old documents keep working. */
+export function requireBizSection(...sections: BizSection[]) {
+  return (req: Request, _res: Response, next: NextFunction) => {
+    if (req.method === "GET" || req.method === "HEAD") return next();
+    const companyId = req.auth?.companyId;
+    if (!companyId) return next(forbidden());
+    loadSettings(companyId as Types.ObjectId)
+      .then(({ settings }) => {
+        const f = (settings as unknown as { features?: Record<string, unknown> }).features;
+        const off = sections.find((s) => !bizSectionOn(f, s));
+        if (!off) return next();
+        next(forbidden(`${SECTION_LABEL[off]} turned off for your company. Turn them on under Settings → Modules & features → Quotation & Billing. Nothing you saved earlier was deleted.`, "FEATURE_DISABLED"));
+      })
+      .catch(next);
+  };
+}
+
 /* ---------------- settings ---------------- */
 
 export async function bizSettings(companyId: Types.ObjectId, session?: ClientSession): Promise<BizSettingsDoc> {

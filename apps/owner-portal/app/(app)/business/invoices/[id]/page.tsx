@@ -60,7 +60,7 @@ type Coming = { _id: string; number: string; status: string; date: string; metho
 
 export default function InvoicePage() {
   return (
-    <BizPage perm="invoices.view" what="invoices">
+    <BizPage perm="invoices.view" what="invoices" section="invoices">
       <Detail />
     </BizPage>
   );
@@ -73,7 +73,8 @@ function Detail() {
   const router = useRouter();
   const qc = useQueryClient();
   const { can, fmt } = useAuth();
-  const on = useBillingOn();
+  const on = useBillingOn("invoices");
+  const creditOn = useBillingOn("creditNotes");
   const [dlg, setDlg] = useState<Dlg>("");
   const key = ["biz", "invoice", id];
   const q = useQuery({ queryKey: key, queryFn: () => api.get<Resp>(`${API}/invoices/${id}`) });
@@ -159,7 +160,7 @@ function Detail() {
                       <Copy /> Duplicate
                     </DropdownMenuItem>
                   )}
-                  {["issued", "partially_paid", "paid"].includes(i.status) && can("invoices.issue") && (
+                  {creditOn && ["issued", "partially_paid", "paid"].includes(i.status) && can("invoices.issue") && (
                     <DropdownMenuItem onSelect={() => setDlg("credit")}>
                       <Undo2 /> Credit note
                     </DropdownMenuItem>

@@ -4,7 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
-import { ArrowLeft, Ban, CheckCircle2, Copy, FilePen, GitBranch, Hammer, HandCoins, Link2, MessageCircle, MoreHorizontal, Send, Timer, XCircle } from "lucide-react";
+import { ArrowLeft, Ban, CheckCircle2, Copy, FilePen, FilePlus2, GitBranch, Hammer, HandCoins, Link2, MessageCircle, MoreHorizontal, Send, Timer, XCircle } from "lucide-react";
 import { api, ApiError, errorMessage } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { useApiMutation, useEmployeeOptions } from "@/lib/queries";
@@ -34,7 +34,7 @@ interface Resp {
 
 export default function QuotationPage() {
   return (
-    <BizPage perm="quotations.view" what="quotations">
+    <BizPage perm="quotations.view" what="quotations" section="quotations">
       <Detail />
     </BizPage>
   );
@@ -46,7 +46,9 @@ function Detail() {
   const { id } = useParams<{ id: string }>();
   const router = useRouter();
   const { can, fmt } = useAuth();
-  const on = useBillingOn();
+  const on = useBillingOn("quotations");
+  const workOrdersOn = useBillingOn("workOrders");
+  const invoicesOn = useBillingOn("invoices");
   const [dlg, setDlg] = useState<DialogKind>("");
   const [link, setLink] = useState<string | null>(null);
   const key = ["biz", "quotation", id];
@@ -122,9 +124,17 @@ function Detail() {
                 <CheckCircle2 /> Record approval
               </Button>
             )}
-            {on && st === "approved" && !workOrder && can("workorders.manage") && (
+            {on && workOrdersOn && st === "approved" && !workOrder && can("workorders.manage") && (
               <Button onClick={() => setDlg("convert")}>
                 <Hammer /> Make work order
+              </Button>
+            )}
+            {/* Without work orders, an approved quotation is invoiced straight away. */}
+            {on && !workOrdersOn && invoicesOn && st === "approved" && !workOrder && can("invoices.manage") && (
+              <Button asChild>
+                <Link href={`/business/invoices/new?quotationId=${x._id}`}>
+                  <FilePlus2 /> Make invoice
+                </Link>
               </Button>
             )}
             {(manage || (recordAnswer && open)) && (

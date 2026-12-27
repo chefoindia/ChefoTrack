@@ -370,6 +370,15 @@ export interface CompanyFeatures {
   customers: boolean;
   /** Quotation & Billing (opt-in; needs customers). */
   billing: boolean;
+  /** Sections of Quotation & Billing (on unless switched off; only while billing is on). */
+  quotations: boolean;
+  workOrders: boolean;
+  invoices: boolean;
+  /** The Payments page; recording payments on invoices and quotations works either way. */
+  payments: boolean;
+  /** Credit notes and refunds; off while invoices are off. */
+  creditNotes: boolean;
+  financeReports: boolean;
 }
 
 export type TaskFieldType = "text" | "textarea" | "number" | "date" | "select" | "yes_no";

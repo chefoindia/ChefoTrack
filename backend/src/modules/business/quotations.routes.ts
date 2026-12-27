@@ -26,6 +26,7 @@ import {
   notifyHolders,
   objectId,
   requireBusiness,
+  requireBizSection,
   serviceLocationInput,
   today,
   tx,
@@ -35,7 +36,7 @@ import { money, mulDiv } from "./money";
 import { documentPdf, quotationView, safeFilename } from "./pdf/view";
 
 export const quotations = Router();
-quotations.use(requireBusiness("billing"));
+quotations.use(requireBusiness("billing"), requireBizSection("quotations"));
 
 const advanceInput = z.object({ type: z.enum(["none", "fixed", "percent"]), value: z.number().int().min(0) }).refine((a) => a.type !== "percent" || a.value <= 10000, { message: "Advance cannot be more than 100%." });
 
@@ -487,6 +488,7 @@ for (const [path, status, from, what] of [
 
 quotations.post(
   "/:id/convert",
+  requireBizSection("workOrders"),
   requirePermission("workorders.manage"),
   validate(z.object({ scheduledDate: isoDay.nullish(), assignedEmployeeIds: z.array(objectId).max(50).default([]), description: z.string().trim().max(4000).default("") })),
   ah(async (req, res) => {

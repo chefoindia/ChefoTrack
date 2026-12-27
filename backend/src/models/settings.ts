@@ -168,6 +168,17 @@ const settingsSchema = new Schema(
       customers: { type: Boolean, default: false },
       /** Quotations, work orders, invoices, payments, receipts, credit notes. Opt-in; needs customers. */
       billing: { type: Boolean, default: false },
+      /* The sections of Quotation & Billing, each with its own switch. They only matter while billing is
+         on. Off: the section's pages are hidden and nothing new can be made in it; what was saved stays
+         and can still be opened by link. On unless turned off. */
+      quotations: { type: Boolean, default: true },
+      workOrders: { type: Boolean, default: true },
+      invoices: { type: Boolean, default: true },
+      /** The Payments page. Recording a payment on an invoice or an advance on a quotation still works. */
+      payments: { type: Boolean, default: true },
+      /** Credit notes and refunds. Needs invoices. */
+      creditNotes: { type: Boolean, default: true },
+      financeReports: { type: Boolean, default: true },
     },
     /** When the owner went through "Choose your modules" after signing up (null = not yet). */
     onboarding: {

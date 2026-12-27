@@ -30,7 +30,7 @@ interface Resp {
 
 export default function PaymentPage() {
   return (
-    <BizPage perm="payments.view" what="payments">
+    <BizPage perm="payments.view" what="payments" section="payments">
       <Detail />
     </BizPage>
   );
@@ -42,6 +42,7 @@ function Detail() {
   const { id } = useParams<{ id: string }>();
   const { can, fmt } = useAuth();
   const on = useBillingOn();
+  const refundsOn = useBillingOn("creditNotes");
   const meta = useBizMeta();
   const [dlg, setDlg] = useState<Dlg>("");
   const key = ["biz", "payment", id];
@@ -86,7 +87,7 @@ function Detail() {
                 <ReceiptText /> Apply to invoice
               </Button>
             )}
-            {on && p.status === "confirmed" && free > 0 && can("refunds.manage") && (
+            {refundsOn && p.status === "confirmed" && free > 0 && can("refunds.manage") && (
               <Button variant="outline" onClick={() => setDlg("refund")}>
                 <Undo2 /> Refund
               </Button>

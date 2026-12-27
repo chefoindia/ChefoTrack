@@ -22,7 +22,7 @@ import { Segmented } from "@/components/ui/tabs";
 
 export default function QuotationsPage() {
   return (
-    <BizPage perm="quotations.view" what="quotations">
+    <BizPage perm="quotations.view" what="quotations" section="quotations">
       <Suspense>
         <List />
       </Suspense>
@@ -37,7 +37,7 @@ function List() {
   const router = useRouter();
   const sp = useSearchParams();
   const { can, fmt } = useAuth();
-  const on = useBillingOn();
+  const on = useBillingOn("quotations");
   const [status, setStatus] = useState<(typeof FILTERS)[number]>(((FILTERS as readonly string[]).includes(sp.get("status") ?? "") ? sp.get("status") : "") as (typeof FILTERS)[number]);
   const [search, setSearch] = useState("");
   const q = useDebounced(search.trim(), 300);

@@ -17,7 +17,7 @@ import { toast } from "@/components/ui/toast";
 
 export default function QuotationEditorPage() {
   return (
-    <BizPage perm="quotations.manage" what="quotations">
+    <BizPage perm="quotations.manage" what="quotations" section="quotations" create>
       <Suspense>
         <Editor />
       </Suspense>

@@ -418,10 +418,10 @@ export function useCatalog(enabled = true) {
   });
 }
 
-/** Whether the module is on, and if not, why the page should say so. */
-export function useBillingOn() {
+/** Whether the module is on; with a section, whether that section of it is on (each has its own switch). */
+export function useBillingOn(section?: "quotations" | "workOrders" | "invoices" | "payments" | "creditNotes" | "financeReports") {
   const featureOn = useFeatureOn();
-  return featureOn("billing");
+  return featureOn(section ?? "billing");
 }
 
 export const methodLabel = (key: string, meta?: BizMeta) =>

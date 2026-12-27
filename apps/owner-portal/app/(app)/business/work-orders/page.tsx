@@ -22,7 +22,7 @@ import { Segmented } from "@/components/ui/tabs";
 
 export default function WorkOrdersPage() {
   return (
-    <BizPage perm="workorders.view" what="work orders">
+    <BizPage perm="workorders.view" what="work orders" section="workOrders">
       <Suspense>
         <List />
       </Suspense>
@@ -37,7 +37,7 @@ function List() {
   const router = useRouter();
   const sp = useSearchParams();
   const { can, fmt } = useAuth();
-  const on = useBillingOn();
+  const on = useBillingOn("workOrders");
   const init = sp.get("status");
   const [status, setStatus] = useState<F>(init === "all" ? "" : ((FILTERS as readonly string[]).includes(init ?? "") ? init : FILTERS[0]) as F);
   const [search, setSearch] = useState("");

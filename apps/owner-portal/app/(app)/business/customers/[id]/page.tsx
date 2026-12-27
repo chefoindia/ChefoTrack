@@ -43,6 +43,8 @@ function Detail() {
   const { id } = useParams<{ id: string }>();
   const { can, fmt } = useAuth();
   const billing = useBillingOn();
+  const quotationsOn = useBillingOn("quotations");
+  const invoicesOn = useBillingOn("invoices");
   const [edit, setEdit] = useState(false);
   const q = useQuery({ queryKey: ["biz", "customer", id], queryFn: () => api.get<Resp>(`${API}/customers/${id}`) });
   if (q.isError) return <ErrorState error={q.error} onRetry={() => q.refetch()} />;
@@ -68,14 +70,14 @@ function Detail() {
                 <Pencil /> Edit
               </Button>
             )}
-            {billing && can("quotations.manage") && (
+            {quotationsOn && can("quotations.manage") && (
               <Button variant="outline" asChild>
                 <Link href={`/business/quotations/new?customerId=${c._id}`}>
                   <FileSignature /> Quotation
                 </Link>
               </Button>
             )}
-            {billing && can("invoices.manage") && (
+            {invoicesOn && can("invoices.manage") && (
               <Button variant="outline" asChild>
                 <Link href={`/business/invoices/new?customerId=${c._id}`}>
                   <FilePlus2 /> Invoice

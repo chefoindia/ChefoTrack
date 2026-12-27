@@ -34,7 +34,7 @@ interface Resp {
 
 export default function WorkOrderPage() {
   return (
-    <BizPage perm="workorders.view" what="work orders">
+    <BizPage perm="workorders.view" what="work orders" section="workOrders">
       <Detail />
     </BizPage>
   );
@@ -46,7 +46,8 @@ function Detail() {
   const { id } = useParams<{ id: string }>();
   const router = useRouter();
   const { can, fmt } = useAuth();
-  const on = useBillingOn();
+  const on = useBillingOn("workOrders");
+  const invoicesOn = useBillingOn("invoices");
   const featureOn = useFeatureOn();
   const [dlg, setDlg] = useState<Dlg>("");
   const [picked, setPicked] = useState<string[]>([]);
@@ -125,7 +126,7 @@ function Detail() {
                 <CheckCircle2 /> Complete
               </Button>
             )}
-            {on && w.status === "completed" && can("invoices.manage") && !invoiced && (
+            {on && invoicesOn && w.status === "completed" && can("invoices.manage") && !invoiced && (
               <Button asChild>
                 <Link href={`/business/invoices/new?workOrderIds=${w._id}`}>
                   <FilePlus2 /> Make invoice

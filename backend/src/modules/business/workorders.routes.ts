@@ -10,7 +10,7 @@ import { escapeRegex, pageQuery, paged } from "../../utils/pagination";
 import { docUpload, storeDocument } from "../../services/uploads";
 import { loadSettings } from "../settings/settings.service";
 import { tellEmployee } from "../tasks/tasks.service";
-import { bizSettings, buildCommercial, commercialInput, customerSnapshot, historyEntry, isoDay, lineInput, nextNumber, objectId, requireBusiness, serviceLocationInput, today, tx, unallocated } from "./service";
+import { bizSettings, buildCommercial, commercialInput, customerSnapshot, historyEntry, isoDay, lineInput, nextNumber, objectId, requireBusiness, requireBizSection, serviceLocationInput, today, tx, unallocated } from "./service";
 import { computeDocument, money } from "./money";
 import { approvalInput, sendPdf } from "./quotations.routes";
 import { documentPdf } from "./pdf/view";
@@ -23,7 +23,7 @@ import { documentPdf } from "./pdf/view";
    needs the customer's approval" in Billing settings. Every change is in the
    history. */
 export const workOrders = Router();
-workOrders.use(requireBusiness("billing"));
+workOrders.use(requireBusiness("billing"), requireBizSection("workOrders"));
 
 type Line = WorkOrderDoc["items"][number];
 

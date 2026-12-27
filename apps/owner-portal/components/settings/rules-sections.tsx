@@ -538,6 +538,12 @@ const featuresSchema = z
     missedCheckInAlarmMinutes: z.number(),
     customers: z.boolean(),
     billing: z.boolean(),
+    quotations: z.boolean(),
+    workOrders: z.boolean(),
+    invoices: z.boolean(),
+    payments: z.boolean(),
+    creditNotes: z.boolean(),
+    financeReports: z.boolean(),
   })
   .superRefine((d, ctx) => {
     if (!d.missedCheckInAlarm) return;
@@ -565,6 +571,13 @@ function featureValues(f: Partial<CompanyFeatures> | undefined): FeaturesValues 
     missedCheckInAlarmMinutes: typeof f?.missedCheckInAlarmMinutes === "number" ? f.missedCheckInAlarmMinutes : 15,
     customers: f?.customers === true || f?.billing === true, // opt-in
     billing: f?.billing === true, // opt-in
+    // The sections of Quotation & Billing: on unless the owner switched one off.
+    quotations: on(f?.quotations),
+    workOrders: on(f?.workOrders),
+    invoices: on(f?.invoices),
+    payments: on(f?.payments),
+    creditNotes: on(f?.creditNotes),
+    financeReports: on(f?.financeReports),
   };
 }
 
@@ -612,6 +625,15 @@ export function FeatureSwitches({ data }: { data: SettingsResponse }) {
     ["sops", "SOPs", "Employees can open and follow your SOPs on their phone. Off: the SOPs page is hidden too."],
     ["corrections", "Attendance corrections", "Employees can ask to fix a wrong check-in or check-out time."],
     ["recheckIn", "Check in again after check-out", "After checking out, an employee can check in again the same day by giving a reason. You are notified with the reason; the time in between is not counted as worked."],
+  ];
+  const invoicesOn = form.watch("invoices");
+  const bizRows: [keyof FeaturesValues & ("quotations" | "workOrders" | "invoices" | "payments" | "creditNotes" | "financeReports"), string, string][] = [
+    ["quotations", "Quotations", "Price offers with a link the customer opens to approve, and advances recorded against them."],
+    ["workOrders", "Work orders", "The job after a quotation is approved: who does it, when, extra work and actual quantities. Off: an approved quotation goes straight to an invoice."],
+    ["invoices", "Invoices", "GST invoices from a work order, a quotation or on their own, with payments recorded on them."],
+    ["payments", "Payments page", "One list of all money received, with receipts. Off: the page is hidden; you can still record a payment on an invoice or an advance on a quotation."],
+    ["creditNotes", "Credit notes & refunds", "Reduce an issued invoice and give money back. Needs Invoices."],
+    ["financeReports", "Financial reports", "Sales, GST, money received and what customers owe, with CSV, Excel and PDF export."],
   ];
   const submit = (v: FeaturesValues) => {
     // A hidden (alarm off) minutes box that holds junk is left as it was on the server.
@@ -696,6 +718,34 @@ export function FeatureSwitches({ data }: { data: SettingsResponse }) {
           onChange={(v) => turn("billing", v)}
           disabled={ro}
           offText="Off: quotations, work orders, invoices and payments are hidden and not charged. Everything you saved is kept and comes back when you switch it on again."
+          children={
+            <>
+              <p className="mb-1 pt-1 text-xs font-semibold uppercase tracking-wide text-muted">Choose the sections you use</p>
+              <p className="mb-2 text-sm text-muted">The price is the same whichever you use. A section you switch off is hidden and nothing new can be made in it; what you saved stays.</p>
+              <fieldset disabled={ro} className="divide-y divide-line">
+                {bizRows.map(([name, label, hint]) => {
+                  const needsInvoices = name === "creditNotes" && !invoicesOn;
+                  return (
+                    <Controller
+                      key={name}
+                      control={form.control}
+                      name={name}
+                      render={({ field }) => (
+                        <SwitchRow
+                          id={`ft-${name}`}
+                          label={label}
+                          hint={needsInvoices ? "Off while Invoices is off: a credit note reduces an invoice." : hint}
+                          checked={field.value && !needsInvoices}
+                          onCheckedChange={field.onChange}
+                          disabled={ro || needsInvoices}
+                        />
+                      )}
+                    />
+                  );
+                })}
+              </fieldset>
+            </>
+          }
           offChildren={
             <fieldset disabled={ro} className="mt-3 border-t border-line">
               <Controller
@@ -796,7 +846,7 @@ function ModuleCard({
       description={MODULE_CONTENTS[module].items.join(" · ")}
       actions={<Switch id={id} checked={on} onCheckedChange={onChange} disabled={disabled} aria-label={`${title} module`} className="h-6 w-11 [&>span]:size-5 [&>span]:data-[state=checked]:translate-x-[22px]" />}
     >
-      {on ? children ?? <p className="text-sm text-muted">Everything above is included.</p> : (
+      {on ? (children ?? <p className="text-sm text-muted">Everything above is included.</p>) : (
         <>
           <p className="text-sm text-muted">{offText}</p>
           {offChildren}

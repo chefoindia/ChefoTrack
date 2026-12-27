@@ -22,7 +22,7 @@ import { Segmented } from "@/components/ui/tabs";
 
 export default function PaymentsPage() {
   return (
-    <BizPage perm="payments.view" what="payments">
+    <BizPage perm="payments.view" what="payments" section="payments">
       <Suspense>
         <List />
       </Suspense>

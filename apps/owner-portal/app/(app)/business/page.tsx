@@ -50,6 +50,9 @@ export default function BusinessHome() {
 function Home() {
   const { can, me } = useAuth();
   const on = useBillingOn();
+  const quotationsOn = useBillingOn("quotations");
+  const invoicesOn = useBillingOn("invoices");
+  const workOrdersOn = useBillingOn("workOrders");
   const meta = useBizMeta();
   const q = useQuery({ queryKey: ["biz", "overview"], queryFn: () => api.get<Overview>(`${API}/overview`), refetchInterval: 120_000 });
   if (q.isError) return <ErrorState error={q.error} onRetry={() => q.refetch()} />;
@@ -65,14 +68,14 @@ function Home() {
         actions={
           on && (
             <>
-              {can("quotations.manage") && (
+              {quotationsOn && can("quotations.manage") && (
                 <Button variant="outline" asChild>
                   <Link href="/business/quotations/new">
                     <FileSignature /> Quotation
                   </Link>
                 </Button>
               )}
-              {can("invoices.manage") && (
+              {invoicesOn && can("invoices.manage") && (
                 <Button variant="outline" asChild>
                   <Link href="/business/invoices/new">
                     <FilePlus2 /> Invoice
@@ -95,13 +98,13 @@ function Home() {
 
       <div className="mb-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
         {d?.payments !== null && <StatCard label="Received this month" value={inrShort(d?.payments?.receivedThisMonth)} hint={`${d?.payments?.receivedCount ?? 0} confirmed payment(s)`} icon={<Wallet />} tone="success" loading={!d} href="/business/payments?status=confirmed" />}
-        {d?.invoices !== null && <StatCard label="Outstanding" value={inrShort(d?.invoices?.outstanding)} hint={`Invoiced this month ${inrShort(d?.invoices?.thisMonth.value)}`} icon={<TrendingUp />} tone="brand" loading={!d} href="/business/invoices?status=unpaid" />}
-        {d?.invoices !== null && <StatCard label="Overdue" value={inrShort(d?.invoices?.overdue)} hint={`${d?.invoices?.overdueCount ?? 0} invoice(s)`} icon={<AlarmClock />} tone={d?.invoices?.overdueCount ? "danger" : "neutral"} loading={!d} href="/business/invoices?status=overdue" />}
+        {d?.invoices !== null && invoicesOn && <StatCard label="Outstanding" value={inrShort(d?.invoices?.outstanding)} hint={`Invoiced this month ${inrShort(d?.invoices?.thisMonth.value)}`} icon={<TrendingUp />} tone="brand" loading={!d} href="/business/invoices?status=unpaid" />}
+        {d?.invoices !== null && invoicesOn && <StatCard label="Overdue" value={inrShort(d?.invoices?.overdue)} hint={`${d?.invoices?.overdueCount ?? 0} invoice(s)`} icon={<AlarmClock />} tone={d?.invoices?.overdueCount ? "danger" : "neutral"} loading={!d} href="/business/invoices?status=overdue" />}
         {d?.payments !== null && <StatCard label="Waiting to be confirmed" value={inrShort(d?.payments?.pending.amount)} hint={`${d?.payments?.pending.n ?? 0} payment(s), not counted yet`} icon={<Hourglass />} tone={d?.payments?.pending.n ? "warning" : "neutral"} loading={!d} href="/business/payments?status=pending" />}
-        {d?.quotations !== null && <StatCard label="Quotes waiting for customers" value={d?.quotations?.open.n ?? 0} hint={inrShort(d?.quotations?.open.value)} icon={<FileSignature />} tone="info" loading={!d} href="/business/quotations?status=sent,viewed" />}
-        {d?.quotations !== null && <StatCard label="Quote conversion" value={d?.quotations?.conversionRate == null ? "—" : `${d.quotations.conversionRate}%`} hint={`${d?.quotations?.approved.n ?? 0} approved`} icon={<CheckCircle2 />} tone="success" loading={!d} />}
-        {d?.workOrders !== null && <StatCard label="Open work orders" value={openWo} hint={d?.workOrders?.waitingApproval ? `${d.workOrders.waitingApproval} with extra work to approve` : `${wo.in_progress ?? 0} in progress`} icon={<Hammer />} tone="accent" loading={!d} href="/business/work-orders" />}
-        {d?.workOrders !== null && <StatCard label="Completed, to invoice" value={wo.completed ?? 0} hint="All completed work orders" icon={<HandCoins />} tone="neutral" loading={!d} href="/business/work-orders?status=completed" />}
+        {d?.quotations !== null && quotationsOn && <StatCard label="Quotes waiting for customers" value={d?.quotations?.open.n ?? 0} hint={inrShort(d?.quotations?.open.value)} icon={<FileSignature />} tone="info" loading={!d} href="/business/quotations?status=sent,viewed" />}
+        {d?.quotations !== null && quotationsOn && <StatCard label="Quote conversion" value={d?.quotations?.conversionRate == null ? "—" : `${d.quotations.conversionRate}%`} hint={`${d?.quotations?.approved.n ?? 0} approved`} icon={<CheckCircle2 />} tone="success" loading={!d} />}
+        {d?.workOrders !== null && workOrdersOn && <StatCard label="Open work orders" value={openWo} hint={d?.workOrders?.waitingApproval ? `${d.workOrders.waitingApproval} with extra work to approve` : `${wo.in_progress ?? 0} in progress`} icon={<Hammer />} tone="accent" loading={!d} href="/business/work-orders" />}
+        {d?.workOrders !== null && workOrdersOn && <StatCard label="Completed, to invoice" value={wo.completed ?? 0} hint="All completed work orders" icon={<HandCoins />} tone="neutral" loading={!d} href="/business/work-orders?status=completed" />}
       </div>
 
       <div className="grid gap-6 xl:grid-cols-3">
@@ -263,6 +266,7 @@ function Home() {
 function Checklist() {
   const { can, me } = useAuth();
   const meta = useBizMeta();
+  const quotationsOn = useBillingOn("quotations");
   const customers = useQuery({ queryKey: ["biz", "customers", "count"], queryFn: () => api.get<{ total: number }>(`${API}/customers`, { limit: 1, status: "all" }), enabled: can("customers.view") });
   const quotes = useQuery({ queryKey: ["biz", "quotations", "count"], queryFn: () => api.get<{ total: number }>(`${API}/quotations`, { limit: 1, all: "true" }), enabled: can("quotations.view") });
   if (!meta.data || !can("finance.settings")) return null;
@@ -271,8 +275,8 @@ function Checklist() {
     { done: !!me?.company?.logoUrl, label: "Upload your logo for quotations and invoices", href: "/business/settings?tab=bank" },
     { done: meta.data.hasBank, label: "Add bank or UPI details for invoices", href: "/business/settings?tab=bank" },
     { done: (customers.data?.total ?? 0) > 0, label: "Add your first customer", href: "/business/customers?new=1" },
-    { done: (quotes.data?.total ?? 0) > 0, label: "Make your first quotation", href: "/business/quotations/new" },
-  ];
+    { done: (quotes.data?.total ?? 0) > 0 || !quotationsOn, label: "Make your first quotation", href: "/business/quotations/new" },
+  ].filter((s) => quotationsOn || s.href !== "/business/quotations/new");
   if (steps.every((s) => s.done) || !customers.data || !quotes.data) return null;
   return (
     <Card className="mb-6 border-brand-200 bg-brand-50/40">

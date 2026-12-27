@@ -7,7 +7,7 @@ import { BizInvoice, BizPayment, Quotation, Refund, WorkOrder, type BizPaymentDo
 import { ah, badRequest, conflict, forbidden, notFound } from "../../utils/errors";
 import { audit } from "../../utils/audit";
 import { escapeRegex, pageQuery, paged } from "../../utils/pagination";
-import { bizSettings, historyEntry, isoDay, nextNumber, notifyHolders, objectId, recomputeInvoice, requireBusiness, today, tx, unallocated } from "./service";
+import { bizSettings, historyEntry, isoDay, nextNumber, notifyHolders, objectId, recomputeInvoice, requireBusiness, requireBizSection, today, tx, unallocated } from "./service";
 import { money } from "./money";
 import { sendPdf } from "./quotations.routes";
 import { documentPdf } from "./pdf/view";
@@ -335,6 +335,7 @@ payments.post(
 
 payments.post(
   "/:id/refund",
+  requireBizSection("creditNotes"),
   requirePermission("refunds.manage"),
   validate(
     z.object({
@@ -399,7 +400,7 @@ payments.post(
 );
 
 export const refunds = Router();
-refunds.use(requireBusiness("billing"));
+refunds.use(requireBusiness("billing"), requireBizSection("creditNotes"));
 refunds.get(
   "/",
   requirePermission("payments.view"),

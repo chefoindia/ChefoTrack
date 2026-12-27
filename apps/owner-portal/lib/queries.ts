@@ -24,16 +24,19 @@ export function useSettings(enabled = true) {
  * Whether a company feature is on. Breaks, Zones and Tasks are opt-in (off until the owner turns them
  * on); the rest are on unless turned off, which also covers companies saved before a switch existed.
  */
-export type SidebarFeature = "zones" | "tasks" | "breaks" | "leaves" | "sops" | "attendance" | "customers" | "billing" | "tracking" | "workforce";
+export type SidebarFeature = "zones" | "tasks" | "breaks" | "leaves" | "sops" | "attendance" | "customers" | "billing" | "tracking" | "workforce" | "quotations" | "workOrders" | "invoices" | "payments" | "creditNotes" | "financeReports";
 const OPT_IN: SidebarFeature[] = ["zones", "tasks", "breaks", "customers", "billing"];
 /** Parts of the Employee tracking module: all off while the module is off. */
 const WORKFORCE: SidebarFeature[] = ["workforce", "zones", "tasks", "breaks", "leaves", "sops", "attendance", "tracking"];
+const BIZ: SidebarFeature[] = ["quotations", "workOrders", "invoices", "payments", "creditNotes", "financeReports"];
 export function useFeatureOn(): (f: SidebarFeature) => boolean {
   const f = useSettings().data?.settings.features as Partial<Record<SidebarFeature, boolean>> | undefined;
   return (k) => {
     if (WORKFORCE.includes(k) && f?.workforce === false) return false;
     // Billing needs the customer list, so it brings Customers with it.
     if (k === "customers") return f?.customers === true || f?.billing === true;
+    // The sections of Quotation & Billing: only while billing is on; credit notes need invoices.
+    if (BIZ.includes(k)) return f?.billing === true && f?.[k] !== false && !(k === "creditNotes" && f?.invoices === false);
     return OPT_IN.includes(k) ? f?.[k] === true : f?.[k] !== false;
   };
 }

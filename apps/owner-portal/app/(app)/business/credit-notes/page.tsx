@@ -18,7 +18,7 @@ import { Segmented } from "@/components/ui/tabs";
 
 export default function CreditNotesPage() {
   return (
-    <BizPage perm="invoices.view" what="credit notes">
+    <BizPage perm="invoices.view" what="credit notes" section="creditNotes">
       <Page />
     </BizPage>
   );

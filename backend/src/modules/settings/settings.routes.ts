@@ -193,6 +193,12 @@ const sections = {
       attendance: z.boolean(),
       customers: z.boolean(),
       billing: z.boolean(),
+      quotations: z.boolean(),
+      workOrders: z.boolean(),
+      invoices: z.boolean(),
+      payments: z.boolean(),
+      creditNotes: z.boolean(),
+      financeReports: z.boolean(),
       /** Sent with billing: true, after the owner has read and accepted the module's monthly price. */
       acceptCharges: z.boolean(),
     })

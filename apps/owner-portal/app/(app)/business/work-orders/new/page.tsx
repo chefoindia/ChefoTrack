@@ -16,7 +16,7 @@ import { toast } from "@/components/ui/toast";
 
 export default function NewWorkOrderPage() {
   return (
-    <BizPage perm="workorders.manage" what="work orders">
+    <BizPage perm="workorders.manage" what="work orders" section="workOrders" create>
       <Suspense>
         <Editor />
       </Suspense>
