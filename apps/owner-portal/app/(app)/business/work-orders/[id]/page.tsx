@@ -58,7 +58,9 @@ function Detail() {
   const key = ["biz", "work-order", id];
   const q = useQuery({ queryKey: key, queryFn: () => api.get<Resp>(`${API}/work-orders/${id}`) });
   const close = () => setDlg("");
-  const act = useApiMutation((v: { path: string; body?: unknown }) => api.post<{ workOrder: WorkOrder; created?: number }>(`${API}/work-orders/${id}${v.path}`, v.body ?? {}), { invalidate: [key, ["biz", "work-orders"]], onSuccess: () => close() });
+  const act = useApiMutation((v: { path: string; body?: unknown }) =>
+    // Saving the work order itself (details, schedule, actual quantities) is a PATCH; every action under it is a POST.
+    v.path ? api.post<{ workOrder: WorkOrder; created?: number }>(`${API}/work-orders/${id}${v.path}`, v.body ?? {}) : api.patch<{ workOrder: WorkOrder; created?: number }>(`${API}/work-orders/${id}`, v.body ?? {}), { invalidate: [key, ["biz", "work-orders"]], onSuccess: () => close() });
   const patchLine = useApiMutation((v: { itemId: string; body: unknown }) => api.patch<{ workOrder: WorkOrder; changed: boolean }>(`${API}/work-orders/${id}/items/${v.itemId}`, v.body), { invalidate: [key, ["biz", "work-orders"]], onSuccess: () => close() });
   const run = (path: string, body: unknown, ok: string) => act.mutate({ path, body }, { onSuccess: () => toast.success(ok) });
   const status = (s: string, extra: Record<string, unknown> = {}, ok = "Status updated") => run("/status", { status: s, ...extra }, ok);
