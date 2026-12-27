@@ -276,6 +276,17 @@ function Detail() {
                   ...(pendingAdvance ? [{ label: "Advance waiting to be confirmed", value: pendingAdvance }] : []),
                 ]}
               />
+              {/* A gentle nudge: the advance asked for is not all recorded yet. The same action stays in the ⋯ menu. */}
+              {(x.advance?.amount ?? 0) > confirmedAdvance + pendingAdvance && can("payments.record") && ["sent", "viewed", "approved"].includes(st) && (
+                <Link
+                  href={`/business/payments?new=1&customerId=${x.customerId}&quotationId=${x._id}&amount=${(x.advance?.amount ?? 0) - confirmedAdvance - pendingAdvance}`}
+                  className="mt-3 flex items-center gap-2 rounded-lg border border-dashed border-brand-200 bg-brand-50/50 px-3 py-2 text-sm text-brand-700 hover:bg-brand-50"
+                >
+                  <HandCoins className="size-4 shrink-0" />
+                  <span className="flex-1">{confirmedAdvance + pendingAdvance > 0 ? "Got the rest of the advance?" : "Got the advance?"}</span>
+                  <span className="font-semibold">Record it →</span>
+                </Link>
+              )}
             </CardBody>
           </Card>
           {advances.length > 0 && (
