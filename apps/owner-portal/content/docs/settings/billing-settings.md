@@ -130,7 +130,7 @@ Card **Logo, signature and stamp**: **Company logo**, **Signature** and **Compan
 ## Payment methods and lists tab
 
 - **Payment methods**: the list offered when recording payments and refunds. Start: Cash, UPI, Bank transfer, NEFT / RTGS, Cheque, Card, Other. Rename any (**Method name**), switch one off, or add your own. "Switched-off methods are hidden from new payments; old payments keep theirs." At least one must stay on.
-- **Units**: offered on each line ("nos, hours, sq ft…"). Start: nos, hours, days, visits, pieces, meters, sq ft, kg, litres, set, job, month.
+- **Units**: offered on each line ("nos, hours, sq ft…"). Start: nos, hours, days, visits, pieces, meters, sq ft, kg, litres, set, job, month. Anyone making a quotation, work order or invoice can also add a unit from the line itself with **+ Add new unit…**; it appears here too.
 - **Service categories**: for grouping the service catalogue. Start: Labour, Material, Installation, Repair, Maintenance, Inspection, Transport.
 
 ## Service catalogue tab

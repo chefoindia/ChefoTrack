@@ -127,6 +127,19 @@ describe("Quotation & Billing", () => {
     expect(check.body).toMatchObject({ valid: true, stateCode: "21", stateName: "Odisha" });
   });
 
+  it("3b. a new unit can be added from a line and is offered next time; duplicates are not added", async () => {
+    const add = await api().post("/api/v1/business/settings/units").set(auth(S.owner)).send({ unit: " rft " });
+    expect(add.status).toBe(201);
+    expect(add.body.unit).toBe("rft");
+    const again = await api().post("/api/v1/business/settings/units").set(auth(S.owner)).send({ unit: "RFT" });
+    expect(again.status).toBe(200);
+    expect(again.body.unit).toBe("rft");
+    const meta = await api().get("/api/v1/business/meta").set(auth(S.owner));
+    expect(meta.body.units.filter((u: string) => u === "rft")).toHaveLength(1);
+    const empty = await api().post("/api/v1/business/settings/units").set(auth(S.owner)).send({ unit: "  " });
+    expect(empty.status).toBe(400);
+  });
+
   it("4. customers: locations, duplicate warning", async () => {
     const body = {
       name: "Sunrise Apartments RWA", contactPerson: "A. Mohanty", phone: "9876543210", email: "rwa@sunrise.test",

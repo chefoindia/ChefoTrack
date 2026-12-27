@@ -87,7 +87,7 @@ For each line in **Services**:
 2. Optionally type a **Description** under the service name.
 3. Type the **HSN/SAC** code (shown when **Ask for SAC / HSN codes** is on in Billing settings).
 4. Enter the **Qty** (more than 0, up to 3 decimals, for example 12.5).
-5. Pick the **Unit** (nos, hours, days, visits, pieces, meters, sq ft, kg, litres, set, job, month, or your own units from Billing settings).
+5. Pick the **Unit** (nos, hours, days, visits, pieces, meters, sq ft, kg, litres, set, job, month, or your own units from Billing settings). Missing one? Choose **+ Add new unit…** at the bottom of the list, type it (for example "rft") and press Enter: it is picked for the line and offered on every line from then on.
 6. Enter the **Rate** in rupees for one unit.
 7. Optionally set a **Discount** on this line: **%** or **₹**, then the value.
 8. Pick the **GST** rate (0%, 5%, 12%, 18%, 28% or your own rates). New lines start at your default rate.

@@ -9,6 +9,9 @@ import { Button } from "@/components/ui/button";
 import { Input, Select } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import { MoneyInput } from "./bits";
+import { api } from "@/lib/api";
+import { toast } from "@/components/ui/toast";
+import { useQueryClient } from "@tanstack/react-query";
 
 /* The service lines, extra charges, discount and GST of a quotation, work order or invoice.
    Totals here are worked out with the same code the server uses (lib/money.ts); the server
@@ -288,13 +291,7 @@ export function LinesEditor({
                     {er("quantity") && <p className="mt-1 text-xs text-danger-600">{er("quantity")}</p>}
                   </td>
                   <td className="px-2 py-2">
-                    <Select value={l.unit} disabled={disabled} onChange={(e) => setLine(l.key, { unit: e.target.value })} aria-label={`Line ${i + 1} unit`}>
-                      {[...new Set([...units, l.unit])].map((u) => (
-                        <option key={u} value={u}>
-                          {u}
-                        </option>
-                      ))}
-                    </Select>
+                    <UnitPicker value={l.unit} units={units} disabled={disabled} label={`Line ${i + 1} unit`} onChange={(u) => setLine(l.key, { unit: u })} />
                   </td>
                   <td className="px-2 py-2">
                     <MoneyInput aria-label={`Line ${i + 1} rate`} value={l.rate} disabled={disabled} onChange={(v) => setLine(l.key, { rate: v })} invalid={!!er("rate")} />
@@ -510,5 +507,62 @@ export function LinesTable({ items, taxMode, showActual, highlightPending }: { i
         </tbody>
       </table>
     </div>
+  );
+}
+
+const NEW_UNIT = "__new_unit__";
+
+/** The unit list, with "+ Add new unit…" at the end: type it in place, it is picked for the line and remembered for next time. */
+function UnitPicker({ value, units, disabled, label, onChange }: { value: string; units: string[]; disabled?: boolean; label: string; onChange: (u: string) => void }) {
+  const qc = useQueryClient();
+  const [adding, setAdding] = useState(false);
+  const [text, setText] = useState("");
+  const closed = useRef(false);
+  const done = (save: boolean) => {
+    if (closed.current) return;
+    closed.current = true;
+    const u = text.trim().replace(/\s+/g, " ").slice(0, 20);
+    setAdding(false);
+    setText("");
+    if (!save || !u) return;
+    const known = units.find((x) => x.toLowerCase() === u.toLowerCase());
+    onChange(known ?? u);
+    if (known) return;
+    api
+      .post<{ unit: string }>("/business/settings/units", { unit: u })
+      .then(() => qc.invalidateQueries({ queryKey: ["biz", "meta"] }))
+      .catch(() => toast.info(`"${u}" is used on this line. Ask the owner to add it in Billing settings to keep it in the list.`));
+  };
+  if (adding)
+    return (
+      <Input
+        autoFocus
+        value={text}
+        maxLength={20}
+        placeholder="e.g. rft, box"
+        aria-label={`${label}: new unit`}
+        onChange={(e) => setText(e.target.value)}
+        onKeyDown={(e) => {
+          if (e.key === "Enter") {
+            e.preventDefault();
+            done(true);
+          } else if (e.key === "Escape") done(false);
+        }}
+        onBlur={() => done(true)}
+      />
+    );
+  return (
+    <Select value={value} disabled={disabled} aria-label={label} onChange={(e) => {
+        if (e.target.value !== NEW_UNIT) return onChange(e.target.value);
+        closed.current = false;
+        setAdding(true);
+      }}>
+      {[...new Set([...units, value])].map((u) => (
+        <option key={u} value={u}>
+          {u}
+        </option>
+      ))}
+      <option value={NEW_UNIT}>+ Add new unit…</option>
+    </Select>
   );
 }

@@ -156,6 +156,24 @@ businessSettings.patch(
   }),
 );
 
+/** Add one unit from a line on the spot (quotation, work order, invoice). Anyone who writes those can; the full list stays in Billing settings. */
+businessSettings.post(
+  "/settings/units",
+  requireAnyPermission("quotations.manage", "workorders.manage", "invoices.manage", "finance.settings"),
+  validate(z.object({ unit: z.string().trim().min(1, "Type a unit").max(20, "Keep it under 20 characters") })),
+  ah(async (req, res) => {
+    const companyId = cid(req);
+    const st = await bizSettings(companyId);
+    const unit = (req.body as { unit: string }).unit.replace(/\s+/g, " ");
+    const have = (st.units ?? []).find((u: string) => u.toLowerCase() === unit.toLowerCase());
+    if (have) return void res.json({ unit: have, units: st.units });
+    if ((st.units ?? []).length >= 60) throw badRequest("You already have 60 units. Remove one in Billing settings first.");
+    const fresh = await BizSettings.findOneAndUpdate({ companyId }, { $push: { units: unit } }, { new: true });
+    await audit(req, { action: "biz.settings.unit_add", entity: "BizSettings", entityId: st._id, after: { unit } });
+    res.status(201).json({ unit, units: fresh?.units });
+  }),
+);
+
 /** Signature, stamp or template image. */
 businessSettings.post(
   "/settings/images",
