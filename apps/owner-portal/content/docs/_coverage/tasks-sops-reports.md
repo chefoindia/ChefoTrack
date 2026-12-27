@@ -44,7 +44,7 @@ Checked against the code on 2026-12-27. Anchors follow the README rule (heading 
 | Early departure report | reports/attendance-and-working-hours-reports#frequently-asked-questions | Not in ChefoTrack | earlyDeparture stored on Attendance but not in any report |
 | Leave report | reports/leave-zone-and-distance-reports#leaves | Available | `leaves` type (all statuses, Days = whole request) |
 | Zone visit report | reports/leave-zone-and-distance-reports#zone-visits | Available | `zones` type (GeofenceEvent) |
-| Location history / route reports | reports/leave-zone-and-distance-reports#distance-travelled | Available | `distance` type (≤ 31 days, accuracy ≤ 100 m, > 70 m/s jumps ignored); route CSV `GET /locations/history/export` |
+| Location history / route reports | reports/leave-zone-and-distance-reports#distance-travelled | Available | `distance` type (≤ 31 days, all sessions of the day, no mock points, accuracy ≤ 100 m, > 70 m/s jumps ignored); route CSV `GET /locations/history/export` |
 | Exporting (CSV/Excel/PDF) | reports/export-reports#the-formats | Available | `send()` in reports.routes.ts; PDF footer `madeWithChefoTrack()` + page numbers |
 | Scheduled / e-mailed reports, custom columns | reports/overview#frequently-asked-questions | Not in ChefoTrack | No such routes or jobs |
 | Troubleshooting: task not assigned / employee cannot see task | troubleshooting/task-not-visible-to-employee | Available | features.tasks opt-in, Tasks tab hidden until first task (`AppNav.kt` showTasks) |

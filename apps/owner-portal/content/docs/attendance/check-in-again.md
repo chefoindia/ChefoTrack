@@ -104,4 +104,4 @@ Yes. The reason and note are in the notification, on the day sheet and in the Au
 
 ### Is the off-duty time tracked on the map?
 
-No. Location sharing stops at check-out and starts again at the next check-in.
+No. Location sharing stops at check-out and starts again at the next check-in. The day's route, its distance and the **Distance travelled** report include every working session, and the jump from where they checked out to where they checked in again is not counted as travel.

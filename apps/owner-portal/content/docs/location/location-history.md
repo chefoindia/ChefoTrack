@@ -75,6 +75,8 @@ Each time a route is opened or exported, ChefoTrack records it in the **Audit lo
 - **Points used:** points whose GPS accuracy is worse than twice the **Accuracy limit** (default 150 m × 2 = 300 m) are left out of the line, stops and distance. They still appear in the CSV. On very long days the map uses at most 4,000 points (evenly thinned).
 - **Gap:** no point for longer than three stationary intervals, and at least 10 minutes. With the default 240-second stationary interval that is 12 minutes.
 - **Travelled:** the straight-line distance between consecutive good points, added up within each stretch. Gaps add nothing, and any jump faster than 70 m/s (about 250 km/h) is ignored as a GPS error. Road snapping changes the drawn line, not this number.
+- **Several check-ins in a day:** when the employee [checked in again](/docs/attendance/check-in-again), the day's route and distance include every working session. Each session is measured on its own, so the straight line from a check-out to the next check-in (off duty) is never counted.
+- **Mock (fake GPS) points** are shown on the route and in the CSV, flagged, but never counted in the distance.
 - **Stop:** staying within 80 m for at least 10 minutes. The stop is drawn as one spot, not a scribble of GPS jitter.
 - **Times** are the phone's recorded times, shown in the company's time zone.
 

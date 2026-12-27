@@ -18,6 +18,7 @@ import { emitEmployeeEvent } from "../../sockets";
 import { notifyStaff } from "../../services/notify";
 import { loadSettings } from "../settings/settings.service";
 import { zonesForEmployee } from "../attendance/attendance.service";
+import { fillLiveAddress, keepLiveAddress } from "./live-address";
 
 const SLACK_MS = 5 * 60_000; // device clocks drift: a point may be stamped a little before check-in
 const AFTER_STOP_MS = 60_000; // …but nothing is kept from after check-out beyond a minute of clock skew
@@ -131,13 +132,19 @@ export async function ingestBatch(employee: EmployeeDoc, points: LocationPointIn
 
   // Latest position (only ever moves forward in device time).
   const [lng, lat] = (latest.loc as { coordinates: number[] }).coordinates;
+  // Street address for the live map: kept while within 50 m of where it was looked up, else looked up again.
+  const prevAddr = await LastLocation.findOne({ employeeId: employee._id }, { address: 1, addressLat: 1, addressLng: 1 }).lean();
+  const keep = keepLiveAddress(prevAddr, lat, lng);
+  const addrSet = keep
+    ? { address: prevAddr!.address, addressLat: prevAddr!.addressLat, addressLng: prevAddr!.addressLng }
+    : { address: null, addressLat: null, addressLng: null };
   const ll = await LastLocation.findOneAndUpdate(
     { employeeId: employee._id, $or: [{ deviceTime: { $lt: latest.deviceTime } }, { deviceTime: null }, { deviceTime: { $exists: false } }] },
     {
       $set: {
         companyId, sessionId: latest.sessionId, lat, lng,
         accuracy: latest.accuracy, speed: latest.speed, battery: latest.battery, network: latest.network,
-        isMock: latest.isMock, deviceTime: latest.deviceTime, receivedAt: now, address: null,
+        isMock: latest.isMock, deviceTime: latest.deviceTime, receivedAt: now, ...addrSet,
       },
     },
     { new: true },
@@ -145,12 +152,15 @@ export async function ingestBatch(employee: EmployeeDoc, points: LocationPointIn
     if ((e as { code?: number }).code !== 11000) throw e;
     return null; // a newer point is already stored
   });
+  let moved = !!ll;
   if (!ll && !(await LastLocation.exists({ employeeId: employee._id }))) {
-    await LastLocation.create({
+    moved = !!(await LastLocation.create({
       companyId, employeeId: employee._id, sessionId: latest.sessionId, lat, lng, accuracy: latest.accuracy, speed: latest.speed,
       battery: latest.battery, network: latest.network, isMock: latest.isMock, deviceTime: latest.deviceTime, receivedAt: now,
-    }).catch(() => undefined);
+    }).catch(() => null));
   }
+  // In the background: the upload never waits for the lookup (and GEOCODER=off makes none).
+  if (moved && !keep) fillLiveAddress(employee._id, latest.deviceTime as Date, lat, lng);
 
   // Server-side geofencing over the points in time order (only points from an open session).
   if (live) {

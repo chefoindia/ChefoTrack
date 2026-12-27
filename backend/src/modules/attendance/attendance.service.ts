@@ -20,6 +20,7 @@ import { addDays, dateIn, hm, instantAt, minutesBetween, weekdayOf, fmtTime } fr
 import { circleVerdict } from "../../utils/geo";
 import { emitEmployeeEvent } from "../../sockets";
 import { notifyStaff } from "../../services/notify";
+import { fillLiveAddress } from "../tracking/live-address";
 import { loadSettings, shiftForEmployee, isOvernight } from "../settings/settings.service";
 
 export interface Fix {
@@ -275,10 +276,13 @@ export async function checkIn(employee: EmployeeDoc, fix: Fix, deviceId: string 
         $set: {
           companyId, sessionId: session._id, lat: fix.lat, lng: fix.lng, accuracy: fix.accuracy ?? null,
           isMock: fix.isMock ?? null, deviceTime: fix.deviceTime ?? now, receivedAt: now, address: fix.address ?? null,
+          addressLat: fix.address ? fix.lat : null, addressLng: fix.address ? fix.lng : null,
         },
       },
       { upsert: true },
     );
+    // The live map shows the check-in spot's street address too; looked up in the background when the app sent none.
+    if (!fix.address) fillLiveAddress(employee._id, fix.deviceTime ?? now, fix.lat, fix.lng);
   }
   // Zones switched off for the company: no enter/leave events, the same as for tracked points.
   if (zonesOn && stamp.zoneId && stamp.insideZone) {

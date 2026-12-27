@@ -7,11 +7,11 @@ import PDFDocument from "pdfkit";
 import { madeWithChefoTrack } from "../../services/pdf-brand";
 import { authenticate, cid, requirePermission } from "../../middleware/auth";
 import { validate } from "../../middleware/validate";
-import { Attendance, BreakRecord, Company, Department, Employee, GeofenceEvent, LeaveRequest, LocationRecord } from "../../models";
+import { Attendance, BreakRecord, Company, Department, Employee, GeofenceEvent, LeaveRequest, LocationRecord, TrackingSession } from "../../models";
 import { ah, badRequest, forbidden } from "../../utils/errors";
 import { audit } from "../../utils/audit";
 import { addDays, dateIn, dateRange, fmtTime, instantAt } from "../../utils/time";
-import { routeDistance } from "../../utils/geo";
+import { trackDistance } from "../../utils/geo";
 import { loadSettings } from "../settings/settings.service";
 
 const r = Router();
@@ -163,11 +163,17 @@ async function build(type: ReportType, companyId: Types.ObjectId, scope: Types.O
     case "distance": {
       if (dateRange(from, to).length > 31) throw badRequest("Distance reports cover at most 31 days.");
       const atts = await Attendance.find({ ...base, date: { $gte: from, $lte: to }, trackingSessionId: { $ne: null } }, { employeeId: 1, date: 1, trackingSessionId: 1, workedMinutes: 1 }).lean();
+      // A day can have several tracking sessions: checking in again after a check-out starts a new one,
+      // and the attendance only remembers the latest. Count them all.
+      const sessions = atts.length ? await TrackingSession.find({ attendanceId: { $in: atts.map((a) => a._id) } }, { attendanceId: 1 }).lean() : [];
       const out: Table["rows"] = [];
       for (const a of atts) {
-        const pts = await LocationRecord.find({ sessionId: a.trackingSessionId, $or: [{ accuracy: null }, { accuracy: { $lte: 100 } }] }, { loc: 1, deviceTime: 1 }).sort({ deviceTime: 1 }).lean();
-        const km = routeDistance(pts.map((p) => ({ lat: p.loc!.coordinates[1], lng: p.loc!.coordinates[0], t: p.deviceTime.getTime() }))) / 1000;
-        out.push({ date: a.date, code: who(a.employeeId).code, name: who(a.employeeId).name, km: Math.round(km * 100) / 100, points: pts.length, worked: hhmm(a.workedMinutes) });
+        const ids = sessions.filter((s) => String(s.attendanceId) === String(a._id)).map((s) => String(s._id));
+        if (!ids.includes(String(a.trackingSessionId))) ids.push(String(a.trackingSessionId));
+        const pts = await LocationRecord.find({ sessionId: { $in: ids }, $or: [{ accuracy: null }, { accuracy: { $lte: 100 } }] }, { loc: 1, deviceTime: 1, sessionId: 1, isMock: 1 }).sort({ deviceTime: 1 }).lean();
+        // Mock (fake GPS) points and the off-duty stretch between sessions are not travel.
+        const km = trackDistance(pts.map((p) => ({ lat: p.loc!.coordinates[1], lng: p.loc!.coordinates[0], t: p.deviceTime.getTime(), sessionId: p.sessionId, isMock: p.isMock }))) / 1000;
+        out.push({ date: a.date, code: who(a.employeeId).code, name: who(a.employeeId).name, km: Math.round(km * 100) / 100, points: pts.filter((p) => !p.isMock).length, worked: hhmm(a.workedMinutes) });
       }
       out.sort((x, y) => String(x.date).localeCompare(String(y.date)));
       return {

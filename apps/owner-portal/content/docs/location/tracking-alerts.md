@@ -76,7 +76,7 @@ Android marks a position as coming from a mock-location app (a "fake GPS" app se
 - stores it with the point (`mock` in the CSV export; a **Fake GPS app** badge when you play the route through that point);
 - adds the flag **Mock location** to the attendance day if the check-in or check-out position was mocked ("The phone reported a mock (fake) location provider.");
 - shows the employee "A mock (fake) location app was detected — Turn off mock location apps in Developer options. Mock locations are reported to your employer." for 30 minutes after the last mocked fix;
-- leaves mocked fixes out of the phone's own "km today".
+- leaves mocked fixes out of the phone's own "km today", and the server leaves them out of every distance it works out (Location history, the app's route for today and the **Distance travelled** report). The points stay stored and shown.
 
 ChefoTrack does **not** refuse check-in because of a mock location and does not send a separate alert for it. Review the attendance flags and the route. Detection relies on Android's mark, so it catches mock-location apps, not every possible way of faking a position.
 

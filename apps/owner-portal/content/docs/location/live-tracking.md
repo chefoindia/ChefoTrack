@@ -103,7 +103,7 @@ The freshness keeps ageing while the page is open: a Live pin turns Delayed and 
 | **Network** | wifi, cellular, etc. | |
 | **Speed** | km/h at that point | |
 | **Zone** | Zone name, or "Outside *zone*" | Only when Work zones are on. |
-| Address line | Street address, when one is known | Usually only for the check-in position; open **Today's route** for addresses along the way. |
+| Address line | Street address of the latest position, when one is known | Looked up by the server in the background and cached. It is kept while the person stays within 50 m of where it was looked up; once they move further it is cleared and looked up again for the new position, so it can be missing for a moment (or longer if no address service answers). |
 | "Received by server …" | When the server got the point, and the latitude/longitude | A big difference from Last update means the point was sent late (no network). |
 
 ## Example
@@ -119,7 +119,7 @@ At 11:40 AM the owner of an AC service company in Bhubaneswar opens the Live map
 
 - **Reading a grey pin as the current position.** Grey means Last known; check the time in the tag.
 - **Looking for someone who has not checked in.** No check-in, no location today.
-- **Expecting the address of a moving person here.** Use **Today's route** and click on the line for the address at any moment.
+- **Expecting the address of every moment here.** The Live map shows only the latest position's address. For where someone was earlier, use **Today's route** and click on the line.
 
 ## Troubleshooting
 

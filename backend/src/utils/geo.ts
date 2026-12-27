@@ -40,3 +40,27 @@ export function routeDistance(points: { lat: number; lng: number; t: number }[])
   }
   return total;
 }
+
+/**
+ * Distance travelled over a day's points, as every report and screen counts it:
+ *  - points flagged as mock (fake GPS) are left out — they are stored and shown, never counted;
+ *  - each tracking session is measured on its own, so the straight line from a check-out to the
+ *    next check-in of the same day (off duty, not tracked) is never counted as travel.
+ * Points must be in time order.
+ */
+export function trackDistance(points: { lat: number; lng: number; t: number; sessionId?: unknown; isMock?: boolean | null }[]): number {
+  let total = 0;
+  let run: { lat: number; lng: number; t: number }[] = [];
+  let sid: string | undefined;
+  for (const p of points) {
+    if (p.isMock) continue;
+    const s = p.sessionId == null ? undefined : String(p.sessionId);
+    if (run.length && s !== sid) {
+      total += routeDistance(run);
+      run = [];
+    }
+    sid = s;
+    run.push({ lat: p.lat, lng: p.lng, t: p.t });
+  }
+  return total + routeDistance(run);
+}

@@ -64,8 +64,8 @@ One row per employee per day that had location tracking, sorted by date. The ran
 | Column | How it is calculated |
 |---|---|
 | **Date**, **Emp ID**, **Name** | The attendance day and employee |
-| **Distance (km)** | Sum of the straight-line distances between consecutive GPS points of that day's tracking, rounded to 0.01 km. Points with accuracy worse than 100 m are left out. A jump between two points that would need more than 70 m per second (about 250 km/h) is ignored as a GPS error. |
-| **GPS points** | Number of points used |
+| **Distance (km)** | Sum of the straight-line distances between consecutive GPS points of that day's tracking, rounded to 0.01 km. If the employee checked in again after a check-out, every working session of the day is included, each measured on its own: the stretch between a check-out and the next check-in (off duty) is not counted. Points with accuracy worse than 100 m and points the phone marked as mock (fake GPS) are left out. A jump between two points that would need more than 70 m per second (about 250 km/h) is ignored as a GPS error. |
+| **GPS points** | Number of points used (mock points not included) |
 | **Worked** | Worked hours:minutes of that day |
 
 Because the distance joins points in straight lines, it is usually a little shorter than the road distance, especially with long gaps between points (phone off, no signal, battery saver). It is a fair basis for travel allowance, not an odometer.

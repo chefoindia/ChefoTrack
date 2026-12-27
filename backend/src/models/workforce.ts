@@ -204,6 +204,9 @@ const lastLocationSchema = new Schema(
     deviceTime: Date,
     receivedAt: Date,
     address: { type: String, default: null },
+    /** The spot `address` was looked up for; a new position within 50 m of it keeps the address. */
+    addressLat: { type: Number, default: null },
+    addressLng: { type: Number, default: null },
     /** zoneId → server-decided state, with hysteresis. */
     zoneStates: { type: Map, of: new Schema({ inside: Boolean, since: Date }, { _id: false }), default: {} },
   },

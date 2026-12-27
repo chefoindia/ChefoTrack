@@ -1,6 +1,6 @@
 import { Types } from "mongoose";
 import { Attendance, BreakRecord, GeofenceEvent, LocationRecord, TrackingSession, Zone } from "../../models";
-import { haversine, routeDistance } from "../../utils/geo";
+import { haversine, trackDistance } from "../../utils/geo";
 import { addDays, instantAt } from "../../utils/time";
 import { loadSettings } from "../settings/settings.service";
 import { addressesAt } from "../../services/geocode";
@@ -49,18 +49,21 @@ export async function dayHistory(companyId: Types.ObjectId, employeeId: Types.Ob
 
   const total = await LocationRecord.countDocuments(filter);
   const step = Math.max(1, Math.ceil(total / MAX_POINTS));
-  const raw = await LocationRecord.find(filter, { loc: 1, accuracy: 1, speed: 1, battery: 1, deviceTime: 1, delayed: 1, isMock: 1 })
+  const raw = await LocationRecord.find(filter, { loc: 1, accuracy: 1, speed: 1, battery: 1, deviceTime: 1, delayed: 1, isMock: 1, sessionId: 1 })
     .sort({ deviceTime: 1 })
     .lean();
   const maxAcc = opts.maxAccuracy ?? (settings.attendance as { maxAccuracyMeters: number }).maxAccuracyMeters * 2;
 
   const points: HistoryPoint[] = [];
+  const sessionOf = new Map<HistoryPoint, string>(); // for distance only; not sent to the client
   raw.forEach((r, i) => {
     if (step > 1 && i % step !== 0 && i !== raw.length - 1) return;
-    points.push({
+    const p: HistoryPoint = {
       lat: r.loc!.coordinates[1], lng: r.loc!.coordinates[0], accuracy: r.accuracy ?? null, speed: r.speed ?? null,
       battery: r.battery ?? null, t: r.deviceTime.toISOString(), delayed: !!r.delayed, isMock: r.isMock ?? null,
-    });
+    };
+    points.push(p);
+    if (r.sessionId) sessionOf.set(p, String(r.sessionId));
   });
   const good = points.filter((p) => p.accuracy == null || p.accuracy <= maxAcc);
 
@@ -82,7 +85,10 @@ export async function dayHistory(companyId: Types.ObjectId, employeeId: Types.Ob
   }
   if (seg.length) segments.push(seg);
 
-  const distanceMeters = Math.round(segments.reduce((s, g) => s + routeDistance(g.map((p) => ({ lat: p.lat, lng: p.lng, t: Date.parse(p.t) }))), 0));
+  // Every session of the day counts; mock (fake GPS) points and the off-duty stretch between sessions do not.
+  const distanceMeters = Math.round(
+    segments.reduce((s, g) => s + trackDistance(g.map((p) => ({ lat: p.lat, lng: p.lng, t: Date.parse(p.t), sessionId: sessionOf.get(p), isMock: p.isMock }))), 0),
+  );
 
   // Stops: stayed within 80 m for 10+ minutes.
   const stops: { lat: number; lng: number; from: string; to: string; minutes: number }[] = [];
