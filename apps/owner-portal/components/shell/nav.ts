@@ -40,6 +40,8 @@ export interface NavItem {
   perm?: Permission;
   roles?: Role[];
   section?: string;
+  /** Hidden under "See more" in its section until opened (or its page is open). */
+  more?: boolean;
   /** Shown only while this company feature is switched on (Settings → Features). */
   feature?: "zones" | "tasks" | "breaks" | "leaves" | "sops" | "attendance" | "customers" | "billing";
   /** Shown when the user holds any one of these. */
@@ -54,16 +56,16 @@ export const companyNav: NavItem[] = [
   { href: "/attendance", label: "Attendance", icon: CalendarCheck2, perm: "attendance.view", section: "People", feature: "attendance" },
   { href: "/breaks", label: "Breaks", icon: Coffee, perm: "breaks.view", section: "People", feature: "breaks" },
   { href: "/leaves", label: "Leaves", icon: Palmtree, perm: "leaves.view", section: "People", feature: "leaves" },
-  { href: "/business", label: "Business overview", icon: Wallet, section: "Business", feature: "billing", anyPerm: ["invoices.view", "quotations.view", "payments.view", "workorders.view"] },
-  { href: "/business/customers", label: "Customers", icon: Contact, section: "Business", feature: "customers", anyPerm: ["customers.view", "quotations.view", "invoices.view"] },
   { href: "/business/quotations", label: "Quotations", icon: FileSignature, section: "Business", feature: "billing", perm: "quotations.view" },
   { href: "/business/work-orders", label: "Work orders", icon: Hammer, section: "Business", feature: "billing", perm: "workorders.view" },
   { href: "/business/invoices", label: "Invoices", icon: FileText, section: "Business", feature: "billing", perm: "invoices.view" },
-  { href: "/business/payments", label: "Payments", icon: HandCoins, section: "Business", feature: "billing", perm: "payments.view" },
-  { href: "/business/credit-notes", label: "Credit notes & refunds", icon: Undo2, section: "Business", feature: "billing", perm: "invoices.view" },
-  { href: "/business/reports", label: "Financial reports", icon: PieChart, section: "Business", feature: "billing", perm: "finance.reports" },
-  { href: "/business/templates", label: "Document designs", icon: Palette, section: "Business", feature: "billing", perm: "templates.manage" },
-  { href: "/business/settings", label: "Billing settings", icon: ReceiptText, section: "Business", feature: "billing", perm: "finance.settings" },
+  { href: "/business", label: "Business overview", icon: Wallet, section: "Business", feature: "billing", anyPerm: ["invoices.view", "quotations.view", "payments.view", "workorders.view"] },
+  { href: "/business/customers", label: "Customers", icon: Contact, section: "Business", more: true, feature: "customers", anyPerm: ["customers.view", "quotations.view", "invoices.view"] },
+  { href: "/business/payments", label: "Payments", icon: HandCoins, section: "Business", more: true, feature: "billing", perm: "payments.view" },
+  { href: "/business/credit-notes", label: "Credit notes & refunds", icon: Undo2, section: "Business", more: true, feature: "billing", perm: "invoices.view" },
+  { href: "/business/reports", label: "Financial reports", icon: PieChart, section: "Business", more: true, feature: "billing", perm: "finance.reports" },
+  { href: "/business/templates", label: "Document designs", icon: Palette, section: "Business", more: true, feature: "billing", perm: "templates.manage" },
+  { href: "/business/settings", label: "Billing settings", icon: ReceiptText, section: "Business", more: true, feature: "billing", perm: "finance.settings" },
   { href: "/history", label: "Location history", icon: History, perm: "history.view", section: "Places" },
   { href: "/zones", label: "Zones", icon: MapPinned, perm: "zones.view", section: "Places", feature: "zones" },
   { href: "/reports", label: "Reports", icon: BarChart3, perm: "reports.view", section: "Insights" },

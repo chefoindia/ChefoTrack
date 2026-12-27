@@ -73,6 +73,9 @@ function NavList({ items, onNavigate }: { items: NavItem[]; onNavigate?: () => v
         const fixed = idx === 0 || !s;
         const isOpen = fixed || (open[s] ?? hasActive);
         const id = `nav-sec-${idx}`;
+        const extra = list.filter((i) => i.more);
+        const showMore = open[`${s}:more`] ?? extra.some((i) => isActive(pathname, i.href));
+        const shown = showMore ? list : list.filter((i) => !i.more);
         return (
           <div key={s}>
             {s &&
@@ -95,7 +98,7 @@ function NavList({ items, onNavigate }: { items: NavItem[]; onNavigate?: () => v
               ))}
             {isOpen && (
               <ul id={id} className="space-y-0.5">
-                {list.map((i) => {
+                {shown.map((i) => {
                   const active = isActive(pathname, i.href);
                   return (
                     <li key={i.href}>
@@ -114,6 +117,19 @@ function NavList({ items, onNavigate }: { items: NavItem[]; onNavigate?: () => v
                     </li>
                   );
                 })}
+                {extra.length > 0 && (
+                  <li>
+                    <button
+                      type="button"
+                      onClick={() => toggle(`${s}:more`, showMore)}
+                      aria-expanded={showMore}
+                      className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-medium text-brand-600 hover:bg-surface hover:text-brand-700"
+                    >
+                      <ChevronDown className={cn("size-4 shrink-0 transition-transform", showMore && "rotate-180")} />
+                      {showMore ? "See less" : `See more (${extra.length})`}
+                    </button>
+                  </li>
+                )}
               </ul>
             )}
           </div>

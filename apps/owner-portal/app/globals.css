@@ -41,6 +41,12 @@
 }
 
 @layer base {
+  /* Thin, quiet scrollbars everywhere (the Windows default is a wide grey bar). */
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: rgb(203 213 225) transparent;
+  }
+
   html {
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;

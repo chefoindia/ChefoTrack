@@ -15,7 +15,9 @@ type BillingCopy = {
   priceNote: string;
   cta: string;
   learn: string;
-  mock: { quotation: string; approved: string; workOrder: string; invoice: string; paid: string; total: string; gst: string };
+  docsTitle: string;
+  docsNote: string;
+  open: string;
 };
 
 const COPY: Record<Lang, BillingCopy> = {
@@ -41,7 +43,9 @@ const COPY: Record<Lang, BillingCopy> = {
     priceNote: "Not per employee. Charged only for the days it is switched on.",
     cta: "Ask for a demo",
     learn: "Read how it works",
-    mock: { quotation: "Quotation", approved: "Approved", workOrder: "Work order", invoice: "Tax invoice", paid: "Paid", total: "Total", gst: "GST 18%" },
+    docsTitle: "The documents ChefoTrack makes for you",
+    docsNote: "Real PDFs from ChefoTrack, shown with an example company. Yours carry your name, logo, GSTIN and bank details. Credit notes, customer statements and reports are made the same way.",
+    open: "Open full size",
   },
   hi: {
     badge: "अतिरिक्त मॉड्यूल · Quotation & Billing",
@@ -65,7 +69,9 @@ const COPY: Record<Lang, BillingCopy> = {
     priceNote: "हर कर्मचारी के हिसाब से नहीं। सिर्फ़ चालू रहने वाले दिनों का पैसा।",
     cta: "डेमो माँगें",
     learn: "यह कैसे काम करता है, पढ़ें",
-    mock: { quotation: "कोटेशन", approved: "मंज़ूर", workOrder: "वर्क ऑर्डर", invoice: "टैक्स इनवॉइस", paid: "भुगतान हुआ", total: "कुल", gst: "GST 18%" },
+    docsTitle: "ChefoTrack आपके लिए ये दस्तावेज़ बनाता है",
+    docsNote: "ChefoTrack से बने असली PDF, एक उदाहरण कंपनी के साथ। आपके PDF पर आपका नाम, लोगो, GSTIN और बैंक विवरण होगा। क्रेडिट नोट, ग्राहक स्टेटमेंट और रिपोर्ट भी इसी तरह बनते हैं।",
+    open: "पूरे आकार में खोलें",
   },
   or: {
     badge: "ଅତିରିକ୍ତ ମଡ୍ୟୁଲ୍ · Quotation & Billing",
@@ -89,45 +95,63 @@ const COPY: Record<Lang, BillingCopy> = {
     priceNote: "ପ୍ରତି କର୍ମଚାରୀ ହିସାବରେ ନୁହେଁ। କେବଳ ଚାଲୁ ଥିବା ଦିନର ଦେୟ।",
     cta: "ଡେମୋ ମାଗନ୍ତୁ",
     learn: "ଏହା କିପରି କାମ କରେ, ପଢ଼ନ୍ତୁ",
-    mock: { quotation: "କୋଟେସନ୍", approved: "ମଞ୍ଜୁର", workOrder: "ୱର୍କ ଅର୍ଡର", invoice: "ଟ୍ୟାକ୍ସ ଇନଭଏସ୍", paid: "ଦେୟ ହୋଇଛି", total: "ମୋଟ", gst: "GST 18%" },
+    docsTitle: "ChefoTrack ଆପଣଙ୍କ ପାଇଁ ଏହି ଡକ୍ୟୁମେଣ୍ଟ ତିଆରି କରେ",
+    docsNote: "ChefoTrackରୁ ତିଆରି ପ୍ରକୃତ PDF, ଏକ ଉଦାହରଣ କମ୍ପାନୀ ସହ। ଆପଣଙ୍କ PDFରେ ଆପଣଙ୍କ ନାମ, ଲୋଗୋ, GSTIN ଓ ବ୍ୟାଙ୍କ ବିବରଣୀ ରହିବ। କ୍ରେଡିଟ୍ ନୋଟ୍, ଗ୍ରାହକ ଷ୍ଟେଟମେଣ୍ଟ ଓ ରିପୋର୍ଟ ବି ଏହିପରି ତିଆରି ହୁଏ।",
+    open: "ପୂରା ଆକାରରେ ଖୋଲନ୍ତୁ",
   },
 };
 
-/** The optional Quotation & Billing module, on its own band. The picture is drawn (not a screenshot) so it reads the same in every language. */
+/** Page one of each real PDF, made by the PDF engine for the demo company (Kalinga Facility Services). */
+const DOCS = [
+  { src: "/marketing/docs/quotation.webp", alt: "Quotation PDF made by ChefoTrack: services with SAC codes, CGST and SGST, total, advance and terms" },
+  { src: "/marketing/docs/work-order.webp", alt: "Work order PDF made by ChefoTrack: the job, the services and quantities, quoted total, and signature lines" },
+  { src: "/marketing/docs/invoice.webp", alt: "GST tax invoice PDF made by ChefoTrack: taxable value, CGST and SGST, GST summary, payments received and balance due" },
+  { src: "/marketing/docs/receipt.webp", alt: "Payment receipt PDF made by ChefoTrack: amount received by UPI and the invoice it was applied to" },
+];
+
+/** The optional Quotation & Billing module, on its own band: the four documents it makes, in order. */
 export function BillingSpotlight({ lang }: { lang: Lang }) {
   const t = COPY[lang];
   return (
     <section id="billing" className="relative scroll-mt-20 overflow-hidden bg-gradient-to-b from-white via-brand-50/50 to-white py-16 sm:py-24">
       <div className="relative mx-auto max-w-7xl px-4 sm:px-6">
-        <div className="grid items-center gap-12 lg:grid-cols-[1.05fr_1fr] lg:gap-16">
-          <div>
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-brand-600 px-3 py-1 text-sm font-bold uppercase tracking-wide text-white shadow-sm">
-              <Receipt className="size-4" /> {t.badge}
-            </span>
-            <h2 className="mt-5 text-3xl font-bold leading-tight tracking-tight sm:text-[2.6rem]">{t.title}</h2>
-            <p className="mt-4 text-[17px] leading-relaxed text-muted">{t.sub}</p>
-            <ol className="mt-8 grid gap-3 sm:grid-cols-2">
-              {t.steps.map((s, i) => {
-                const Icon = STEP_ICONS[i] ?? Check;
-                return (
-                  <li key={s.title} className="rounded-2xl border border-line bg-white p-4 shadow-sm">
-                    <div className="flex items-center gap-3">
-                      <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-brand-600 text-white">
-                        <Icon className="size-5" />
-                      </span>
-                      <p className="text-[17px] font-semibold leading-snug">
-                        <span className="mr-1.5 text-brand-600">{i + 1}.</span>
-                        {s.title}
-                      </p>
-                    </div>
-                    <p className="mt-2.5 text-[15px] leading-relaxed text-muted">{s.text}</p>
-                  </li>
-                );
-              })}
-            </ol>
-          </div>
-          <BillingVisual t={t} />
+        <div className="mx-auto max-w-3xl text-center">
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-brand-600 px-3 py-1 text-sm font-bold uppercase tracking-wide text-white shadow-sm">
+            <Receipt className="size-4" /> {t.badge}
+          </span>
+          <h2 className="mt-5 text-3xl font-bold leading-tight tracking-tight sm:text-[2.6rem]">{t.title}</h2>
+          <p className="mt-4 text-[17px] leading-relaxed text-muted">{t.sub}</p>
         </div>
+
+        <h3 className="mt-12 text-center text-xl font-bold sm:text-2xl">{t.docsTitle}</h3>
+        <ol className="mt-6 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
+          {t.steps.map((s, i) => {
+            const Icon = STEP_ICONS[i] ?? Check;
+            const doc = DOCS[i];
+            return (
+              <li key={s.title} className="flex flex-col">
+                <a href={doc.src} target="_blank" rel="noopener" className="group relative block overflow-hidden rounded-xl border border-line bg-white shadow-lg ring-1 ring-black/5 transition hover:-translate-y-1 hover:shadow-2xl" aria-label={`${s.title}: ${t.open}`}>
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={doc.src} alt={doc.alt} width={1075} height={1521} loading="lazy" className="aspect-[1075/1521] w-full object-cover object-top" />
+                  <span className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-ink/70 to-transparent px-3 pb-2 pt-8 text-right text-xs font-semibold text-white opacity-0 transition group-hover:opacity-100 group-focus-visible:opacity-100">
+                    {t.open} ↗
+                  </span>
+                </a>
+                <div className="mt-4 flex items-center gap-3">
+                  <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-brand-600 text-white">
+                    <Icon className="size-5" />
+                  </span>
+                  <p className="text-[17px] font-semibold leading-snug">
+                    <span className="mr-1.5 text-brand-600">{i + 1}.</span>
+                    {s.title}
+                  </p>
+                </div>
+                <p className="mt-2 text-[15px] leading-relaxed text-muted">{s.text}</p>
+              </li>
+            );
+          })}
+        </ol>
+        <p className="mx-auto mt-6 max-w-3xl text-center text-sm text-muted">{t.docsNote}</p>
 
         <div className="mt-12 grid gap-6 rounded-3xl border border-line bg-white p-6 shadow-sm sm:p-8 lg:grid-cols-[1.6fr_1fr]">
           <ul className="grid gap-4 sm:grid-cols-2">
@@ -155,41 +179,5 @@ export function BillingSpotlight({ lang }: { lang: Lang }) {
         </div>
       </div>
     </section>
-  );
-}
-
-function BillingVisual({ t }: { t: BillingCopy }) {
-  const m = t.mock;
-  const rows = [
-    { label: m.quotation, no: "QUO-0042", badge: m.approved, tone: "bg-emerald-100 text-emerald-700" },
-    { label: m.workOrder, no: "WO-0031", badge: "✓", tone: "bg-brand-50 text-brand-700" },
-    { label: m.invoice, no: "INV-0058", badge: m.paid, tone: "bg-emerald-100 text-emerald-700" },
-  ];
-  return (
-    <div aria-hidden className="relative mx-auto w-full max-w-md">
-      <div className="rounded-3xl border border-line bg-white p-6 shadow-2xl">
-        <div className="flex items-center justify-between border-b border-line pb-4">
-          <div>
-            <p className="text-xs font-semibold uppercase tracking-wide text-muted">{m.invoice}</p>
-            <p className="text-lg font-bold">INV-0058</p>
-          </div>
-          <span className="rounded-full bg-emerald-100 px-3 py-1 text-sm font-semibold text-emerald-700">{m.paid}</span>
-        </div>
-        <div className="space-y-2 py-4 text-[15px]">
-          <div className="flex justify-between"><span className="text-muted">AMC · 12 visits</span><span>₹21,600.00</span></div>
-          <div className="flex justify-between"><span className="text-muted">{m.gst}</span><span>₹3,888.00</span></div>
-          <div className="flex justify-between border-t border-line pt-2 text-lg font-bold"><span>{m.total}</span><span>₹25,488.00</span></div>
-        </div>
-        <ol className="space-y-2 border-t border-line pt-4">
-          {rows.map((r, i) => (
-            <li key={r.no} className="flex items-center gap-3 rounded-xl bg-surface px-3 py-2.5">
-              <span className="grid size-7 place-items-center rounded-full bg-brand-600 text-sm font-bold text-white">{i + 1}</span>
-              <span className="flex-1 text-[15px] font-medium">{r.label} <span className="text-muted">{r.no}</span></span>
-              <span className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${r.tone}`}>{r.badge}</span>
-            </li>
-          ))}
-        </ol>
-      </div>
-    </div>
   );
 }

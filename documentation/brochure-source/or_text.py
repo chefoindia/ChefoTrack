@@ -326,6 +326,7 @@ OR.update({
 "₹299 a month": "ମାସକୁ ₹299",
 "Send a professional quotation, turn the approved one into a work order for your team, bill it with a GST invoice and record the payment. Every step carries over, so nothing is typed twice.": "ପ୍ରଫେସନାଲ୍ କୋଟେସନ୍ ପଠାନ୍ତୁ, ମଞ୍ଜୁର ହେଲେ ଟିମ୍ ପାଇଁ ୱର୍କ ଅର୍ଡର କରନ୍ତୁ, GST ଇନଭଏସ୍‌ରେ ବିଲ୍ କରନ୍ତୁ ଓ ପେମେଣ୍ଟ ଲେଖନ୍ତୁ। ପ୍ରତି ପଦକ୍ଷେପ ଆପେ ଆଗକୁ ଯାଏ, କିଛି ଦୁଇଥର ଟାଇପ୍ କରିବାକୁ ପଡ଼େ ନାହିଁ।",
 "Quotation": "କୋଟେସନ୍",
+"Real PDFs made by ChefoTrack, shown with an example company. Yours carry your name, logo, GSTIN and bank details.": "ChefoTrackରୁ ତିଆରି ପ୍ରକୃତ PDF, ଏକ ଉଦାହରଣ କମ୍ପାନୀ ସହ। ଆପଣଙ୍କ PDFରେ ଆପଣଙ୍କ ନାମ, ଲୋଗୋ, GSTIN ଓ ବ୍ୟାଙ୍କ ବିବରଣୀ ରହିବ।",
 "Services, GST and totals worked out for you. Send the PDF or an approval link on WhatsApp.": "ସେବା, GST ଓ ମୋଟ ଆପେ ହିସାବ। PDF ବା ମଞ୍ଜୁରୀ ଲିଙ୍କ୍ WhatsAppରେ ପଠାନ୍ତୁ।",
 "Work order": "ୱର୍କ ଅର୍ଡର",
 "One click from the approved quotation. Assign it to your staff as tasks.": "ମଞ୍ଜୁର କୋଟେସନ୍‌ରୁ ଗୋଟିଏ କ୍ଲିକ୍‌ରେ। କର୍ମଚାରୀଙ୍କୁ ଟାସ୍କ ଭାବେ ଦିଅନ୍ତୁ।",
