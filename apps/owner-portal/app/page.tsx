@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Landing } from "@/components/marketing/landing";
+import { SignedInRedirect } from "@/components/pwa";
 
 export const metadata: Metadata = {
   title: { absolute: "ChefoTrack — Field employee tracking & attendance app for Indian businesses" },
@@ -15,5 +16,10 @@ export const metadata: Metadata = {
 };
 
 export default function Home() {
-  return <Landing />;
+  return (
+    <>
+      <SignedInRedirect />
+      <Landing />
+    </>
+  );
 }
