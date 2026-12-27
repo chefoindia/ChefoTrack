@@ -8,6 +8,7 @@ import { creditNotes, invoices } from "./invoices.routes";
 import { payments, refunds } from "./payments.routes";
 import { businessReports } from "./reports.routes";
 import { businessSettings } from "./settings.routes";
+import { mailContacts } from "./recipients";
 
 /* Quotation & Billing, mounted at /api/v1/business. Signed-in portal users
    only (owner, admins, supervisors, accountants, managers); each route checks
@@ -17,6 +18,7 @@ business.use(authenticate, requireRole(...PORTAL_ROLES));
 // The reports router owns /overview, /reports and /customers/:id/statement, so it goes before /customers.
 business.use("/", businessReports);
 business.use("/", businessSettings);
+business.use("/mail-contacts", mailContacts);
 business.use("/customers", customers);
 business.use("/catalog", catalog);
 business.use("/quotations", quotations);

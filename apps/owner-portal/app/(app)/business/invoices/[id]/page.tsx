@@ -11,7 +11,7 @@ import { useApiMutation } from "@/lib/queries";
 import { API, inr, invoiceStatus, methodLabel, paymentKind, paymentStatus, pct, toPaise, useBillingOn, useBizMeta, type CreditNote, type Invoice, type Refund } from "@/lib/business";
 import { BizPage, HistoryList, KV, MoneyInput, Note, PartyBlock, PdfButtons, ReasonDialog, TotalsBox } from "@/components/business/bits";
 import { LinesTable } from "@/components/business/lines-editor";
-import { SendDialog } from "@/components/business/send-dialog";
+import { SendDialog, recipientSummary } from "@/components/business/send-dialog";
 import { StatusBadge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardBody, CardHeader, PageHeader } from "@/components/ui/card";
@@ -337,7 +337,7 @@ function Detail() {
       </div>
 
       <IssueDialog open={dlg === "issue"} onOpenChange={(o) => !o && close()} invoice={i} loading={act.isPending} onIssue={(b) => run("issue", b, (d) => `Issued as ${d.invoice?.number}${(d.applied?.length ?? 0) ? "; advance applied" : ""}`)} />
-      <SendDialog open={dlg === "send"} onOpenChange={(o) => !o && close()} title={`E-mail ${i.number}`} defaultTo={i.customer?.email} loading={act.isPending} onSend={(v) => run("send", v, (d) => (d.delivered ? `Sent to ${v.to}` : "E-mail is not set up on the server; nothing was delivered."))} />
+      <SendDialog open={dlg === "send"} onOpenChange={(o) => !o && close()} title={`E-mail ${i.number}`} defaultTo={i.customer?.email} loading={act.isPending} onSend={(v) => run("send", v, (d) => (d.delivered ? `Sent to ${recipientSummary(v)}` : "E-mail is not set up on the server; nothing was delivered."))} />
       <SendDialog
         open={dlg === "remind"}
         onOpenChange={(o) => !o && close()}

@@ -3,6 +3,7 @@ import { Types, type ClientSession } from "mongoose";
 import { z } from "zod";
 import { cid, requirePermission } from "../../middleware/auth";
 import { validate } from "../../middleware/validate";
+import { describeRecipients, recipientsBody, rememberRecipients, resolveRecipients } from "./recipients";
 import { BizInvoice, BizPayment, Company, CreditNote, Quotation, Refund, WorkOrder, type BizInvoiceDoc } from "../../models";
 import { ah, badRequest, conflict, notFound } from "../../utils/errors";
 import { audit } from "../../utils/audit";
@@ -501,13 +502,12 @@ invoices.post(
 invoices.post(
   "/:id/send",
   requirePermission("invoices.manage"),
-  validate(z.object({ to: z.string().trim().toLowerCase().email().optional(), message: z.string().trim().max(2000).default(""), reminder: z.boolean().default(false) })),
+  validate(z.object({ ...recipientsBody, message: z.string().trim().max(2000).default(""), reminder: z.boolean().default(false) })),
   ah(async (req, res) => {
     const companyId = cid(req);
     const inv = await owned(companyId, req.params.id);
     if (inv.status === "draft" || inv.status === "cancelled") throw conflict("Issue the invoice before sending it.", "NOT_ISSUED");
-    const to = req.body.to || inv.customer?.email;
-    if (!to) throw badRequest("This customer has no e-mail address. Add one, or download the PDF and share it.", [{ path: "to", message: "Add an e-mail address" }], "VALIDATION");
+    const rcpt = resolveRecipients(req.body, inv.customer?.email, "This customer has no e-mail address. Add one, or download the PDF and share it.");
     const st = await bizSettings(companyId);
     const cur = st.currency ?? "INR";
     const company = await Company.findById(companyId, { name: 1 }).lean();
@@ -517,7 +517,7 @@ invoices.post(
     const overdue = displayStatus(inv, day) === "overdue";
     const subject = req.body.reminder ? `${overdue ? "Overdue" : "Payment reminder"}: invoice ${inv.number} from ${company?.name ?? ""}` : `Invoice ${inv.number} from ${company?.name ?? ""}`;
     const mail = await sendMail(
-      to,
+      rcpt.to,
       subject,
       req.body.reminder ? "Payment reminder" : `Invoice ${inv.number}`,
       `<p>Dear ${esc(inv.customer?.name ?? "Customer")},</p>
@@ -531,12 +531,13 @@ invoices.post(
        ${st.bank?.upiId ? `<p>Pay by UPI to <b>${esc(st.bank.upiId)}</b>${st.bank.accountNumber ? `, or by bank transfer to A/c ${esc(st.bank.accountNumber)} (IFSC ${esc(st.bank.ifsc ?? "")})` : ""}.</p>` : ""}
        <p>Regards,<br>${esc(company?.name ?? "")}</p>`,
       undefined,
-      { attachments: [{ name: `Invoice ${inv.number}.pdf`.replace(/[\\/:*?"<>|]+/g, "-"), content: pdf }] },
+      { cc: rcpt.cc, bcc: rcpt.bcc, attachments: [{ name: `Invoice ${inv.number}.pdf`.replace(/[\\/:*?"<>|]+/g, "-"), content: pdf }] },
     );
+    await rememberRecipients(companyId, rcpt, inv.customer?.name ?? "");
     if (req.body.reminder) inv.lastReminderAt = new Date();
-    inv.history.push(historyEntry(req, req.body.reminder ? "reminded" : "sent", `E-mailed to ${to}`));
+    inv.history.push(historyEntry(req, req.body.reminder ? "reminded" : "sent", `E-mailed to ${describeRecipients(rcpt)}`));
     await inv.save();
-    await audit(req, { action: req.body.reminder ? "biz.invoice.remind" : "biz.invoice.send", entity: "BizInvoice", entityId: inv._id, meta: { to, delivered: mail.sent } });
+    await audit(req, { action: req.body.reminder ? "biz.invoice.remind" : "biz.invoice.send", entity: "BizInvoice", entityId: inv._id, meta: { to: rcpt.to, cc: rcpt.cc, bcc: rcpt.bcc, delivered: mail.sent } });
     res.json({ delivered: mail.sent, invoice: inv });
   }),
 );

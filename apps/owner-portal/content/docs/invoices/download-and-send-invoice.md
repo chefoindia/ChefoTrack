@@ -58,7 +58,7 @@ A draft can also be opened as a PDF: it prints **DRAFT** across each page and th
 
 1. Open the issued invoice.
 2. Click **⋯ → E-mail invoice**.
-3. Check **To** (filled with the customer's e-mail).
+3. Check **To** (filled with the customer's e-mail). To send to more people, type more addresses (press Enter or a comma after each), or click **Cc** or **Bcc** at the top right of the box. Addresses you used before, and your customers' e-mails, are suggested as you type. Bcc addresses are hidden from everyone else and are not shown in the history.
 4. Optional: type a **Message**. If you leave it empty, a polite default is used: "Please find your invoice attached."
 5. Click **Send**.
 6. You see "Sent to …" when the e-mail went out, or "E-mail is not set up on the server; nothing was delivered." when it did not.

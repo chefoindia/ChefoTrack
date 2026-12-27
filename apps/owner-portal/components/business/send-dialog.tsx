@@ -6,9 +6,23 @@ import { copyText } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { Field, Input, Textarea } from "@/components/ui/input";
+import { EMAIL_RX, RecipientInput } from "./recipient-input";
 import { toast } from "@/components/ui/toast";
 
-/** E-mail a document with its PDF attached. */
+export interface SendValues {
+  to: string[];
+  cc: string[];
+  bcc: string[];
+  message: string;
+}
+
+/** "a@x.com" or "a@x.com and 2 more", for the toast after sending. */
+export const recipientSummary = (v: SendValues) => {
+  const n = v.to.length + v.cc.length + v.bcc.length;
+  return n > 1 ? `${v.to[0]} and ${n - 1} more` : v.to[0];
+};
+
+/** E-mail a document with its PDF attached: To, CC and BCC like a mail app, with suggestions. */
 export function SendDialog({
   open,
   onOpenChange,
@@ -24,20 +38,38 @@ export function SendDialog({
   title: string;
   defaultTo?: string;
   defaultMessage?: string;
-  onSend: (v: { to?: string; message: string }) => void;
+  onSend: (v: SendValues) => void;
   loading?: boolean;
   note?: string;
 }) {
-  const [to, setTo] = useState(defaultTo ?? "");
+  const [to, setTo] = useState<string[]>([]);
+  const [cc, setCc] = useState<string[]>([]);
+  const [bcc, setBcc] = useState<string[]>([]);
+  const [showCc, setShowCc] = useState(false);
+  const [showBcc, setShowBcc] = useState(false);
   const [message, setMessage] = useState(defaultMessage);
   const [err, setErr] = useState("");
   useEffect(() => {
     if (open) {
-      setTo(defaultTo ?? "");
+      setTo(defaultTo && EMAIL_RX.test(defaultTo) ? [defaultTo.toLowerCase()] : []);
+      setCc([]);
+      setBcc([]);
+      setShowCc(false);
+      setShowBcc(false);
       setMessage(defaultMessage);
       setErr("");
     }
   }, [open, defaultTo, defaultMessage]);
+
+  function send() {
+    // Text still in a box (typed but not turned into a chip) is committed on blur; read the boxes once more to be sure.
+    const leftover = ["send-to", "send-cc", "send-bcc"].map((i) => (document.getElementById(i) as HTMLInputElement | null)?.value.trim()).filter(Boolean);
+    if (leftover.length) return setErr(`"${leftover[0]}" is not a valid e-mail address`);
+    if (!to.length) return setErr("Add at least one address in To");
+    if (to.length + cc.length + bcc.length > 50) return setErr("A mail can go to at most 50 addresses");
+    onSend({ to, cc, bcc, message: message.trim() });
+  }
+
   return (
     <Dialog
       open={open}
@@ -49,22 +81,48 @@ export function SendDialog({
           <Button variant="outline" onClick={() => onOpenChange(false)} disabled={loading}>
             Cancel
           </Button>
-          <Button
-            loading={loading}
-            onClick={() => {
-              if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(to.trim())) return setErr("Enter the customer's e-mail");
-              onSend({ to: to.trim(), message: message.trim() });
-            }}
-          >
+          <Button loading={loading} onClick={send}>
             <Send /> Send
           </Button>
         </>
       }
     >
       <div className="space-y-4">
-        <Field label="To" htmlFor="send-to" required error={err}>
-          <Input id="send-to" type="email" value={to} onChange={(e) => setTo(e.target.value)} />
-        </Field>
+        <div>
+          <div className="mb-1.5 flex items-center justify-between">
+            <label htmlFor="send-to" className="text-sm font-medium text-ink">
+              To <span className="text-danger-600">*</span>
+            </label>
+            <span className="flex gap-3 text-sm">
+              {!showCc && (
+                <button type="button" className="font-medium text-brand-700 hover:underline" onClick={() => setShowCc(true)}>
+                  Cc
+                </button>
+              )}
+              {!showBcc && (
+                <button type="button" className="font-medium text-brand-700 hover:underline" onClick={() => setShowBcc(true)}>
+                  Bcc
+                </button>
+              )}
+            </span>
+          </div>
+          <RecipientInput id="send-to" value={to} onChange={(v) => (setTo(v), setErr(""))} invalid={!!err} placeholder="Type a name or e-mail" />
+          {err ? (
+            <p className="mt-1.5 text-sm text-danger-600" role="alert">{err}</p>
+          ) : (
+            <p className="mt-1.5 text-xs text-muted">Add several addresses with Enter or a comma. Addresses you used before are suggested.</p>
+          )}
+        </div>
+        {showCc && (
+          <Field label="Cc" htmlFor="send-cc" hint="They get a copy and can see everyone in To and Cc.">
+            <RecipientInput id="send-cc" value={cc} onChange={(v) => (setCc(v), setErr(""))} autoFocus />
+          </Field>
+        )}
+        {showBcc && (
+          <Field label="Bcc" htmlFor="send-bcc" hint="They get a copy; nobody else sees these addresses.">
+            <RecipientInput id="send-bcc" value={bcc} onChange={(v) => (setBcc(v), setErr(""))} autoFocus />
+          </Field>
+        )}
         <Field label="Message" htmlFor="send-msg" hint="Optional. A polite default is used when empty.">
           <Textarea id="send-msg" rows={4} value={message} onChange={(e) => setMessage(e.target.value)} />
         </Field>

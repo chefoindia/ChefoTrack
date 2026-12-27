@@ -546,3 +546,20 @@ const bizSettingsSchema = new Schema(
 );
 export type BizSettingsDoc = HydratedDocument<InferSchemaType<typeof bizSettingsSchema>>;
 export const BizSettings = model("BizSettings", bizSettingsSchema, "biz_settings");
+
+/* ---------------- Mail contacts ---------------- */
+/** Every address the company has e-mailed a document to, so the send dialog can suggest it next time. */
+const mailContactSchema = new Schema(
+  {
+    companyId: { type: ObjectId, ref: "Company", required: true },
+    email: { type: String, required: true, trim: true, lowercase: true },
+    /** The customer the address was last used for, shown next to the suggestion. */
+    name: { type: String, default: "", trim: true },
+    uses: { type: Number, default: 0 },
+    lastUsedAt: { type: Date, default: () => new Date() },
+  },
+  { timestamps: true },
+);
+mailContactSchema.index({ companyId: 1, email: 1 }, { unique: true });
+mailContactSchema.index({ companyId: 1, lastUsedAt: -1 });
+export const MailContact = model("MailContact", mailContactSchema, "biz_mail_contacts");

@@ -79,6 +79,9 @@ export interface MailAttachment {
 
 export interface MailOptions {
   attachments?: MailAttachment[];
+  /** Copies. Every address gets the same mail; BCC addresses are hidden from the others. */
+  cc?: string[];
+  bcc?: string[];
   /** The grey line mail apps show after the subject. Defaults to the title. */
   preheader?: string;
 }
@@ -88,10 +91,13 @@ export interface MailResult {
   devLink?: string;
 }
 
-export async function sendMail(to: string, subject: string, title: string, bodyHtml: string, devLink?: string, opts: MailOptions = {}): Promise<MailResult> {
+export async function sendMail(to: string | string[], subject: string, title: string, bodyHtml: string, devLink?: string, opts: MailOptions = {}): Promise<MailResult> {
+  const toList = Array.isArray(to) ? to : [to];
+  const cc = (opts.cc ?? []).filter(Boolean);
+  const bcc = (opts.bcc ?? []).filter(Boolean);
   if (!env.MAIL_ENABLED || !env.BREVO_API_KEY) {
     const files = opts.attachments?.length ? ` attachments=${opts.attachments.map((a) => `${a.name}(${Math.round(a.content.length / 1024)} KB)`).join(",")}` : "";
-    logger.info(`[mail:dev] to=${to} subject="${subject}"${devLink ? ` link=${devLink}` : ""}${files}`);
+    logger.info(`[mail:dev] to=${toList.join(",")}${cc.length ? ` cc=${cc.join(",")}` : ""}${bcc.length ? ` bcc=${bcc.join(",")}` : ""} subject="${subject}"${devLink ? ` link=${devLink}` : ""}${files}`);
     return { sent: false, devLink };
   }
   try {
@@ -101,19 +107,21 @@ export async function sendMail(to: string, subject: string, title: string, bodyH
       body: JSON.stringify({
         sender: parseFrom(env.MAIL_FROM),
         replyTo: { email: SUPPORT.email, name: "ChefoTech Support" },
-        to: [{ email: to }],
+        to: toList.map((email) => ({ email })),
+        ...(cc.length ? { cc: cc.map((email) => ({ email })) } : {}),
+        ...(bcc.length ? { bcc: bcc.map((email) => ({ email })) } : {}),
         subject,
         htmlContent: shell(title, bodyHtml, opts.preheader ?? title),
         ...(opts.attachments?.length ? { attachment: opts.attachments.map((a) => ({ name: a.name, content: a.content.toString("base64") })) } : {}),
       }),
     });
     if (!r.ok) {
-      logger.error(`Brevo refused mail to ${to}: ${r.status} ${await r.text()}`);
+      logger.error(`Brevo refused mail to ${toList.join(",")}: ${r.status} ${await r.text()}`);
       return { sent: false };
     }
     return { sent: true };
   } catch (e) {
-    logger.error(`Mail to ${to} failed: ${(e as Error).message}`);
+    logger.error(`Mail to ${toList.join(",")} failed: ${(e as Error).message}`);
     return { sent: false };
   }
 }

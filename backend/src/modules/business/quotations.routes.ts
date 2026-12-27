@@ -5,6 +5,7 @@ import { Types } from "mongoose";
 import { z } from "zod";
 import { cid, requirePermission } from "../../middleware/auth";
 import { validate } from "../../middleware/validate";
+import { describeRecipients, recipientsBody, rememberRecipients, resolveRecipients } from "./recipients";
 import { BizPayment, Company, Employee, Quotation, WorkOrder } from "../../models";
 import { ah, badRequest, conflict, notFound } from "../../utils/errors";
 import { audit } from "../../utils/audit";
@@ -358,25 +359,24 @@ quotations.post(
 quotations.post(
   "/:id/send",
   requirePermission("quotations.manage"),
-  validate(z.object({ to: z.string().trim().toLowerCase().email().optional(), message: z.string().trim().max(2000).default("") })),
+  validate(z.object({ ...recipientsBody, message: z.string().trim().max(2000).default("") })),
   ah(async (req, res) => {
     const companyId = cid(req);
     const q = await getOwned(companyId, req.params.id);
     if (!["draft", "sent", "viewed"].includes(q.status)) throw conflict(`This quotation is ${q.status}; it cannot be sent. Create a revision to send new terms.`, "BAD_STATUS");
     if (!q.isLatest) throw conflict("A newer revision exists. Send that one.", "NOT_LATEST");
-    const to = req.body.to || q.customer?.email;
-    if (!to) throw badRequest("This customer has no e-mail address. Add one, or share the link on WhatsApp and use \"Mark as sent\".", [{ path: "to", message: "Add an e-mail address" }], "VALIDATION");
+    const rcpt = resolveRecipients(req.body, q.customer?.email, "This customer has no e-mail address. Add one, or share the link on WhatsApp and use \"Mark as sent\".");
     if (!q.shareToken) q.shareToken = newToken();
     if (q.status === "draft") q.status = "sent";
     q.sentAt = new Date();
-    q.sentTo = to;
-    q.history.push(historyEntry(req, "sent", `E-mailed to ${to}`));
+    q.sentTo = rcpt.to.join(", ");
+    q.history.push(historyEntry(req, "sent", `E-mailed to ${describeRecipients(rcpt)}`));
     await q.save();
     const company = await Company.findById(companyId, { name: 1 }).lean();
     const { pdf, view } = await documentPdf(companyId, "quotation", q._id);
     const st = await bizSettings(companyId);
     const mail = await sendMail(
-      to,
+      rcpt.to,
       `Quotation ${q.number} from ${company?.name ?? ""}`,
       `Quotation ${q.number}`,
       `<p>Dear ${esc(q.customer?.name ?? "Customer")},</p>
@@ -389,9 +389,10 @@ quotations.post(
        ${button(shareUrl(q.shareToken), "View and accept the quotation")}
        <p>Regards,<br>${esc(company?.name ?? "")}</p>`,
       undefined,
-      { attachments: [{ name: `${safeFilename(`Quotation ${q.number}`)}.pdf`, content: pdf }] },
+      { cc: rcpt.cc, bcc: rcpt.bcc, attachments: [{ name: `${safeFilename(`Quotation ${q.number}`)}.pdf`, content: pdf }] },
     );
-    await audit(req, { action: "biz.quotation.send", entity: "Quotation", entityId: q._id, meta: { to, delivered: mail.sent } });
+    await rememberRecipients(companyId, rcpt, q.customer?.name ?? "");
+    await audit(req, { action: "biz.quotation.send", entity: "Quotation", entityId: q._id, meta: { to: rcpt.to, cc: rcpt.cc, bcc: rcpt.bcc, delivered: mail.sent } });
     res.json({ quotation: q, delivered: mail.sent, shareUrl: shareUrl(q.shareToken) });
   }),
 );

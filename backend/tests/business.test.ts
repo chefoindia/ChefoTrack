@@ -365,6 +365,31 @@ describe("Quotation & Billing", () => {
     expect(inv.body.invoice.balance).toBe(0);
   });
 
+  it("16b. e-mail goes to several addresses with CC and BCC, and the addresses are suggested next time", async () => {
+    const bad = await api().post(`/api/v1/business/invoices/${S.inv}/send`).set(auth(S.owner)).send({ to: ["ok@client.test", "not-an-email"] });
+    expect(bad.status).toBe(400);
+    const r = await api()
+      .post(`/api/v1/business/invoices/${S.inv}/send`)
+      .set(auth(S.owner))
+      .send({ to: ["Accounts@Client.test", "owner@client.test"], cc: ["accounts@client.test", "manager@client.test"], bcc: ["files@bright.test"], message: "Please see attached." });
+    expect(r.status).toBe(200);
+    const line = r.body.invoice.history.at(-1).note as string;
+    expect(line).toContain("accounts@client.test, owner@client.test");
+    expect(line).toContain("CC manager@client.test"); // the To address is not repeated in CC
+    expect(line).not.toContain("files@bright.test"); // BCC stays hidden
+    // An older client still sends one address as a string.
+    const one = await api().post(`/api/v1/business/invoices/${S.inv}/send`).set(auth(S.owner)).send({ to: "owner@client.test", reminder: true });
+    expect(one.status).toBe(200);
+    const sug = await api().get("/api/v1/business/mail-contacts?q=client").set(auth(S.owner));
+    expect(sug.status).toBe(200);
+    const emails = sug.body.contacts.map((c: { email: string }) => c.email);
+    expect(emails[0]).toBe("owner@client.test"); // used twice, so first
+    expect(emails).toEqual(expect.arrayContaining(["accounts@client.test", "manager@client.test"]));
+    expect(emails).not.toContain("files@bright.test");
+    const all = await api().get("/api/v1/business/mail-contacts").set(auth(S.owner));
+    expect(all.body.contacts.map((c: { email: string }) => c.email)).toContain("files@bright.test");
+  });
+
   it("17. a credit note on a paid invoice frees money, which can then be refunded", async () => {
     const cancel = await api().post(`/api/v1/business/invoices/${S.inv}/cancel`).set(auth(S.owner)).send({ reason: "Wrong customer" });
     expect(cancel.status).toBe(409);

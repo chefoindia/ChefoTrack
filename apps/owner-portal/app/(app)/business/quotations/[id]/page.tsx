@@ -11,7 +11,7 @@ import { useApiMutation, useEmployeeOptions } from "@/lib/queries";
 import { API, approvalMethodLabel, inr, methodLabel, paymentStatus, quotationStatus, refName, useBillingOn, type Payment, type Quotation } from "@/lib/business";
 import { ApprovalDialog, approvalBody, BizPage, HistoryList, KV, Note, PartyBlock, PdfButtons, ReasonDialog, TotalsBox } from "@/components/business/bits";
 import { LinesTable } from "@/components/business/lines-editor";
-import { SendDialog, ShareLink } from "@/components/business/send-dialog";
+import { SendDialog, ShareLink, recipientSummary } from "@/components/business/send-dialog";
 import { Badge, StatusBadge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardBody, CardHeader, PageHeader } from "@/components/ui/card";
@@ -330,7 +330,7 @@ function Detail() {
             {
               onSuccess: (d) => {
                 if (d.shareUrl) setLink(d.shareUrl);
-                if (d.delivered) toast.success(`Sent to ${v.to}`);
+                if (d.delivered) toast.success(`Sent to ${recipientSummary(v)}`);
                 else toast.error("E-mail is not set up on the server, so nothing was delivered. Share the link below instead.");
               },
             },

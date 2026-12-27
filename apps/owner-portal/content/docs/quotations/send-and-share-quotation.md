@@ -58,7 +58,7 @@ Open the quotation: **Sidebar → Business → Quotations →** click the quotat
 ### Send by e-mail
 
 1. Open the draft quotation and click **Send**.
-2. Check **To**. It is filled with the customer's e-mail; change it if needed.
+2. Check **To**. It is filled with the customer's e-mail; change it if needed. To send to more people, type more addresses (press Enter or a comma after each), or click **Cc** or **Bcc** at the top right of the box. Addresses you used before, and your customers' e-mails, are suggested as you type. Bcc addresses are hidden from everyone else and are not shown in the history.
 3. Optionally type a **Message**. When left empty, the e-mail says "Please find our quotation attached. You can also view it and accept it online."
 4. Click **Send**.
 5. ChefoTrack shows "Sent to <e-mail>", the status becomes **Sent**, and a card with the approval link appears on the page.
@@ -121,7 +121,8 @@ An AC maintenance company in Rourkela quotes a bank branch whose manager uses Wh
 
 ## Troubleshooting
 
-- **"Enter the customer's e-mail"**: the **To** box is empty or not an e-mail address.
+- **"Add at least one address in To"**: the **To** box is empty.
+- **"… is not a valid e-mail address"**: something typed in To, Cc or Bcc is not an e-mail address. Fix it or remove it.
 - **"A newer revision exists. Send that one."**: you opened an older version. Open the latest from the **Versions** card.
 - **"This quotation is approved; it cannot be sent."** (or rejected, expired…): only drafts, sent and viewed quotations can be sent. Make a revision to send new terms.
 - **"Send the quotation (or mark it as sent) before sharing its link…"**: send or mark it as sent first.
