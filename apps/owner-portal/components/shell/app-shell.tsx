@@ -54,7 +54,10 @@ function NavList({ items, onNavigate }: { items: NavItem[]; onNavigate?: () => v
   const [open, setOpen] = useState<Record<string, boolean>>({});
   useEffect(() => {
     try {
-      setOpen(JSON.parse(localStorage.getItem(NAV_OPEN_KEY) ?? "{}"));
+      // Company always starts folded on a fresh load (it opens by itself on its own pages); the rest is remembered.
+      const saved = JSON.parse(localStorage.getItem(NAV_OPEN_KEY) ?? "{}") as Record<string, boolean>;
+      for (const k of Object.keys(saved)) if (k === "Company" || k.startsWith("Company:")) delete saved[k];
+      setOpen(saved);
     } catch {}
   }, []);
   const toggle = (s: string, now: boolean) =>
