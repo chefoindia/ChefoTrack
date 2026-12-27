@@ -38,7 +38,7 @@ Register -> Verify e-mail -> Choose modules -> Company profile -> Shifts and hol
 
 ### 1. Register your company
 
-Go to https://track.chefo.in/register and complete **Your account**, **Your company** and **Working hours**. Your 14-day free trial starts immediately. Write down the **Company code** shown on the success screen.
+Go to https://track.chefo.in/register and complete **Your account** and **Your company**. Your 14-day free trial starts immediately. Write down the **Company code** shown on the success screen.
 Guide: [Register your company](/docs/getting-started/register-your-company).
 
 ### 2. Verify your e-mail
@@ -60,7 +60,7 @@ Guide: [Company profile](/docs/company/company-profile).
 
 ### 5. Set shifts, weekly offs and holidays
 
-- **Settings → Shifts**: your sign-up hours are saved as **General shift**, the default. Click **Add shift** for other timings (for example a night shift 22:00–06:00). On each shift, set the **Grace period** and untick the weekly off days under **Working days** (Sunday is off by default).
+- **Settings → Shifts**: your company starts with **General shift**, 9:30 AM – 6:30 PM, the default. Change its hours to your own. Click **Add shift** for other timings (for example a night shift 22:00–06:00). On each shift, set the **Grace period** and untick the weekly off days under **Working days** (Sunday is off by default).
 - **Settings → Holidays**: add this year's holidays, for example 26 January (Republic Day), Raja Sankranti, Rath Yatra, Durga Puja and Diwali dates.
 
 ### 6. Add departments and designations (optional)

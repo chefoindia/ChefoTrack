@@ -22,7 +22,7 @@ Registering creates, in one go:
 
 - your **company**, with a unique **company code** that employees type when they sign in to the app;
 - your **owner account** (you are signed in straight away);
-- a default shift called **General shift**, using the working hours you enter;
+- a default shift called **General shift**, 9:30 AM – 6:30 PM, which you change under **Settings → Shifts**;
 - default company settings (attendance rules, tracking intervals, leave quotas and so on), which you can change later;
 - a **14-day free trial**.
 
@@ -45,7 +45,7 @@ Open https://track.chefo.in/register, or click **Register your company** under t
 
 ## Step by step
 
-The page is titled **Start your free trial**. It has three steps shown as a bar at the top.
+The page is titled **Start your free trial**. It has two steps shown as a bar at the top.
 
 **Step 1 — Your account**
 
@@ -60,14 +60,11 @@ The page is titled **Start your free trial**. It has three steps shown as a bar 
 6. Enter **Company or shop name**.
 7. Optional: under **What work does your team do?** tap one of **Field sales**, **Delivery**, **Service & repair**, **Construction**, **Security** or **Other**.
 8. Optional: fill in **Office address** (building, street, area), city, state and a 6-digit PIN.
-9. Click **Continue**.
+9. Click **Create my free account**.
 
-**Step 3 — Working hours**
+Working hours are not asked here. The company starts with a **General shift** of 9:30 AM – 6:30 PM; set your own hours, grace period and weekly offs under **Settings → Shifts** after you sign in.
 
-10. Check **Starts** and **Ends**. They are set to 9:30 AM – 6:30 PM. Change them if your office keeps different hours.
-11. Click **Create my free account**.
-
-<!-- screenshot: /register | The three-step sign-up form on step 1, with the step bar at the top -->
+<!-- screenshot: /register | The two-step sign-up form on step 1, with the step bar at the top -->
 ![Screenshot of the Register your company page in the ChefoTrack Owner portal](/docs-assets/portal/register.webp "Register your company — shown with an example company")
 
 The time zone is taken from your browser automatically (India shows as Asia/Kolkata). You can change it later under **Settings → Company profile**.
@@ -83,7 +80,6 @@ The time zone is taken from your browser automatically (India shows as Asia/Kolk
 | Company or shop name | e.g. Kalinga Cool Services | Yes | 2–120 characters |
 | What work does your team do? | One choice | No | Saved as the company's industry |
 | Office address, City, State, PIN | Your office address | No | PIN must be 6 digits or blank |
-| Starts / Ends | Working hours | Yes (pre-filled) | Cannot be the same time. Becomes the default shift. |
 
 ## Verify your e-mail
 
@@ -109,7 +105,7 @@ If you skip it, a yellow bar at the top of the portal reads *Please verify sures
 
 ## Example
 
-Suresh Das runs an AC repair business in Bhubaneswar with 12 technicians. He enters his name, mobile 90000 22345, e-mail suresh@kalingacool.example and a password, then **Kalinga Cool Services**, picks **Service & repair**, and keeps 9:30 AM – 6:30 PM. ChefoTrack creates the company with a code such as `KALQ7M` and the trial starts today.
+Suresh Das runs an AC repair business in Bhubaneswar with 12 technicians. He enters his name, mobile 90000 22345, e-mail suresh@kalingacool.example and a password, then **Kalinga Cool Services**, and picks **Service & repair**. After signing in he sets his hours under **Settings → Shifts**. ChefoTrack creates the company with a code such as `KALQ7M` and the trial starts today.
 
 ## What happens next
 

@@ -6,10 +6,10 @@ import { useRouter } from "next/navigation";
 import { useForm, type FieldPath } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
-import { ArrowLeft, ArrowRight, Check, Clock, MailCheck, Phone } from "lucide-react";
+import { ArrowLeft, ArrowRight, Check, MailCheck, Phone } from "lucide-react";
 import { ApiError, errorMessage } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
-import { HHMM, passwordSchema } from "@/lib/validation";
+import { passwordSchema } from "@/lib/validation";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Field, Input } from "@/components/ui/input";
@@ -31,19 +31,17 @@ const schema = z.object({
   city: z.string().trim().max(80),
   state: z.string().trim().max(80),
   pin: z.string().trim().refine((v) => v === "" || /^\d{6}$/.test(v), "Enter a 6-digit PIN code, or leave it blank"),
-  shiftStart: HHMM,
-  shiftEnd: HHMM,
-}).refine((d) => d.shiftStart !== d.shiftEnd, { message: "Start and end cannot be the same time", path: ["shiftEnd"] });
+});
 type Values = z.infer<typeof schema>;
 type FormIn = z.input<typeof schema>;
 
-/** Three short steps. Only the first (and the company name) is required; the rest is filled
+/** Two short steps. Working hours are not asked here: the company starts with a 9:30 AM – 6:30 PM
+    general shift, which the owner changes under Settings → Shifts. Only the first (and the company name) is required; the rest is filled
     in when known and can always be changed in Settings. Every field here is one the
     sign-up API already stores. */
 const STEPS: { title: string; note: string; fields: FieldPath<FormIn>[] }[] = [
   { title: "Your account", note: "You sign in with these.", fields: ["ownerName", "ownerPhone", "ownerEmail", "password"] },
   { title: "Your company", note: "Only the name is needed. The rest helps us set things up for you.", fields: ["companyName", "industry", "address", "city", "state", "pin"] },
-  { title: "Working hours", note: "Used to mark staff late. You can add more shifts and holidays later.", fields: ["shiftStart", "shiftEnd"] },
 ];
 const stepOf = (f: FieldPath<FormIn>) => Math.max(0, STEPS.findIndex((s) => s.fields.includes(f)));
 
@@ -60,12 +58,6 @@ const browserTz = () => {
   }
 };
 
-const ampm = (hhmm: string) => {
-  const [h, m] = hhmm.split(":").map(Number);
-  if (Number.isNaN(h) || Number.isNaN(m)) return hhmm;
-  return `${((h + 11) % 12) + 1}:${String(m).padStart(2, "0")} ${h < 12 ? "AM" : "PM"}`;
-};
-
 export default function RegisterPage() {
   const { register: registerCompany } = useAuth();
   const router = useRouter();
@@ -76,11 +68,10 @@ export default function RegisterPage() {
   const form = useForm<FormIn, unknown, Values>({
     resolver: zodResolver(schema),
     mode: "onTouched",
-    defaultValues: { ownerName: "", ownerPhone: "", ownerEmail: "", companyName: "", password: "", industry: "", address: "", city: "", state: "", pin: "", shiftStart: "09:30", shiftEnd: "18:30" },
+    defaultValues: { ownerName: "", ownerPhone: "", ownerEmail: "", companyName: "", password: "", industry: "", address: "", city: "", state: "", pin: "" },
   });
   const { register, formState: { errors, isSubmitting } } = form;
   const industry = form.watch("industry");
-  const [start, end] = form.watch(["shiftStart", "shiftEnd"]);
 
   const last = step === STEPS.length - 1;
   const next = async () => {
@@ -97,7 +88,7 @@ export default function RegisterPage() {
       } catch (e) {
         if (e instanceof ApiError) {
           // Company e-mail and phone default to the owner's, so their errors belong to those boxes.
-          const map: Record<string, FieldPath<FormIn>> = { companyEmail: "ownerEmail", companyPhone: "ownerPhone", ownerEmail: "ownerEmail", ownerPhone: "ownerPhone", ownerName: "ownerName", companyName: "companyName", password: "password", address: "address", city: "city", state: "state", pin: "pin", shiftStart: "shiftStart", shiftEnd: "shiftEnd" };
+          const map: Record<string, FieldPath<FormIn>> = { companyEmail: "ownerEmail", companyPhone: "ownerPhone", ownerEmail: "ownerEmail", ownerPhone: "ownerPhone", ownerName: "ownerName", companyName: "companyName", password: "password", address: "address", city: "city", state: "state", pin: "pin" };
           const conflicts: Record<string, FieldPath<FormIn>> = { COMPANY_EXISTS: "ownerEmail", EMAIL_IN_USE: "ownerEmail", PHONE_IN_USE: "ownerPhone" };
           // Show each problem on its own box and go back to the first step that has one.
           const bad: FieldPath<FormIn>[] = [];
@@ -257,26 +248,6 @@ export default function RegisterPage() {
               </div>
             </fieldset>
           </>
-        )}
-
-        {step === 2 && (
-          <div className="rounded-xl border border-line bg-white px-4 py-3">
-            <p className="flex items-center gap-2 text-sm text-ink">
-              <Clock className="size-4 text-brand-600" />
-              <span>
-                Office hours: <b>{ampm(start)} – {ampm(end)}</b>
-              </span>
-            </p>
-            <div className="mt-3 grid grid-cols-2 gap-3">
-              <Field label="Starts" htmlFor="shiftStart" error={errors.shiftStart?.message}>
-                <Input id="shiftStart" type="time" aria-invalid={!!errors.shiftStart} {...register("shiftStart")} />
-              </Field>
-              <Field label="Ends" htmlFor="shiftEnd" error={errors.shiftEnd?.message}>
-                <Input id="shiftEnd" type="time" aria-invalid={!!errors.shiftEnd} {...register("shiftEnd")} />
-              </Field>
-            </div>
-            <p className="mt-2 text-xs text-muted">Most offices keep 9:30 AM – 6:30 PM. Leave it as it is if that fits.</p>
-          </div>
         )}
 
         <div className="flex gap-3 pt-1">
