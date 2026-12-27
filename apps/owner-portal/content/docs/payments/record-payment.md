@@ -85,7 +85,7 @@ A Manager can record payments but they stay **pending** until the owner or an ac
 6. Enter the **Reference**: the UTR or transaction ID for UPI and bank transfers, the cheque number and bank for a cheque. Optional for cash.
 7. Under **Apply to invoices** (shown when the customer has unpaid invoices), enter how much goes to each invoice, or click **Oldest first** to fill the invoices with the earliest due date first. Anything not applied "stays with the customer as credit, to apply later or refund."
 8. Optional: add **Notes**.
-9. If you have the confirm permission and the money is really in your account (or cash is in hand), tick **The money is in our account (or cash is in hand)**. Leave it unticked to confirm later.
+9. If you have the confirm permission, **The money is in our account (or cash is in hand)** is already ticked. Keep it ticked when the money is really in your account (or cash is in hand); untick it to record the payment as pending and confirm it later.
 10. Click **Record as received** (ticked) or **Record as pending** (not ticked).
 
 You see "Payment PAY-… recorded and confirmed (receipt REC-…)" or "Payment PAY-… recorded. It counts once confirmed."
@@ -101,7 +101,7 @@ You see "Payment PAY-… recorded and confirmed (receipt REC-…)" or "Payment P
 | Reference | UTR, transaction ID, cheque number and bank | No | Up to 120 characters. Used to catch the same payment entered twice |
 | Apply to invoices | Amount per open invoice | No | No more than the payment, and no more than each invoice's balance |
 | Notes | Anything useful | No | Prints on the receipt |
-| The money is in our account (or cash is in hand) | Tick when confirmed | No | Only shown with `payments.confirm` |
+| The money is in our account (or cash is in hand) | Ticked already; untick to record as pending | No | Only shown with `payments.confirm` |
 
 ## Payment methods
 
@@ -136,7 +136,7 @@ Kalinga Residency RWA owes ₹6,116 on `INV-2026-0014`. Their treasurer sends �
 
 1. Open `INV-2026-0014` and click **Record payment**. Customer, invoice and ₹6,116 are filled in.
 2. **Method**: UPI. **Reference**: 412345678901.
-3. You checked the bank app, so tick **The money is in our account** and click **Record as received**.
+3. You checked the bank app, so keep **The money is in our account** ticked and click **Record as received**.
 
 Result: `PAY-2026-0042`, receipt `REC-2026-0031`, type Against invoice, status Confirmed. The invoice shows Paid ₹11,116, Balance ₹0, status **Paid**.
 
@@ -152,7 +152,7 @@ Result: `PAY-2026-0042`, receipt `REC-2026-0031`, type Against invoice, status C
 
 ## Common mistakes
 
-- Ticking "The money is in our account" from a UPI screenshot without checking the bank. Record it as pending and confirm when you see it.
+- Leaving "The money is in our account" ticked for a UPI screenshot you have not checked in the bank. Untick it, record it as pending, and confirm when you see the money.
 - Recording a cheque as received on the day you get it. Record it as pending and confirm when it clears.
 - Leaving the reference empty for UPI or bank transfers, which turns off duplicate protection for that payment.
 - Recording an advance with **Record payment** instead of **Record advance payment** on the quotation. It then becomes **On account** and is not applied automatically at invoicing.

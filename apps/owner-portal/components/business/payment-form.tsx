@@ -31,7 +31,7 @@ export function PaymentFormDialog({ open, onOpenChange, preset, onSaved }: { ope
   const [method, setMethod] = useState("");
   const [reference, setReference] = useState("");
   const [notes, setNotes] = useState("");
-  const [confirmed, setConfirmed] = useState(false);
+  const [confirmed, setConfirmed] = useState(can("payments.confirm"));
   const [alloc, setAlloc] = useState<Record<string, string>>({});
   const [err, setErr] = useState<Record<string, string>>({});
   const [dup, setDup] = useState<string | null>(null);
@@ -46,7 +46,7 @@ export function PaymentFormDialog({ open, onOpenChange, preset, onSaved }: { ope
     setMethod("");
     setReference("");
     setNotes("");
-    setConfirmed(false);
+    setConfirmed(can("payments.confirm")); // ticked by default: most money is recorded once it has arrived
     setAlloc(preset?.invoiceId && preset.amount ? { [preset.invoiceId]: rupeesInput(preset.amount) } : {});
     setErr({});
     setDup(null);
@@ -200,7 +200,7 @@ export function PaymentFormDialog({ open, onOpenChange, preset, onSaved }: { ope
             <input type="checkbox" className="mt-1" checked={confirmed} onChange={(e) => setConfirmed(e.target.checked)} />
             <span>
               The money is in our account (or cash is in hand)
-              <span className="block text-xs text-muted">Confirms it now and gives a receipt number. Leave unticked to confirm later.</span>
+              <span className="block text-xs text-muted">Confirms it now and gives a receipt number. Untick it if you still have to check the bank or the cheque.</span>
             </span>
           </label>
         ) : (

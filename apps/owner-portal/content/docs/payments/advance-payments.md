@@ -49,7 +49,7 @@ The work order page lists the advances in its money card, with an **Advance rece
 1. Open the quotation and click **⋯ → Record advance payment**.
 2. The **Record advance payment** dialog opens with the customer and, if the quotation asks for one, the advance amount filled in. The note says "This is an advance against the quotation or work order. It is applied to the invoice automatically when the invoice is issued."
 3. Check **Amount**, **Date received**, **Method** and **Reference**.
-4. Tick **The money is in our account (or cash is in hand)** if it is confirmed, and click **Record as received**, or click **Record as pending**.
+4. **The money is in our account (or cash is in hand)** is ticked already: click **Record as received**. If you still have to check the bank or the cheque, untick it and click **Record as pending**.
 
 There is no **Apply to invoices** section here, because the work is not billed yet.
 
