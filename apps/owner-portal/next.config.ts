@@ -19,6 +19,16 @@ const nextConfig: NextConfig = {
   transpilePackages: ["@chefotrack/shared-types"],
   outputFileTracingRoot: root,
   turbopack: { root },
+  // The docs read their Markdown at runtime when a page is refreshed (ISR): ship it with every route that does.
+  outputFileTracingIncludes: {
+    "/docs/**": ["./content/docs/**/*"],
+    "/docs": ["./content/docs/**/*"],
+    "/docs-md/**": ["./content/docs/**/*"],
+    "/llms.txt": ["./content/docs/**/*"],
+    "/llms-full.txt": ["./content/docs/**/*"],
+    "/sitemap.xml": ["./content/docs/**/*"],
+    "/admin/docs": ["./content/docs/**/*"],
+  },
   // Socket.IO polls "/socket.io/?EIO=4…" — a trailing-slash redirect would break it.
   skipTrailingSlashRedirect: true,
   images: {
@@ -26,6 +36,8 @@ const nextConfig: NextConfig = {
   },
   async rewrites() {
     return [
+      // An article as plain Markdown: /docs/<category>/<article>.md
+      { source: "/docs/:category/:article.md", destination: "/docs-md/:category/:article" },
       { source: "/api/v1/:path*", destination: `${API}/api/v1/:path*` },
       { source: "/socket.io", destination: `${API}/socket.io/` },
       { source: "/socket.io/", destination: `${API}/socket.io/` },

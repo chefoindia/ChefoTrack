@@ -23,6 +23,7 @@ import meRoutes from "./modules/me/me.routes";
 import { activity, auditRoutes, dashboard } from "./modules/dashboard/dashboard.routes";
 import reportRoutes from "./modules/reports/reports.routes";
 import adminRoutes from "./modules/admin/admin.routes";
+import { adminDocs, publicDocs } from "./modules/docs/docs.routes";
 import billingRoutes from "./modules/billing/billing.routes";
 import leadRoutes from "./modules/leads/leads.routes";
 import businessRoutes, { publicRoutes } from "./modules/business";
@@ -53,9 +54,11 @@ export const MOUNTS: [string, Router, string][] = [
   ["/reports", reportRoutes, "Reports"],
   ["/audit", auditRoutes, "Audit"],
   ["/billing", billingRoutes, "Billing"],
+  ["/admin/docs", adminDocs, "Docs editor"],
   ["/admin", adminRoutes, "Super admin"],
   ["/leads", leadRoutes, "Website leads"],
   ["/business", businessRoutes, "Quotation & Billing"],
+  ["/public/docs", publicDocs, "Documentation"],
   ["/public", publicRoutes, "Public links"],
 ];
 

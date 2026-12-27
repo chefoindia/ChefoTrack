@@ -116,3 +116,30 @@ export async function storeProofPhoto(buf: Buffer): Promise<string> {
 /** True when a URL is a file this server stored (task attachments are passed back by URL). */
 export const isStoredFileUrl = (url: string) =>
   configured && url.startsWith(`https://res.cloudinary.com/${env.CLOUDINARY_CLOUD_NAME}/`);
+
+/** Docs media library: screenshots up to 8 MB, short videos up to 60 MB. ChefoTech admins only. */
+export const docsMediaUpload = multer({
+  storage: multer.memoryStorage(),
+  limits: { fileSize: 60 * 1024 * 1024, files: 1 },
+  fileFilter: (_req, file, cb) => {
+    if (IMAGE_TYPES.includes(file.mimetype) || ["video/mp4", "video/webm", "text/vtt"].includes(file.mimetype)) cb(null, true);
+    else cb(badRequest("Use a PNG, JPEG or WebP image, an MP4 or WebM video, or a .vtt captions file."));
+  },
+});
+
+/** Upload a docs screenshot, video or captions file at its own size (screenshots are not cropped). */
+export async function storeDocsMedia(buf: Buffer, mimetype: string): Promise<string> {
+  if (!configured) throw new AppError(503, "UPLOADS_NOT_CONFIGURED", "File uploads are not configured on this server.");
+  const resource_type = mimetype.startsWith("video/") ? "video" : mimetype.startsWith("image/") ? "image" : "raw";
+  return new Promise((resolve, reject) => {
+    const s = cloudinary.uploader.upload_stream(
+      {
+        folder: `${env.CLOUDINARY_FOLDER}/docs`,
+        resource_type,
+        ...(resource_type === "image" ? { transformation: [{ width: 2400, crop: "limit" }] } : {}),
+      },
+      (err, res) => (err || !res ? reject(err ?? new Error("upload failed")) : resolve(res.secure_url)),
+    );
+    s.end(buf);
+  });
+}

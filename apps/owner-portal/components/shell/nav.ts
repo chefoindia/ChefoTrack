@@ -1,4 +1,4 @@
-import {
+import { BookOpen,
   BarChart3,
   BookOpenCheck,
   Building2,
@@ -80,6 +80,7 @@ export const adminNav: NavItem[] = [
   { href: "/admin/billing", label: "Billing", icon: CreditCard, section: "Platform" },
   { href: "/admin/leads", label: "Website leads", icon: UserPlus, section: "Platform" },
   { href: "/admin/support", label: "Support inbox", icon: LifeBuoy, section: "Platform" },
+  { href: "/admin/docs", label: "Documentation", icon: BookOpen, section: "Platform" },
   { href: "/admin/audit", label: "Platform audit", icon: FileClock, section: "Platform" },
 ];
 

@@ -2,12 +2,13 @@
   "name": "@chefotrack/owner-portal",
   "version": "1.0.0",
   "private": true,
-  "description": "ChefoTrack Owner — the web portal for company owners, admins, supervisors and ChefoTech super admins",
+  "description": "ChefoTrack Owner \u2014 the web portal for company owners, admins, supervisors and ChefoTech super admins",
   "scripts": {
     "dev": "next dev -p 3060",
     "build": "next build",
     "start": "next start -p 3060",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "docs:check": "tsx scripts/check-docs.mts"
   },
   "dependencies": {
     "@chefotrack/shared-types": "1.0.0",
@@ -27,6 +28,7 @@
     "leaflet": "^1.9.4",
     "lucide-react": "^1.91.0",
     "luxon": "^3.7.2",
+    "marked": "^15.0.12",
     "next": "^16.5.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",

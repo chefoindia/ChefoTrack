@@ -5,6 +5,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { usePathname, useRouter } from "next/navigation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { HelpLink } from "./help-link";
 import { Bell, CheckCheck, ChevronDown, KeyRound, LogOut, Menu, Settings, X } from "lucide-react";
 import { api, errorMessage } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
@@ -363,6 +364,7 @@ export function AppShell({ nav, children, homeHref }: { nav: NavItem[]; children
         </div>
         <div className="ml-auto flex items-center gap-2">
           <SocketIndicator />
+          <HelpLink />
           {role !== "super_admin" && <NotificationBell />}
           <UserMenu />
         </div>
