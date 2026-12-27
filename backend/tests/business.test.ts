@@ -118,6 +118,7 @@ describe("Quotation & Billing", () => {
       .patch("/api/v1/business/settings")
       .set(auth(S.owner))
       .send({ gstin: g, legalName: "Bright Electricals Pvt Ltd", bank: { accountName: "Bright Electricals", accountNumber: "1234567890", ifsc: "SBIN0001234", upiId: "bright@sbi" }, numbering: { quotation: { prefix: "QUO", start: 1, pad: 4, yearFormat: "calendar", separator: "-" } } });
+    expect(ok.body.error ?? null).toBeNull();
     expect(ok.status).toBe(200);
     expect(ok.body.settings.stateCode).toBe("21");
     const meta = await api().get("/api/v1/business/meta").set(auth(S.owner));
@@ -283,6 +284,7 @@ describe("Quotation & Billing", () => {
       .post(`/api/v1/business/work-orders/${S.wo}/additional/decide`)
       .set(auth(S.owner))
       .send({ itemIds: [extra._id], decision: "approve", approval: { method: "whatsapp", approverName: "A. Mohanty", note: "Approved on WhatsApp at 3 pm" } });
+    expect(ok.body.error ?? null).toBeNull();
     expect(ok.status).toBe(200);
     expect(ok.body.workOrder.totals.grandTotal).toBeGreaterThan(totalBefore);
     // 5 switches were quoted, 4 were fitted.
@@ -468,6 +470,40 @@ describe("Quotation & Billing", () => {
     }
     const archive = await api().post(`/api/v1/business/templates/${t.body.template._id}/archive`).set(auth(S.owner)).send({});
     expect(archive.status).toBe(409);
+  });
+
+  it("21b. a revised approved quotation: one work order for the job, and the earlier advance follows it", async () => {
+    const line = [{ name: "Panel servicing", quantity: 1, unit: "job", rate: 200000, taxRateBp: 1800 }];
+    const a = await api().post("/api/v1/business/quotations").set(auth(S.owner)).send({ customerId: S.cust, title: "Panel servicing", items: line });
+    expect(a.status).toBe(201);
+    const qa = a.body.quotation._id;
+    await api().post(`/api/v1/business/quotations/${qa}/mark-sent`).set(auth(S.owner)).send({});
+    const ok = await api().post(`/api/v1/business/quotations/${qa}/approve`).set(auth(S.owner)).send({ method: "whatsapp", approverName: "A. Mohanty", note: "Agreed on WhatsApp" });
+    expect(ok.body.error ?? null).toBeNull();
+    expect(ok.status).toBe(200);
+    // Money taken against the first version.
+    const adv = await api().post("/api/v1/business/payments").set(auth(S.owner)).send({ customerId: S.cust, quotationId: qa, amount: 50000, method: "cash" });
+    expect(adv.status).toBe(201);
+    await api().post(`/api/v1/business/payments/${adv.body.payment._id}/confirm`).set(auth(S.owner)).send({});
+    // Revised after approval: the first version keeps its approval.
+    const rev = await api().post(`/api/v1/business/quotations/${qa}/revise`).set(auth(S.owner)).send({ changeNote: "One more panel", items: [{ ...line[0], quantity: 2 }] });
+    expect(rev.status).toBe(201);
+    const qb = rev.body.quotation._id;
+    expect((await api().get(`/api/v1/business/quotations/${qa}`).set(auth(S.owner))).body.quotation.status).toBe("approved");
+    await api().post(`/api/v1/business/quotations/${qb}/approve`).set(auth(S.owner)).send({ method: "whatsapp", approverName: "A. Mohanty", note: "Agreed on WhatsApp" });
+    const w = await api().post(`/api/v1/business/quotations/${qb}/convert`).set(auth(S.owner)).send({});
+    expect(w.status).toBe(201);
+    // The old version cannot become a second work order, nor be invoiced on its own.
+    const dupWo = await api().post(`/api/v1/business/quotations/${qa}/convert`).set(auth(S.owner)).send({});
+    expect(dupWo.status).toBe(409);
+    expect(dupWo.body.error.code).toBe("ALREADY_CONVERTED");
+    const dupInv = await api().post("/api/v1/business/invoices").set(auth(S.owner)).send({ quotationId: qa });
+    expect(dupInv.status).toBe(409);
+    // Both versions show the one work order and the advance.
+    const da = await api().get(`/api/v1/business/quotations/${qa}`).set(auth(S.owner));
+    expect(da.body.workOrder?._id).toBe(w.body.workOrder._id);
+    const wo = await api().get(`/api/v1/business/work-orders/${w.body.workOrder._id}`).set(auth(S.owner));
+    expect(wo.body.advances.map((x: { _id: string }) => x._id)).toContain(adv.body.payment._id);
   });
 
   it("22. roles: an accountant handles money but cannot approve quotations; a manager cannot confirm money", async () => {

@@ -13,6 +13,7 @@ import { addDays } from "../../utils/time";
 import { env, isTest } from "../../config/env";
 import { button, esc, factTable, sendMail } from "../../services/mailer";
 import {
+  quotationFamily,
   bizSettings,
   buildCommercial,
   commercialInput,
@@ -149,10 +150,11 @@ quotations.get(
     const q = await Quotation.findOne({ _id: req.params.id, companyId }).populate("assignedEmployeeId", "name code").lean();
     if (!q) throw notFound("Quotation");
     const root = q.rootId ?? q._id;
+    const familyIds = (await quotationFamily(companyId, q)).map((x) => x._id);
     const [revisions, advances, workOrder] = await Promise.all([
       Quotation.find({ companyId, $or: [{ _id: root }, { rootId: root }] }, { number: 1, revision: 1, status: 1, date: 1, "totals.grandTotal": 1, changeNote: 1, createdAt: 1, isLatest: 1 }).sort({ revision: 1 }).lean(),
-      BizPayment.find({ companyId, quotationId: { $in: [q._id, root] } }).sort({ date: 1 }).lean(),
-      q.workOrderId ? WorkOrder.findById(q.workOrderId, { number: 1, status: 1 }).lean() : null,
+      BizPayment.find({ companyId, quotationId: { $in: familyIds } }).sort({ date: 1 }).lean(),
+      WorkOrder.findOne({ companyId, quotationId: { $in: familyIds }, status: { $ne: "cancelled" } }, { number: 1, status: 1, quotationNumber: 1 }).lean(),
     ]);
     res.json({
       quotation: q,
@@ -498,6 +500,10 @@ quotations.post(
       if (!q) throw notFound("Quotation");
       if (q.status !== "approved") throw conflict("Only an approved quotation becomes a work order. Record the customer's approval first.", "NOT_APPROVED");
       if (q.workOrderId) throw conflict("A work order already exists for this quotation.", "ALREADY_CONVERTED", { workOrderId: q.workOrderId });
+      // A revised approved quotation keeps its approval, so check every version: one job, one work order.
+      const family = await quotationFamily(companyId, q, session);
+      const existing = await WorkOrder.findOne({ companyId, quotationId: { $in: family.map((x) => x._id) }, status: { $ne: "cancelled" } }, { number: 1 }).session(session).lean();
+      if (existing) throw conflict(`Work order ${existing.number} already exists for another version of this quotation. One job has one work order.`, "ALREADY_CONVERTED", { workOrderId: existing._id });
       const number = await nextNumber(companyId, "work_order", day, session, st);
       const o = q.toObject();
       const [w] = await WorkOrder.create(
@@ -536,8 +542,8 @@ quotations.post(
       q.workOrderId = w._id;
       q.history.push(historyEntry(req, "converted", `Work order ${number}`));
       await q.save({ session });
-      // Advances taken against the quotation follow the job.
-      await BizPayment.updateMany({ companyId, quotationId: q._id, workOrderId: null }, { $set: { workOrderId: w._id } }, { session });
+      // Advances taken against any version of the quotation follow the job.
+      await BizPayment.updateMany({ companyId, quotationId: { $in: family.map((x) => x._id) }, workOrderId: null }, { $set: { workOrderId: w._id } }, { session });
       return w;
     });
     await audit(req, { action: "biz.workorder.create", entity: "WorkOrder", entityId: wo._id, meta: { quotationId: req.params.id } });

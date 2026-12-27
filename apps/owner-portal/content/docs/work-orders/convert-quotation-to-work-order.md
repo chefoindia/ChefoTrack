@@ -96,14 +96,14 @@ Total: `12 × ₹180.00 = ₹2,160.00` and `2 × ₹950.00 = ₹1,900.00`, taxab
 
 - The work order opens with the copied lines under **Work**, the team, and the schedule.
 - On the quotation, **Make work order** disappears and the approval note links to the work order.
-- Advances recorded on the quotation appear in the work order's **Money** card and are applied when the invoice is issued.
+- Advances recorded on the quotation, on any of its versions, appear in the work order's **Money** card and are applied when the invoice is issued.
 - Next: [Carry out a work order](/docs/work-orders/carry-out-work-order). To send the job to the team's phones, use **Team tasks → Send**.
 
 ## Common mistakes
 
 - **Converting before approval.** **Make work order** appears only on approved quotations. Record the approval first.
 - **Expecting to change the price on the work order.** Lines from a quotation cannot be rewritten. Record **Actual quantities** for what was really done, or add **Additional work** for the customer to approve. To change the price itself, revise the quotation before converting.
-- **Converting an older approved version.** If you revised an approved quotation, the earlier version stays **Approved** and still offers **Make work order**. Convert only the version the customer finally approved.
+- **Converting an older approved version.** If you revised an approved quotation, the earlier version stays **Approved**. Convert the version the customer finally approved. Only one version can become a work order: after that, the others say "Work order … already exists for another version of this quotation."
 - **Leaving the team empty and then sending tasks.** **Send** needs at least one team member: "Assign at least one employee to the work order first."
 
 ## Troubleshooting

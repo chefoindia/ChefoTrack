@@ -293,3 +293,16 @@ export async function notifyHolders(companyId: Types.ObjectId, perm: string, typ
   const users = await User.find({ companyId, status: "active", role: { $in: roles } }, { _id: 1 }).lean();
   await Promise.all(users.map((u) => notifyUser(companyId, u._id, type, title, body, data).catch(() => undefined)));
 }
+
+/**
+ * Every version of a quotation (the original and its revisions). A revised approved quotation stays
+ * approved, so "is there already a work order / invoice" and "which advances belong to this job"
+ * must be asked of the whole family, not of one version.
+ */
+export async function quotationFamily(companyId: Types.ObjectId, q: { _id: Types.ObjectId; rootId?: Types.ObjectId | null }, session?: ClientSession) {
+  const root = q.rootId ?? q._id;
+  return Quotation.find({ companyId, $or: [{ _id: root }, { rootId: root }] }, { _id: 1, number: 1, workOrderId: 1, revision: 1 })
+    .sort({ revision: 1 })
+    .session(session ?? null)
+    .lean();
+}

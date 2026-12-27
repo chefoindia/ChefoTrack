@@ -44,7 +44,7 @@ The voice is in English (Indian English where the phone has it).
 
 Every 10 minutes the server checks each company. Once a day, the first time any employee's **shift start + grace + 30 minutes** has passed:
 
-- owners, admins and supervisors get **"N employee(s) have not checked in"** with up to 15 names (or "Everyone has checked in"), through the **Not checked in** notification rule (in-app and e-mail on by default);
+- owners, admins and supervisors get **"N employee(s) have not checked in"** with up to 15 names (or "Everyone has checked in"), through the **Not checked in** notification rule (in-app and e-mail on by default). It goes out **once a day** on whichever channels are on, so turning in-app off and keeping e-mail gives one e-mail a day;
 - each of those employees gets a push message "You have not checked in — Open ChefoTrack Field to mark your attendance."
 
 Employees on leave, on a holiday or on a weekly off are not listed.

@@ -1,7 +1,7 @@
 import mongoose, { Types } from "mongoose";
 import { Agenda } from "agenda";
 import { logger } from "../config/logger";
-import { Attendance, Company, Employee, LocationRecord, Notification, Shift, TrackingSession, CompanySettings, type SettingsDoc } from "../models";
+import { Attendance, Company, Counter, Employee, LocationRecord, Notification, Shift, TrackingSession, CompanySettings, type SettingsDoc } from "../models";
 import { loadSettings } from "../modules/settings/settings.service";
 import { expectedStatus, leaveDateSet, recompute, shiftWindow } from "../modules/attendance/attendance.service";
 import { interrupt } from "../modules/tracking/tracking.service";
@@ -95,6 +95,10 @@ export async function notCheckedInSweep() {
       if (st === "pending" || st === "absent") missing.push(e);
     }
     if (!anyDue) continue;
+    // Once a day per company, whatever the notification settings. The in-app row above is not enough on
+    // its own: with in-app off for this rule none is written, and the e-mail went out every 10 minutes.
+    const mark = await Counter.findOneAndUpdate({ _id: `sweep:not_checked_in:${companyId}:${today}` }, { $inc: { seq: 1 } }, { upsert: true, new: true }).lean();
+    if ((mark?.seq ?? 1) > 1) continue;
     await notifyStaff({
       companyId, rule: "notCheckedIn", type: "not_checked_in",
       title: missing.length ? `${missing.length} employee(s) have not checked in` : "Everyone has checked in",

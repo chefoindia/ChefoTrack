@@ -10,6 +10,7 @@ import { escapeRegex, pageQuery, paged } from "../../utils/pagination";
 import { addDays } from "../../utils/time";
 import { esc, factTable, sendMail } from "../../services/mailer";
 import {
+  quotationFamily,
   bizSettings,
   buildCommercial,
   commercialInput,
@@ -246,12 +247,21 @@ invoices.post(
       paymentTerms ??= wos[0].paymentTerms ?? undefined;
       workOrderIds.push(...wos.map((w) => w._id));
       for (const w of wos) if (w.quotationId) quotationIds.push(w.quotationId);
+      // ...and every other version of those quotations, so no advance is left behind.
+      for (const w of wos) {
+        if (!w.quotationId) continue;
+        const q = await Quotation.findOne({ _id: w.quotationId, companyId }, { rootId: 1 }).lean();
+        if (q) for (const x of await quotationFamily(companyId, q)) if (!quotationIds.some((id) => String(id) === String(x._id))) quotationIds.push(x._id);
+      }
     } else if (b.quotationId) {
       const q = await Quotation.findOne({ _id: b.quotationId, companyId }).lean();
       if (!q) throw notFound("Quotation");
       if (q.status !== "approved") throw conflict("Only an approved quotation can be invoiced.", "NOT_APPROVED");
       if (q.workOrderId) throw conflict("This quotation has a work order. Invoice the work order, so the actual work is billed.", "HAS_WORK_ORDER", { workOrderId: q.workOrderId });
-      const dup = await BizInvoice.findOne({ companyId, quotationIds: q._id, status: { $ne: "cancelled" } }, { number: 1 }).lean();
+      const family = (await quotationFamily(companyId, q)).map((x) => x._id);
+      const wo = await WorkOrder.findOne({ companyId, quotationId: { $in: family }, status: { $ne: "cancelled" } }, { number: 1 }).lean();
+      if (wo) throw conflict(`Work order ${wo.number} exists for another version of this quotation. Invoice the work order, so the actual work is billed.`, "HAS_WORK_ORDER", { workOrderId: wo._id });
+      const dup = await BizInvoice.findOne({ companyId, quotationIds: { $in: family }, status: { $ne: "cancelled" } }, { number: 1 }).lean();
       if (dup) throw conflict(`This quotation is already on ${dup.number ? `invoice ${dup.number}` : "a draft invoice"}.`, "ALREADY_INVOICED", { invoiceId: dup._id });
       customerId = String(q.customerId);
       if (!items) items = toInvoiceLines(q.items as unknown as LineLike[]) as unknown as typeof items;
@@ -264,7 +274,8 @@ invoices.post(
       title ??= q.title ?? "";
       notes ??= q.notes ?? undefined;
       paymentTerms ??= q.paymentTerms ?? undefined;
-      quotationIds.push(q._id);
+      // Every version, so an advance recorded on an earlier version is applied when this invoice is issued.
+      quotationIds.push(q._id, ...family.filter((id) => String(id) !== String(q._id)));
     }
     if (!customerId) throw badRequest("Choose the customer.", [{ path: "customerId", message: "Required" }], "VALIDATION");
     if (!items?.length) throw badRequest("Add at least one line.", [{ path: "items", message: "Required" }], "VALIDATION");

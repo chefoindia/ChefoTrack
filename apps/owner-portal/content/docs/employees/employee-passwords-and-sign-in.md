@@ -65,7 +65,7 @@ Use this when an active employee forgot their password and has no e-mail, or you
 5. Send it with **Share on WhatsApp** or **Copy message**. If they have an e-mail, it was also e-mailed with the subject *(Company) reset your ChefoTrack password*.
 6. The employee taps the link, chooses a new password and is signed in.
 
-Until they use the link, the profile button reads **Send new password link**, and the app tells them *Set your password first*. Their employee status stays **Active** throughout.
+Until they use the link, the profile button reads **Send new password link**, and the app tells them *Set your password first*. Their status shows **Invited** and they are not billed, because they cannot sign in; it becomes **Active** again the moment they choose the new password.
 
 <!-- screenshot: /employees/[id] | Reset password confirmation and the Password reset — send them the link window -->
 ![Screenshot of the Employee profile page in the ChefoTrack Owner portal](/docs-assets/portal/employee-detail.webp "Employee profile — shown with an example company")

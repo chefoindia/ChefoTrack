@@ -246,11 +246,13 @@ r.patch(
     if (!e) throw notFound("Employee");
     const before = e.status;
     const user = e.userId ? await User.findById(e.userId) : null;
-    e.status = req.body.status;
+    const hasPassword = !!user && !!(await User.exists({ _id: user._id, passwordHash: { $type: "string" } }));
+    // Someone who has never set a password cannot sign in yet, so they go back to "invited", which is
+    // not billed, and become active (and billable) when they set it. Only a sign-in-able person costs money.
+    e.status = req.body.status === "active" && user && !hasPassword ? "invited" : req.body.status;
     await e.save();
     if (e.status === "active") noteChange(companyId);
     if (user) {
-      const hasPassword = !!(await User.exists({ _id: user._id, passwordHash: { $type: "string" } }));
       user.status = req.body.status === "active" ? (hasPassword ? "active" : "invited") : req.body.status;
       await user.save();
       if (req.body.status !== "active") await revokeUserSessions(user._id, `employee_${req.body.status}`);
@@ -312,6 +314,9 @@ r.post(
     u.passwordHash = null as unknown as string;
     u.status = e.status === "active" ? "invited" : u.status;
     await u.save();
+    // Until the new password is set this person cannot sign in, so they are not billed either: the
+    // employee goes back to "invited" and becomes active again the moment the password is chosen.
+    if (e.status === "active") await Employee.updateOne({ _id: e._id }, { $set: { status: "invited" } });
     await revokeUserSessions(u._id, "password_reset_by_admin");
     const invitation = await sendInvitation({ _id: u._id, name: u.name, email: u.email, companyId }, e.code, "reset");
     await audit(req, { action: "employee.reset_password", entity: "Employee", entityId: e._id });

@@ -97,14 +97,15 @@ Open the quotation (**Business → Quotations →** the quotation) and choose **
 - **History** of the old version shows "Revised: Replaced by QUO-2026-0001-R2". The new version's history starts with "Created: Revision 2 of QUO-2026-0001: <change note>".
 - **The customer's old link** shows "This quotation was replaced by QUO-2026-0001-R2." with **Open the latest version**, once the new version has been sent with its own link. The old version can no longer be approved on the link.
 - **Approvals** are given on the latest version only. Advances recorded on earlier versions are listed on the newer versions too.
+- **One job, one work order.** All versions of a quotation share one work order. Once any version is converted, no other version can be converted or invoiced on its own: ChefoTrack says the work order already exists and links to it.
 
 ## Common mistakes
 
 - **Looking for Edit on a sent quotation.** There is none; use **Make a revision**.
 - **Forgetting to send the revision.** It is a draft until you send it or mark it as sent.
 - **Revising an older version.** ChefoTrack refuses: "A newer revision of this quotation exists. Revise the latest one."
-- **Revising an approved quotation and then converting the old version.** The old version stays **Approved** and still shows **Make work order**. Convert only the version the customer finally approved, normally the latest.
-- **Recording the advance on an old version.** Record advances on the version the customer approves. An advance recorded on an earlier version is listed on later versions, but it moves to the work order automatically only when it was recorded on the version you convert; otherwise apply it to the invoice yourself.
+- **Converting the wrong version.** After revising an approved quotation, the old version stays **Approved**. Convert the version the customer finally approved, normally the latest. Once one version is converted, **Make work order** disappears from every version.
+- **Worrying about an advance recorded on an old version.** There is no need to move it: an advance recorded on any version moves to the work order when the job is converted, and is applied when the invoice is issued.
 
 ## Troubleshooting
 

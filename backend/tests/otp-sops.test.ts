@@ -5,7 +5,10 @@ import mongoose from "mongoose";
 import { env } from "../src/config/env";
 import { connectDatabase } from "../src/database/connect";
 import { createApp } from "../src/app";
-import { EmailCode, Notification, User } from "../src/models";
+import { Employee, EmailCode, Notification, Shift, User } from "../src/models";
+import { notCheckedInSweep } from "../src/jobs";
+import { BILLABLE } from "../src/modules/billing/billing.service";
+import { DateTime } from "luxon";
 
 const app = createApp();
 const api = () => request(app);
@@ -197,5 +200,45 @@ describe("help & support", () => {
     const owner = await User.findOne({ email: "olga@codes.test" }).lean();
     const n = await Notification.findOne({ userId: owner!._id, type: "support.request" }).lean();
     expect(n?.title).toMatch(/delete their account/);
+  });
+});
+
+describe("billing follows who can sign in", () => {
+  const billable = async (id: string) => !!(await Employee.exists({ _id: id, ...BILLABLE }));
+
+  it("a password reset stops billing until the new password is set", async () => {
+    expect(await billable(S.empId)).toBe(true);
+    const r = await api().post(`/api/v1/employees/${S.empId}/reset-password`).set(auth(S.owner));
+    expect(r.status).toBe(200);
+    expect((await Employee.findById(S.empId).lean())!.status).toBe("invited");
+    expect(await billable(S.empId)).toBe(false);
+    const token = new URL(r.body.invitation.link).searchParams.get("token");
+    await api().post("/api/v1/employees/activate").send({ token, password: "Field@2468", confirmPassword: "Field@2468" }).expect(200);
+    expect(await billable(S.empId)).toBe(true);
+  });
+
+  it("activating someone who never set a password leaves them invited, not billed", async () => {
+    const e = await api().post("/api/v1/employees").set(auth(S.owner)).send({ name: "Nina New", code: "E9", email: "nina@codes.test", sendInvite: true });
+    expect(e.status).toBe(201);
+    const id = e.body.employee._id;
+    await api().patch(`/api/v1/employees/${id}/status`).set(auth(S.owner)).send({ status: "suspended" }).expect(200);
+    const back = await api().patch(`/api/v1/employees/${id}/status`).set(auth(S.owner)).send({ status: "active" });
+    expect(back.status).toBe(200);
+    expect(back.body.employee.status).toBe("invited");
+    expect(await billable(id)).toBe(false);
+  });
+});
+
+describe("not-checked-in alert", () => {
+  // The sweep only speaks once the shift's grace has passed, so the shift is moved to have started two
+  // hours ago. Skipped in the first hours after midnight, when that would be yesterday.
+  const now = DateTime.now().setZone("Asia/Kolkata");
+  it.skipIf(now.hour < 3 || now.hour > 21)("goes out once a day even with in-app notifications off for it", async () => {
+    await api().patch("/api/v1/settings/notifications").set(auth(S.owner)).send({ notCheckedIn: { inApp: false, email: true } }).expect(200);
+    const owner = await User.findOne({ email: "olga@codes.test" }).lean();
+    await Shift.updateMany({ companyId: owner!.companyId }, { $set: { start: now.minus({ hours: 2 }).toFormat("HH:mm"), end: now.plus({ hours: 2 }).toFormat("HH:mm"), workingDays: [1, 2, 3, 4, 5, 6, 7] } });
+    expect(await notCheckedInSweep()).toBeGreaterThanOrEqual(1);
+    expect(await notCheckedInSweep()).toBe(0);
+    expect(await notCheckedInSweep()).toBe(0);
   });
 });

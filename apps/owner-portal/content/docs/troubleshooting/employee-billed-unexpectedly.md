@@ -23,10 +23,10 @@ Your ChefoTrack bill (**Billing → Usage**) shows an employee you thought you h
 ChefoTrack charges per **Active** employee per day. Only the status **Active** counts. Common reasons for a surprise:
 
 1. **The employee was Active on that day.** A day counts if the employee was Active at any check that day (ChefoTrack checks every hour and whenever someone is activated). Deactivating someone in the afternoon still counts that day.
-2. **Someone was activated who never set a password.** Activating a Suspended or Inactive employee makes them Active and billed, even if their sign-in is still waiting for an invitation link.
-3. **A password reset.** After **Reset password**, the employee stays **Active** (and billed) while they have not used the new link yet.
+2. **Someone set their password today.** An employee becomes **Active**, and counts for that day, the moment they set their password from an invitation or a new password link.
+3. **A password reset on the same day.** After **Reset password** the employee goes back to **Invited** and is not billed until they set the new password, but a day on which they were already Active still counts.
 4. **You deactivated a team member, not the employee.** Portal users on **Team** are not billed; the employee record on **Employees** is what counts. A person who is both must be deactivated on **Employees**.
-5. **Not counted:** the employee is still **Invited** (has not set a password), or is **Suspended**/**Inactive**.
+5. **Not counted:** the employee is still **Invited** (has not set a password, or has not used a new password link yet), or is **Suspended**/**Inactive**.
 6. **Free trial days** are counted and shown, but not charged.
 
 ## How to identify the issue

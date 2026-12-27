@@ -101,7 +101,7 @@ When you **activate** an employee who has a password, they can sign in again str
 
 - **Adding the person again when they rejoin.** Their old employee ID, e-mail and mobile number are still reserved by the old record, so adding a new one fails. **Activate** the old record instead; all their old history is still there.
 - **Suspending someone who has left.** Use **Deactivate** for leavers so your list stays clear (filter **Inactive** to see them).
-- **Suspending and then activating someone who never set a password.** Activating makes the employee **Active** (and billed) even though they still cannot sign in until they use an invitation link. Send them **Resend invitation**, or keep them suspended until they are ready.
+- **Activating someone who never set a password.** They go back to **Invited**, not **Active**, because they cannot sign in yet. They are not billed until they set their password from an invitation link; use **Resend invitation** if they lost it.
 
 ## Frequently asked questions
 
