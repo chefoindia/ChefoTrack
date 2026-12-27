@@ -172,6 +172,8 @@ invoices.get(
       refunds,
       quotations,
       workOrders,
+      /** A draft only: the advances that issuing it will apply, and how much of each. */
+      advancesOnIssue: inv.status === "draft" ? await advancesOnIssue(inv) : [],
       /** Money from this customer not yet applied to any invoice: can be applied here. */
       unappliedPayments: available.map((p) => ({ _id: p._id, number: p.number, date: p.date, status: p.status, kind: p.kind, method: p.method, amount: p.amount, unallocated: unallocated(p) })).filter((p) => p.unallocated > 0),
     });
@@ -359,13 +361,36 @@ invoices.patch(
   }),
 );
 
-/** Advances and on-account money from this customer go against the invoice when it is issued. */
-async function applyLinkedAdvances(inv: BizInvoiceDoc, session: ClientSession, userId: Types.ObjectId) {
+/** The payments that issuing will apply: advances recorded against this invoice's quotations or work orders. */
+function linkedAdvanceFilter(inv: { companyId: unknown; customerId: unknown; quotationIds: unknown[]; workOrderIds: unknown[] }) {
   const links: Record<string, unknown>[] = [];
   if (inv.quotationIds.length) links.push({ quotationId: { $in: inv.quotationIds } });
   if (inv.workOrderIds.length) links.push({ workOrderId: { $in: inv.workOrderIds } });
-  if (!links.length) return [] as string[];
-  const pays = await BizPayment.find({ companyId: inv.companyId, customerId: inv.customerId, status: { $in: ["pending", "confirmed"] }, $or: links }).sort({ status: 1, date: 1 }).session(session);
+  return links.length ? { companyId: inv.companyId, customerId: inv.customerId, status: { $in: ["pending", "confirmed"] }, $or: links } : null;
+}
+
+/** For a draft: what issuing it would apply, in the same order and amounts, without changing anything. */
+async function advancesOnIssue(inv: { _id: Types.ObjectId; companyId: unknown; customerId: unknown; quotationIds: unknown[]; workOrderIds: unknown[]; totals?: { grandTotal?: number | null } | null }) {
+  const f = linkedAdvanceFilter(inv);
+  if (!f) return [];
+  const pays = await BizPayment.find(f).sort({ status: 1, date: 1 });
+  let room = (inv.totals?.grandTotal ?? 0) - (await activeAllocated(inv._id));
+  const out: { _id: Types.ObjectId; number: string; status: string; date: string; method: string; amount: number }[] = [];
+  for (const p of pays) {
+    if (room <= 0) break;
+    const amt = Math.min(unallocated(p), room);
+    if (amt <= 0) continue;
+    out.push({ _id: p._id, number: p.number, status: p.status, date: p.date, method: p.method, amount: amt });
+    room -= amt;
+  }
+  return out;
+}
+
+/** Advances and on-account money from this customer go against the invoice when it is issued. */
+async function applyLinkedAdvances(inv: BizInvoiceDoc, session: ClientSession, userId: Types.ObjectId) {
+  const f = linkedAdvanceFilter(inv);
+  if (!f) return [] as string[];
+  const pays = await BizPayment.find(f).sort({ status: 1, date: 1 }).session(session);
   const applied: string[] = [];
   let room = (inv.totals?.grandTotal ?? 0) - (await activeAllocated(inv._id, session));
   for (const p of pays) {

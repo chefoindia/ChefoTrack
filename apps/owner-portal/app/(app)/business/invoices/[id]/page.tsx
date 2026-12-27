@@ -53,7 +53,10 @@ interface Resp {
   quotations: { _id: string; number: string; status: string }[];
   workOrders: { _id: string; number: string; status: string }[];
   unappliedPayments: Unapplied[];
+  /** Draft only: what issuing it will apply. */
+  advancesOnIssue?: Coming[];
 }
+type Coming = { _id: string; number: string; status: string; date: string; method: string; amount: number };
 
 export default function InvoicePage() {
   return (
@@ -85,6 +88,9 @@ function Detail() {
   if (q.isError) return <ErrorState error={q.error} onRetry={() => q.refetch()} />;
   if (!q.data) return <Skeleton className="h-[70vh]" />;
   const { invoice: i, payments, creditNotes, refunds, quotations, workOrders, unappliedPayments } = q.data;
+  const coming = q.data.advancesOnIssue ?? [];
+  const comingConfirmed = coming.filter((p) => p.status === "confirmed").reduce((a, p) => a + p.amount, 0);
+  const comingPending = coming.filter((p) => p.status !== "confirmed").reduce((a, p) => a + p.amount, 0);
   const st = i.displayStatus ?? i.status;
   const open = ["issued", "partially_paid"].includes(i.status);
   const pendingPays = payments.filter((p) => p.status === "pending");
@@ -175,6 +181,13 @@ function Detail() {
 
       <div className="mb-4 space-y-3">
         {i.status === "draft" && <Note>This is a draft. It gets its number when you issue it; until then it can be edited and is not counted anywhere.</Note>}
+        {i.status === "draft" && coming.length > 0 && (
+          <Note tone="success">
+            The customer has already paid an advance of <b>{inr(comingConfirmed + comingPending)}</b> ({coming.map((p) => p.number).join(", ")}). It is taken off this invoice when you issue it, so the customer will owe{" "}
+            <b>{inr(i.totals.grandTotal - comingConfirmed)}</b>, not the full {inr(i.totals.grandTotal)}.
+            {comingPending > 0 && ` ${inr(comingPending)} of it is not confirmed yet; it counts once you confirm it.`}
+          </Note>
+        )}
         {st === "overdue" && <Note tone="danger">Overdue since {fmt.day(i.dueDate, "d LLL yyyy")}. {inr(i.balance)} is still to be paid.</Note>}
         {pendingPays.length > 0 && <Note tone="warning">{inr(pendingApplied)} is recorded against this invoice but not confirmed yet, so it is not counted as paid.</Note>}
         {open && confirmedFree.length > 0 && (
@@ -232,7 +245,26 @@ function Detail() {
             <CardHeader title="Payments" description="Only confirmed money counts towards the balance." />
             {!payments.length ? (
               <CardBody>
-                <p className="text-sm text-muted">No payment applied yet.</p>
+                {i.status === "draft" && coming.length > 0 ? (
+                  <ul className="space-y-2 text-sm">
+                    {coming.map((p) => (
+                      <li key={p._id} className="flex flex-wrap items-center justify-between gap-2">
+                        <span>
+                          <span className="font-medium text-ink">{p.number}</span> · {methodLabel(p.method)} · advance <StatusBadge map={paymentStatus} value={p.status} />
+                        </span>
+                        <span className="tabular-nums">
+                          {inr(p.amount)} <span className="text-xs text-muted">applied on issue</span>
+                        </span>
+                      </li>
+                    ))}
+                    <li className="flex justify-between border-t border-line pt-2 font-semibold">
+                      <span>Balance after issue</span>
+                      <span className="tabular-nums">{inr(i.totals.grandTotal - comingConfirmed)}</span>
+                    </li>
+                  </ul>
+                ) : (
+                  <p className="text-sm text-muted">No payment applied yet.</p>
+                )}
               </CardBody>
             ) : (
               <ul className="divide-y divide-line">
@@ -336,7 +368,7 @@ function Detail() {
         </aside>
       </div>
 
-      <IssueDialog open={dlg === "issue"} onOpenChange={(o) => !o && close()} invoice={i} loading={act.isPending} onIssue={(b) => run("issue", b, (d) => `Issued as ${d.invoice?.number}${(d.applied?.length ?? 0) ? "; advance applied" : ""}`)} />
+      <IssueDialog open={dlg === "issue"} onOpenChange={(o) => !o && close()} invoice={i} coming={coming} loading={act.isPending} onIssue={(b) => run("issue", b, (d) => `Issued as ${d.invoice?.number}${(d.applied?.length ?? 0) ? "; advance applied" : ""}`)} />
       <SendDialog open={dlg === "send"} onOpenChange={(o) => !o && close()} title={`E-mail ${i.number}`} defaultTo={i.customer?.email} loading={act.isPending} onSend={(v) => run("send", v, (d) => (d.delivered ? `Sent to ${recipientSummary(v)}` : "E-mail is not set up on the server; nothing was delivered."))} />
       <SendDialog
         open={dlg === "remind"}
@@ -363,7 +395,8 @@ function Detail() {
   );
 }
 
-function IssueDialog({ open, onOpenChange, invoice, onIssue, loading }: { open: boolean; onOpenChange: (o: boolean) => void; invoice: Invoice; onIssue: (b: unknown) => void; loading: boolean }) {
+function IssueDialog({ open, onOpenChange, invoice, coming, onIssue, loading }: { open: boolean; onOpenChange: (o: boolean) => void; invoice: Invoice; coming: Coming[]; onIssue: (b: unknown) => void; loading: boolean }) {
+  const comingConfirmed = coming.filter((p) => p.status === "confirmed").reduce((a, p) => a + p.amount, 0);
   const meta = useBizMeta(open);
   const [date, setDate] = useState(invoice.date);
   const [advances, setAdvances] = useState(true);
@@ -394,8 +427,10 @@ function IssueDialog({ open, onOpenChange, invoice, onIssue, loading }: { open: 
         <label className="flex items-start gap-2 text-sm">
           <Checkbox checked={advances} onCheckedChange={(v) => setAdvances(v === true)} className="mt-0.5" />
           <span>
-            Apply advances taken on the linked quotation or work order
-            <span className="block text-xs text-muted">Confirmed advances reduce the balance at once; pending ones count when they are confirmed.</span>
+            {coming.length ? `Apply the advance: ${coming.map((p) => `${p.number} ${inr(p.amount)}`).join(", ")}` : "Apply advances taken on the linked quotation or work order"}
+            <span className="block text-xs text-muted">
+              {coming.length && advances ? `Balance after issue: ${inr(invoice.totals.grandTotal - comingConfirmed)}. ` : ""}Confirmed advances reduce the balance at once; pending ones count when they are confirmed.
+            </span>
           </span>
         </label>
         {meta.data?.company.registered && !meta.data.company.gstin && invoice.taxMode !== "none" && <Note tone="danger">Add your GSTIN under Billing settings first: a tax invoice needs it.</Note>}

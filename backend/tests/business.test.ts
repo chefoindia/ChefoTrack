@@ -368,6 +368,10 @@ describe("Quotation & Billing", () => {
   });
 
   it("13. issuing numbers it and applies the advance", async () => {
+    // The draft says beforehand which advance issuing will apply, and how much.
+    const draft = await api().get(`/api/v1/business/invoices/${S.inv}`).set(auth(S.owner));
+    expect(draft.body.payments).toHaveLength(0);
+    expect(draft.body.advancesOnIssue.map((p: { amount: number }) => p.amount)).toEqual([N.advance]);
     const r = await api().post(`/api/v1/business/invoices/${S.inv}/issue`).set(auth(S.owner)).send({});
     expect(r.status).toBe(200);
     const inv = r.body.invoice;
@@ -375,6 +379,8 @@ describe("Quotation & Billing", () => {
     expect(inv.status).toBe("partially_paid");
     expect(inv.amountPaid).toBe(N.advance);
     expect(inv.balance).toBe(N.woTotal - N.advance);
+    const after = await api().get(`/api/v1/business/invoices/${S.inv}`).set(auth(S.owner));
+    expect(after.body.advancesOnIssue).toEqual([]);
     const again = await api().post(`/api/v1/business/invoices/${S.inv}/issue`).set(auth(S.owner)).send({});
     expect(again.status).toBe(409);
     const edit = await api().patch(`/api/v1/business/invoices/${S.inv}`).set(auth(S.owner)).send({ items: [{ name: "x", quantity: 1, rate: 100 }] });

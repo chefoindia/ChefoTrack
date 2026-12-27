@@ -109,4 +109,4 @@ Yes, by confirming **Bill it now anyway**. The work order can then not be invoic
 
 ### What if the customer paid an advance on the quotation?
 
-It moved to the work order when the quotation was converted, and it is applied when the invoice is issued.
+It moved to the work order when the quotation was converted, and it is applied when the invoice is issued. While the invoice is a draft, a green note shows the advance and the balance the customer will owe after issue, for example "It is taken off this invoice when you issue it, so the customer will owe ₹4,254.00, not the full ₹6,254.00". The **Payments** card lists it as "applied on issue", and the **Issue the invoice** dialog shows the balance after issue.
