@@ -84,7 +84,7 @@ export function TasksSpotlight({ lang }: { lang: Lang }) {
    The proof photos are real photographs (crops of the site's banner photo), shown the way the
    owner portal shows them: with the time each was taken. Wording follows the Android app. */
 
-const PROOF = ["/marketing/proof-1.webp", "/marketing/proof-2.webp", "/marketing/proof-3.webp"];
+const PROOF = ["/marketing/proof-1.webp", "/marketing/proof-2.webp", "/marketing/site-viewfinder.webp"];
 const TIMES = ["4:21 PM", "4:24 PM", "4:29 PM"];
 const LABELS: Record<Lang, { title: string; priority: string; high: string }> = {
   en: { title: "Title", priority: "Priority", high: "High" },
@@ -119,57 +119,55 @@ function TaskVisual({ lang }: { lang: Lang }) {
         </div>
       </Panel>
 
-      {/* 2. staff phone */}
+      {/* 2. at the site: the phone held up to the finished panel */}
       <Panel step={m.step2}>
-        <div className="mx-auto w-full max-w-[300px] rounded-[2.4rem] border-[9px] border-[#1b2433] bg-[#f4f7fb] shadow-2xl">
-          <div className="relative overflow-hidden rounded-[1.9rem] px-3 pb-4 pt-8">
-            <div className="absolute left-1/2 top-1.5 h-4 w-20 -translate-x-1/2 rounded-full bg-[#1b2433]" />
-            <div className="motion-safe:animate-[ct-drop_0.7s_ease-out_both] rounded-2xl border border-brand-200 bg-white p-2.5 shadow-lg">
+        <div className="relative overflow-hidden rounded-3xl shadow-2xl ring-1 ring-black/5">
+          <img src="/marketing/site-panel.webp" alt="" className="absolute inset-0 size-full scale-105 object-cover blur-[2px] brightness-[.8]" />
+          <div className="relative flex min-h-[470px] flex-col items-center px-4 pb-6 pt-4">
+            {/* the alert that started it */}
+            <div className="motion-safe:animate-[ct-drop_0.7s_ease-out_both] w-full max-w-[290px] rounded-2xl bg-white/95 p-2.5 shadow-lg backdrop-blur">
               <div className="flex items-center gap-1.5 text-[10.5px] text-muted">
                 <img src="/chefotech-logo.png" alt="" className="h-3 w-auto" /> ChefoTrack Field · 10:15 AM
               </div>
-              <p className="mt-1 line-clamp-2 text-[12.5px] font-bold leading-snug text-ink">{m.notifTitle}</p>
-              <p className="text-[11px] text-danger-600">{m.notifBody}</p>
+              <p className="mt-1 line-clamp-2 text-[12px] font-bold leading-snug text-ink">{m.notifTitle}</p>
+              <p className="text-[10.5px] text-danger-600">{m.notifBody}</p>
             </div>
-            <div className="mt-3 rounded-2xl border border-line bg-white p-3">
-              <p className="text-[13.5px] font-bold leading-snug">{m.taskTitle}</p>
-              <p className="mt-0.5 text-[10.5px] text-muted">{m.givenBy}</p>
-              <p className="mt-2 text-[11px] font-semibold text-ink">{m.toFinish}</p>
-              <ul className="mt-1 space-y-0.5 text-[11px] text-muted">
-                <li>• {m.point1}</li>
-                <li>• {m.point2}</li>
-              </ul>
-            </div>
-            {/* the in-app camera, photographing the finished panel */}
-            <div className="mt-2.5 overflow-hidden rounded-2xl bg-black">
-              <div className="flex items-center justify-between px-3 py-1.5 text-[10.5px] font-semibold text-white">
-                <span>{m.photos}</span>
-                <Camera className="size-3.5" />
-              </div>
-              <div className="relative aspect-[4/3]">
-                <img src={PROOF[1]} alt="" className="absolute inset-0 size-full object-cover" />
-                {/* focus box */}
-                <div className="absolute left-1/2 top-1/2 size-16 -translate-x-1/2 -translate-y-1/2 motion-safe:animate-[ct-focus_2.4s_ease-in-out_infinite] rounded border-2 border-amber-300/90" />
-                {/* stamp the app writes on each photo */}
-                <div className="absolute bottom-1.5 left-1.5 rounded bg-black/55 px-1.5 py-1 text-[8.5px] leading-tight text-white">
-                  <p>27 Dec 2026 · 4:29 PM</p>
-                  <p>{m.place.split(" · ")[0]}</p>
+
+            {/* phone in hand, camera open */}
+            <div className="mt-4 w-[230px] -rotate-[4deg] rounded-[2rem] border-[8px] border-[#1b2433] bg-black shadow-[0_30px_60px_-15px_rgba(0,0,0,.6)]">
+              <div className="relative overflow-hidden rounded-[1.5rem]">
+                <div className="flex items-center justify-between bg-black px-3 pb-1.5 pt-3 text-[10px] font-semibold text-white">
+                  <span className="truncate pr-2">{m.photos}</span>
+                  <Camera className="size-3.5 shrink-0" />
                 </div>
-                <div className="pointer-events-none absolute inset-0 bg-white motion-safe:animate-[ct-flash_2.4s_ease-out_infinite]" />
-              </div>
-              <div className="flex items-center justify-between px-3 py-2.5">
-                <div className="flex gap-1">
-                  {[PROOF[0], PROOF[2]].map((src) => (
-                    <img key={src} src={src} alt="" className="size-8 rounded-md border border-white/40 object-cover" />
-                  ))}
+                <div className="relative aspect-[3/4]">
+                  <img src="/marketing/site-viewfinder.webp" alt="" className="absolute inset-0 size-full object-cover" />
+                  <div className="absolute inset-0 grid grid-cols-3 grid-rows-3">
+                    {Array.from({ length: 9 }).map((_, i) => (
+                      <span key={i} className="border-[0.5px] border-white/25" />
+                    ))}
+                  </div>
+                  <div className="absolute left-1/2 top-1/2 size-14 -translate-x-1/2 -translate-y-1/2 motion-safe:animate-[ct-focus_2.4s_ease-in-out_infinite] rounded border-2 border-amber-300/90" />
+                  <div className="absolute bottom-1.5 left-1.5 rounded bg-black/55 px-1.5 py-1 text-[8.5px] leading-tight text-white">
+                    <p>27 Dec 2026 · 4:29 PM</p>
+                    <p>{m.place.split(" · ")[0]}</p>
+                  </div>
+                  <div className="pointer-events-none absolute inset-0 bg-white motion-safe:animate-[ct-flash_2.4s_ease-out_infinite]" />
                 </div>
-                <span className="grid size-11 place-items-center rounded-full border-[3px] border-white">
-                  <span className="size-8 rounded-full bg-white" />
-                </span>
-                <span className="w-[68px] text-right text-[10px] font-semibold text-white/90">{m.submit} ›</span>
+                <div className="flex items-center justify-between bg-black px-3 py-2.5">
+                  <div className="flex gap-1">
+                    {[PROOF[0], PROOF[1]].map((src) => (
+                      <img key={src} src={src} alt="" className="size-7 rounded-md border border-white/40 object-cover" />
+                    ))}
+                  </div>
+                  <span className="grid size-10 place-items-center rounded-full border-[3px] border-white">
+                    <span className="size-7 rounded-full bg-white" />
+                  </span>
+                  <span className="w-[58px] text-right text-[9.5px] font-semibold leading-tight text-white/90">{m.submit} ›</span>
+                </div>
               </div>
             </div>
-            <p className="mt-1.5 px-1 text-[10px] text-muted">{m.camera}</p>
+            <p className="mt-4 rounded-full bg-black/55 px-3 py-1 text-center text-[11px] font-medium text-white">{m.camera}</p>
           </div>
         </div>
       </Panel>
