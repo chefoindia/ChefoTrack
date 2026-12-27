@@ -499,6 +499,7 @@ function SectionEditor({ s, set, variables }: { s: Section; set: SetD; variables
         <>
           <Field label="Letterhead style" htmlFor={`${s.id}-variant`}>
             <Select id={`${s.id}-variant`} value={String(o.variant ?? "classic")} onChange={(e) => opt("variant", e.target.value)}>
+              <option value="formal">Formal: black and white, double rule</option>
               <option value="classic">Classic: logo left, details beside it</option>
               <option value="band">Colour band across the top</option>
               <option value="centered">Centred</option>
@@ -515,6 +516,7 @@ function SectionEditor({ s, set, variables }: { s: Section; set: SetD; variables
         <>
           {text("text", "Title", "For example TAX INVOICE or ESTIMATE")}
           {flag("showStatus", "Show status (Draft, Paid…)")}
+          {text("copyLabel", "Copy label (optional)", "For example Original for recipient")}
         </>
       )}
       {s.type === "meta" && (

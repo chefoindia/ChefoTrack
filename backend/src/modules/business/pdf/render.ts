@@ -72,6 +72,8 @@ interface Ctx {
   base: number;
   images: { logo: Buffer | null; signature: Buffer | null; stamp: Buffer | null };
   qr: Buffer | null;
+  /** The formal (black and white) letterhead: outlined boxes instead of tinted fills. */
+  formal: boolean;
 }
 
 function newPage(c: Ctx) {
@@ -152,6 +154,27 @@ function header(c: Ctx, s: Section) {
     return;
   }
 
+  if (variant === "formal") {
+    // Letterhead: logo left, the company beside it, a double rule underneath.
+    const top = c.y;
+    const tx = logo ? c.x + lw + 16 : c.x;
+    const tw = c.x + c.w - tx;
+    if (logo) {
+      try {
+        c.doc.image(logo, c.x, top, { width: lw, height: lh });
+      } catch {
+        /* skip */
+      }
+    }
+    let y = text(c, name.toUpperCase(), tx, top + (logo ? 2 : 0), tw, { font: c.f.bold, size: nameSize * 0.92, color: c.d.colors.text });
+    y = text(c, lines.join("\n"), tx, y + 3, tw, { size: fs(c, s, 0.9), color: c.d.colors.muted, lineGap: 1.5 });
+    y = Math.max(y, logo ? top + lh : y);
+    hline(c, y + 8, c.d.colors.text, 1.6);
+    hline(c, y + 11, c.d.colors.text, 0.5);
+    c.y = y + 13;
+    return;
+  }
+
   if (variant === "centered") {
     let y = c.y;
     if (logo) {
@@ -207,7 +230,8 @@ function header(c: Ctx, s: Section) {
 }
 
 function title(c: Ctx, s: Section) {
-  const o = s.options as { text?: string; showStatus?: boolean };
+  const o = s.options as { text?: string; showStatus?: boolean; copyLabel?: string };
+  if (c.formal) return formalTitle(c, s, o);
   const size = fs(c, s, 1.7);
   ensure(c, size + 10);
   const align = s.style?.align ?? "left";
@@ -222,6 +246,29 @@ function title(c: Ctx, s: Section) {
   }
   const y = text(c, label, c.x, c.y, c.w, { font: c.f.bold, size, color: s.style?.color ?? c.d.colors.primary, align });
   c.y = y + 2;
+}
+
+/** Formal title: centred, with an outlined status at the left and the copy label ("Original for recipient") at the right. */
+function formalTitle(c: Ctx, s: Section, o: { text?: string; showStatus?: boolean; copyLabel?: string }) {
+  const size = fs(c, s, 1.45);
+  ensure(c, size + 12);
+  const label = fillVars(o.text || c.v.title, c.v.vars);
+  const align = s.style?.align ?? "center";
+  const y0 = c.y;
+  const small = c.base * 0.8;
+  const copy = o.copyLabel ? fillVars(o.copyLabel, c.v.vars).toUpperCase() : "";
+  if (copy) text(c, copy, c.x + c.w * 0.6, y0 + (size - small) / 2, c.w * 0.4, { size: small, color: c.d.colors.muted, align: "right" });
+  const chip = o.showStatus !== false ? c.v.statusLabel : "";
+  if (chip) {
+    c.doc.font(c.f.bold).fontSize(small);
+    const cw = c.doc.widthOfString(chip.toUpperCase()) + 12;
+    const cx = align === "left" || copy ? c.x : c.x + c.w - cw;
+    const col = c.v.statusColor ?? c.d.colors.text;
+    c.doc.rect(cx, y0 + (size - small) / 2 - 3, cw, small + 6).lineWidth(0.9).strokeColor(col).stroke();
+    text(c, chip.toUpperCase(), cx, y0 + (size - small) / 2, cw, { font: c.f.bold, size: small, color: col, align: "center" });
+  }
+  const y = text(c, label.toUpperCase(), c.x + c.w * 0.2, y0, c.w * 0.6, { font: c.f.bold, size, color: s.style?.color ?? c.d.colors.text, align });
+  c.y = y + 6;
 }
 
 function meta(c: Ctx, s: Section) {
@@ -245,7 +292,8 @@ function meta(c: Ctx, s: Section) {
     }
     return;
   }
-  const cols = c.w > 420 ? 4 : 3;
+  // Fewer details than columns share the width, so a single long value does not wrap in a narrow cell.
+  const cols = Math.min(c.w > 420 ? 4 : 3, rows.length);
   const cw = c.w / cols;
   const box = o.layout === "box" || c.d.table.style === "boxed";
   for (let i = 0; i < rows.length; i += cols) {
@@ -286,6 +334,22 @@ function parties(c: Ctx, s: Section) {
   ensure(c, est);
   const top = c.y;
   let maxY = top;
+  if (c.formal) {
+    // Outlined boxes with a grey heading strip.
+    const head = size * 0.8 + 8;
+    const bodyH = Math.max(...blocks.map((b) => heightOf(c, [b.name, ...b.lines.filter(Boolean)].join("\n"), w - 16, c.f.regular, size) + size * 0.3)) + 12;
+    blocks.forEach((b, i) => {
+      const x = c.x + i * (w + gap);
+      c.doc.rect(x, top, w, head).fill(c.d.colors.tableHeaderBg);
+      c.doc.rect(x, top, w, head + bodyH).lineWidth(0.6).strokeColor(c.d.colors.border).stroke();
+      text(c, b.title.toUpperCase(), x + 8, top + 4, w - 16, { font: c.f.bold, size: size * 0.8, color: c.d.colors.text });
+      let yy = text(c, b.name, x + 8, top + head + 5, w - 16, { font: c.f.bold, size: size * 1.05 });
+      yy = text(c, b.lines.filter(Boolean).join("\n"), x + 8, yy + 1, w - 16, { size, color: c.d.colors.text });
+      maxY = Math.max(maxY, yy);
+    });
+    c.y = Math.max(maxY + 6, top + head + bodyH);
+    return;
+  }
   blocks.forEach((b, i) => {
     const x = c.x + i * (w + gap);
     if (c.d.table.style !== "minimal") c.doc.roundedRect(x, top, w, est, 3).fill(c.d.colors.stripe);
@@ -394,6 +458,25 @@ function rowsBlock(c: Ctx, s: Section, rows: { label: string; value: string; str
   const size = fs(c, s);
   const w = Math.max(200, c.w * widthPct);
   const x = s.style?.align === "left" ? c.x : c.x + c.w - w;
+  if (c.formal) {
+    // A small boxed table: every row ruled, the total in bold on grey between double rules.
+    for (const r of rows) {
+      const f = r.strong ? c.f.bold : c.f.regular;
+      const sz = r.strong ? size * 1.05 : size;
+      // A long label ("Advance on acceptance (50%)") wraps inside its cell and the row grows to hold it.
+      const lh = Math.max(heightOf(c, r.label, w * 0.55 - 10, f, sz), heightOf(c, r.value, w * 0.45 - 10, f, sz));
+      const h = lh + (r.strong ? 10 : 8);
+      ensure(c, h);
+      if (r.strong) c.doc.rect(x, c.y, w, h).fill(c.d.colors.tableHeaderBg);
+      c.doc.rect(x, c.y, w, h).lineWidth(0.5).strokeColor(c.d.colors.border).stroke();
+      c.doc.moveTo(x + w * 0.55, c.y).lineTo(x + w * 0.55, c.y + h).lineWidth(0.5).strokeColor(c.d.colors.border).stroke();
+      text(c, r.label, x + 6, c.y + (h - lh) / 2, w * 0.55 - 10, { font: f, size: sz, color: r.strong ? c.d.colors.text : c.d.colors.muted });
+      text(c, r.value, x + w * 0.55 + 4, c.y + (h - lh) / 2, w * 0.45 - 10, { font: f, size: sz, align: "right" });
+      if (r.strong) hline(c, c.y + h + 1.5, c.d.colors.text, 0.5, x, x + w);
+      c.y += h + (r.strong ? 2 : 0);
+    }
+    return;
+  }
   for (const r of rows) {
     const h = size + 8;
     ensure(c, h);
@@ -483,12 +566,15 @@ function receiptDetails(c: Ctx, s: Section) {
   const r = c.v.receipt;
   if (!r) return;
   const size = fs(c, s);
-  const h = size * 4.4;
+  const detail = [`Paid by ${r.method}`, r.reference && `Ref: ${r.reference}`, `On ${r.date}`].filter(Boolean).join("\n");
+  // Tall enough for the amount on the left and the three lines on the right.
+  const h = Math.max(size * 4.4, heightOf(c, detail, c.w / 2 - 12, c.f.regular, size) + 20);
   ensure(c, h + 10);
-  c.doc.roundedRect(c.x, c.y, c.w, h, 4).fill(c.d.colors.stripe);
+  if (c.formal) c.doc.rect(c.x, c.y, c.w, h).lineWidth(0.8).strokeColor(c.d.colors.border).stroke();
+  else c.doc.roundedRect(c.x, c.y, c.w, h, 4).fill(c.d.colors.stripe);
   text(c, "AMOUNT RECEIVED", c.x + 12, c.y + 9, c.w / 2, { font: c.f.bold, size: size * 0.85, color: c.d.colors.muted });
   text(c, r.amount, c.x + 12, c.y + 9 + size * 1.2, c.w / 2, { font: c.f.bold, size: size * 2, color: c.d.colors.primary });
-  text(c, [`Paid by ${r.method}`, r.reference && `Ref: ${r.reference}`, `On ${r.date}`].filter(Boolean).join("\n"), c.x + c.w / 2, c.y + 9, c.w / 2 - 12, { size, align: "right" });
+  text(c, detail, c.x + c.w / 2, c.y + 9, c.w / 2 - 12, { size, align: "right" });
   c.y += h + 10;
   if (r.allocations.length) {
     caption(c, s, "Applied to");
@@ -674,6 +760,7 @@ export async function renderPdf(design: Design, view: DocView): Promise<Buffer> 
       base: design.baseSize,
       images: { logo, signature: sig, stamp },
       qr: qrBuf,
+      formal: design.sections.some((s) => s.type === "header" && s.enabled && (s.options as { variant?: string }).variant === "formal"),
     };
     try {
       for (const s of design.sections) {

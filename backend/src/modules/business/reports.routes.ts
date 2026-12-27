@@ -245,8 +245,8 @@ async function build(type: BizReport, companyId: Types.ObjectId, q: RQ): Promise
         columns: [
           { key: "number", label: "Invoice", width: 14 },
           { key: "date", label: "Date", width: 10 },
-          { key: "customer", label: "Customer", width: 22 },
-          { key: "gstin", label: "GSTIN", width: 15 },
+          { key: "customer", label: "Customer", width: 19 },
+          { key: "gstin", label: "GSTIN", width: 18 },
           { key: "place", label: "POS", width: 5 },
           { key: "taxable", label: "Taxable", width: 11 },
           { key: "cgst", label: "CGST", width: 9 },
@@ -270,7 +270,7 @@ async function build(type: BizReport, companyId: Types.ObjectId, q: RQ): Promise
           total: rupees(r.totals?.grandTotal ?? 0),
           paid: rupees(r.amountPaid ?? 0),
           balance: rupees(r.status === "cancelled" ? 0 : r.balance ?? 0),
-          status: displayStatus(r, day),
+          status: ((x: string) => x.charAt(0).toUpperCase() + x.slice(1).replace(/_/g, " "))(displayStatus(r, day)),
         })),
         summary: [
           { label: "Invoices", value: String(live.length) },
@@ -400,9 +400,9 @@ async function build(type: BizReport, companyId: Types.ObjectId, q: RQ): Promise
         title,
         money: ["invoiced", "credited", "received", "refunded", "outstanding", "overdue"],
         columns: [
-          { key: "customer", label: "Customer", width: 24 },
+          { key: "customer", label: "Customer", width: 21 },
           { key: "phone", label: "Phone", width: 12 },
-          { key: "gstin", label: "GSTIN", width: 15 },
+          { key: "gstin", label: "GSTIN", width: 18 },
           { key: "invoices", label: "Invoices", width: 8 },
           { key: "invoiced", label: "Invoiced", width: 12 },
           { key: "credited", label: "Credited", width: 10 },

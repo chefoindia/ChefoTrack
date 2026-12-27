@@ -189,6 +189,15 @@ function body(t: DocType, opts: { compact?: boolean } = {}): Section[] {
 type Look = Pick<Design, "font" | "baseSize" | "colors"> & { table: Design["table"]["style"]; header: string; margins?: number; footer?: string };
 
 const LOOKS: Record<string, Look> = {
+  /* The default: a formal business document. White page, black type, grey rules,
+     boxed tables with a light grey head, no coloured bands or fills. */
+  formal: {
+    font: "Helvetica",
+    baseSize: 9,
+    colors: { primary: "#111111", accent: "#111111", text: "#111111", muted: "#555555", border: "#A6A6A6", tableHeaderBg: "#EDEDED", tableHeaderText: "#111111", stripe: "#F6F6F6", pageBg: "#FFFFFF" },
+    table: "boxed",
+    header: "formal",
+  },
   classic: {
     font: "Times",
     baseSize: 9.5,
@@ -248,8 +257,9 @@ function make(t: DocType, look: Look, opts: { columns?: Partial<Record<ItemColum
     watermark: { show: true, text: "" },
     sections: [
       sec("header", { variant: look.header, showAddress: true, showGstin: true, showContact: true }),
-      sec("title", { text: docTitle(t), showStatus: true }, { marginTop: look.header === "band" ? 4 : 10 }),
-      ...body(t, { compact: opts.compact }),
+      sec("title", { text: docTitle(t), showStatus: true, ...(t === "invoice" && look.header === "formal" ? { copyLabel: "Original for recipient" } : {}) }, { marginTop: look.header === "band" ? 4 : 10, ...(look.header === "formal" ? { align: "center" as const } : {}) }),
+      // The formal look shows a report's details in the same boxed grid as every other document.
+      ...body(t, { compact: opts.compact }).map((x) => (look.header === "formal" && t === "report" && x.type === "meta" ? { ...x, options: { ...x.options, layout: "grid" } } : x)),
       sec("footer", { text: look.footer ?? "{{company_name}} · {{company_phone}} · {{company_email}}" }),
     ],
   };
@@ -265,6 +275,7 @@ export interface Preset {
 /** The ready-made designs, per document type. The first of each list is the default. */
 export const PRESETS: Record<DocType, Preset[]> = {
   quotation: [
+    { key: "formal", name: "Formal", description: "Black and white letterhead, boxed table, grey rules. Formal and print-ready.", design: () => make("quotation", LOOKS.formal) },
     { key: "classic_corporate", name: "Classic Corporate", description: "Serif type, navy and gold, boxed table. Formal and traditional.", design: () => make("quotation", LOOKS.classic) },
     { key: "modern_business", name: "Modern Business", description: "Blue band header, striped rows, clean sans-serif.", design: () => make("quotation", LOOKS.modern) },
     { key: "minimal_professional", name: "Minimal Professional", description: "Black and white, lots of space, hairline rules.", design: () => make("quotation", LOOKS.minimal, { columns: { hsnSac: false } }) },
@@ -275,20 +286,34 @@ export const PRESETS: Record<DocType, Preset[]> = {
     } },
   ],
   invoice: [
-    { key: "standard_tax", name: "Standard Tax Invoice", description: "Everything a GST tax invoice needs: GSTIN, place of supply, SAC, tax summary.", design: () => make("invoice", LOOKS.modern, { columns: { taxable: true } }) },
+    { key: "formal_tax", name: "Formal Tax Invoice", description: "Black and white GST tax invoice: letterhead, boxed table, taxable value, tax summary, \"Original for recipient\".", design: () => make("invoice", LOOKS.formal, { columns: { taxable: true } }) },
+    { key: "standard_tax", name: "Modern Blue Tax Invoice", description: "Blue band header, striped rows. Everything a GST tax invoice needs.", design: () => make("invoice", LOOKS.modern, { columns: { taxable: true } }) },
     { key: "classic_corporate", name: "Classic Corporate Invoice", description: "Serif letterhead, boxed table, navy and gold.", design: () => make("invoice", LOOKS.classic) },
     { key: "modern_minimal", name: "Modern Minimal Invoice", description: "Quiet black and white with hairline rules.", design: () => make("invoice", LOOKS.minimal, { columns: { hsnSac: false } }) },
     { key: "detailed_service", name: "Detailed Service Invoice", description: "Every column: discount, taxable value, tax per line.", design: () => make("invoice", LOOKS.detailed, { columns: { discount: true, taxable: true, tax: true } }) },
   ],
   receipt: [
-    { key: "standard", name: "Standard Payment Receipt", description: "Amount, method and the invoices it paid.", design: () => make("receipt", LOOKS.modern) },
+    { key: "formal", name: "Formal Payment Receipt", description: "Black and white: amount, method and the invoices it paid.", design: () => make("receipt", LOOKS.formal) },
+    { key: "standard", name: "Modern Blue Receipt", description: "Blue band header. Amount, method and the invoices it paid.", design: () => make("receipt", LOOKS.modern) },
     { key: "corporate", name: "Corporate Receipt", description: "Serif letterhead in navy and gold.", design: () => make("receipt", LOOKS.classic) },
     { key: "compact", name: "Compact Receipt", description: "Half-page A5, quick to print.", design: () => make("receipt", LOOKS.compact, { compact: true, pageSize: "A5" }) },
   ],
-  work_order: [{ key: "standard", name: "Standard Work Order", description: "Job sheet with quoted and actual quantities and signatures.", design: () => make("work_order", LOOKS.modern, { columns: { hsnSac: false, taxRate: false } }) }],
-  credit_note: [{ key: "standard", name: "Standard Credit Note", description: "The invoice it corrects, the reason, and the GST reversed.", design: () => make("credit_note", LOOKS.modern) }],
-  statement: [{ key: "standard", name: "Customer Statement", description: "Invoices, payments and credits with a running balance.", design: () => make("statement", LOOKS.modern) }],
-  report: [{ key: "standard", name: "Financial Report", description: "Landscape table with your letterhead.", design: () => make("report", LOOKS.modern) }],
+  work_order: [
+    { key: "formal", name: "Formal Work Order", description: "Black and white job sheet with quoted and actual quantities and signatures.", design: () => make("work_order", LOOKS.formal, { columns: { hsnSac: false, taxRate: false } }) },
+    { key: "standard", name: "Modern Blue Work Order", description: "Blue band header job sheet.", design: () => make("work_order", LOOKS.modern, { columns: { hsnSac: false, taxRate: false } }) },
+  ],
+  credit_note: [
+    { key: "formal", name: "Formal Credit Note", description: "Black and white: the invoice it corrects, the reason, and the GST reversed.", design: () => make("credit_note", LOOKS.formal) },
+    { key: "standard", name: "Modern Blue Credit Note", description: "Blue band header.", design: () => make("credit_note", LOOKS.modern) },
+  ],
+  statement: [
+    { key: "formal", name: "Formal Statement", description: "Black and white statement of account with a running balance.", design: () => make("statement", LOOKS.formal) },
+    { key: "standard", name: "Modern Blue Statement", description: "Blue band header.", design: () => make("statement", LOOKS.modern) },
+  ],
+  report: [
+    { key: "formal", name: "Formal Report", description: "Black and white landscape table with your letterhead.", design: () => make("report", LOOKS.formal) },
+    { key: "standard", name: "Modern Blue Report", description: "Blue band header.", design: () => make("report", LOOKS.modern) },
+  ],
 };
 
 export const presetDesign = (t: DocType, key?: string | null): Design => (PRESETS[t].find((p) => p.key === key) ?? PRESETS[t][0]).design();
