@@ -48,6 +48,7 @@ import { GuidedShot } from "./guided-shot";
 import { TOURS, type LaptopFeature, type Tour } from "./tours";
 import { AppPhone, type PhoneFeature } from "./app-phone";
 import { TasksSpotlight } from "./tasks-spotlight";
+import { BillingSpotlight } from "./billing-spotlight";
 import { ADDRESS, COPY, LANGS, PHONE2_DISPLAY, PHONE2_TEL, PHONE_DISPLAY, PHONE_TEL, SUPPORT_EMAIL, WHATSAPP, type Copy, type FeatureKey, type Lang } from "./copy";
 
 const SHOT = "/marketing/screens";
@@ -206,6 +207,9 @@ export function Landing() {
 
         {/* ---------- NEW: task assign ---------- */}
         <TasksSpotlight lang={lang} />
+
+        {/* ---------- optional module: quotation & billing ---------- */}
+        <BillingSpotlight lang={lang} />
 
         {/* ---------- features ---------- */}
         <section id="features" className="scroll-mt-20 py-16 sm:py-24">

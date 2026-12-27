@@ -16,6 +16,20 @@ reviewed: 2026-12-27
 
 This guide shows how to add an office, branch, customer location or site as a work zone, and how to change or remove it later.
 
+```video
+title: Create a work zone
+src: /docs-assets/video/create-zone.mp4
+captions: /docs-assets/video/create-zone.vtt
+poster: /docs-assets/video/create-zone.webp
+duration: 0:32
+transcript: Open Zones and click New zone.
+Click the map where the site is. A pin and a circle appear.
+Give the zone a name and choose its type.
+Set the radius: how far from the pin still counts as inside.
+Click Create zone. Assign employees to it from their profile.
+The new zone is on the list and on the map.
+```
+
 ## What it does
 
 A zone is a circle with a name, a type, a centre and a radius. Once saved, ChefoTrack uses it to stamp check-ins, record entry and exit, and (optionally) allow check-in only from inside it.

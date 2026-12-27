@@ -49,7 +49,8 @@ function videoEmbed(src: string) {
 
 function renderVideo(text: string) {
   const v = keyValues(text);
-  if (!v.src || !/^https:\/\//.test(v.src)) return "";
+  // Hosted players over https, or ChefoTrack's own clips under /docs-assets/.
+  if (!v.src || !/^(https:\/\/|\/docs-assets\/)/.test(v.src)) return "";
   const title = esc(v.title || "Video tutorial");
   const meta = `<div class="doc-video-meta"><span class="doc-video-title">${title}</span>${v.duration ? `<span class="doc-video-duration">${esc(v.duration)}</span>` : ""}</div>`;
   const embed = videoEmbed(v.src);

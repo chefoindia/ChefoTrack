@@ -16,6 +16,19 @@ reviewed: 2026-12-27
 
 This article shows how to record money a customer has paid you, and how ChefoTrack decides whether it counts yet.
 
+```video
+title: Record a payment from a customer
+src: /docs-assets/video/record-payment.mp4
+captions: /docs-assets/video/record-payment.vtt
+poster: /docs-assets/video/record-payment.webp
+duration: 0:33
+transcript: Business → Payments → Record payment.
+Choose the customer. Their unpaid invoices are listed.
+Enter the amount, date and how they paid.
+Money is first recorded as pending, until you confirm it has arrived.
+Confirm it when the money is in your bank. The receipt is numbered then.
+```
+
 ## What it does
 
 A payment record says: this customer paid this amount, on this date, by this method, with this reference. Each payment gets a number such as `PAY-2026-0042`.

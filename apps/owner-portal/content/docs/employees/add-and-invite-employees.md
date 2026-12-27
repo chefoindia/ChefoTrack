@@ -16,6 +16,20 @@ reviewed: 2026-12-27
 
 This article shows how to add a new employee to ChefoTrack, share their invitation link, and what the employee does on their phone to start using ChefoTrack Field.
 
+```video
+title: Add an employee and send the invitation
+src: /docs-assets/video/add-employee.mp4
+captions: /docs-assets/video/add-employee.vtt
+poster: /docs-assets/video/add-employee.webp
+duration: 0:31
+transcript: Open Employees and click Add employee.
+Type the person's name and an employee ID.
+Add their mobile number (and e-mail, if they have one).
+Choose a department and shift. Empty shift means the company's default.
+Click Add employee. ChefoTrack makes the invitation.
+Share the invitation link on WhatsApp, or copy the message.
+```
+
 ## What it does
 
 Adding an employee creates two things at once:

@@ -16,6 +16,18 @@ reviewed: 2026-12-27
 
 Leave requests from ChefoTrack Field arrive on the **Leaves** page of the owner portal. This article shows how to decide them and where to find leave history.
 
+```video
+title: Approve a leave request
+src: /docs-assets/video/approve-leave.mp4
+captions: /docs-assets/video/approve-leave.vtt
+poster: /docs-assets/video/approve-leave.webp
+duration: 0:21
+transcript: Leave requests from the app wait under Leaves → Pending.
+Check the dates, the type and the reason.
+Click Approve. The employee is told on their phone.
+Approved days count as leave in attendance and reports.
+```
+
 ## What it does
 
 - Lists every leave request with filters **Pending**, **Approved**, **Rejected**, **Cancelled** and **All**, and by employee.

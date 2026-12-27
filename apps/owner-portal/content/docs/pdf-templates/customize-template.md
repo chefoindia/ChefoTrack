@@ -16,6 +16,18 @@ reviewed: 2026-12-27
 
 This article walks through the document designer: changing sections, look, columns and page settings, checking the live preview, and publishing so new PDFs use your changes.
 
+```video
+title: Change how your PDFs look
+src: /docs-assets/video/pdf-design.mp4
+captions: /docs-assets/video/pdf-design.vtt
+poster: /docs-assets/video/pdf-design.webp
+duration: 0:29
+transcript: Business → Document designs. Each document type has its own designs.
+Start from a ready style: Formal, Classic, Modern, Minimal or Elegant.
+Change colours, fonts, sections and wording; the preview is the real PDF.
+Publish when you are happy. Earlier versions are kept, so you can go back.
+```
+
 ## What it does
 
 The designer edits one design (template) of one document type. Changes are made on a working copy. Nothing prints with your changes until you click **Publish**. Each publish is a new **version**; the last 30 are kept and any of them can be restored.

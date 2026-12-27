@@ -16,6 +16,19 @@ reviewed: 2026-12-27
 
 When the customer approves a quotation, the next step is the work order: the job your team will carry out. This article shows how to make it from the quotation and what is copied.
 
+```video
+title: Turn an approved quotation into a work order
+src: /docs-assets/video/quotation-to-work-order.mp4
+captions: /docs-assets/video/quotation-to-work-order.vtt
+poster: /docs-assets/video/quotation-to-work-order.webp
+duration: 0:39
+transcript: Open the quotation the customer agreed to.
+Record how the customer approved: link, WhatsApp, e-mail or signature.
+Now click Make work order: the services are copied to the job.
+Pick the start date and the team, then create it.
+When the work is done, make the GST invoice from the work order.
+```
+
 ## What it does
 
 **Make work order** on an approved quotation creates a new work order that:

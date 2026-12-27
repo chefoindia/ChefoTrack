@@ -16,6 +16,20 @@ reviewed: 2026-12-27
 
 This article shows how to make a quotation: choose the customer and site, add the services, set discounts, GST, validity, advance and terms, and save it as a draft ready to send.
 
+```video
+title: Create a quotation
+src: /docs-assets/video/create-quotation.mp4
+captions: /docs-assets/video/create-quotation.vtt
+poster: /docs-assets/video/create-quotation.webp
+duration: 0:44
+transcript: Business → Quotations → New quotation. First, choose the customer.
+Give it a title the customer will recognise.
+Add the services: name, quantity, unit, rate and GST.
+Totals and GST are worked out as you type.
+Save the draft. Then send it, or share the approval link.
+The quotation has its number and is ready to send.
+```
+
 ## What it does
 
 The quotation editor builds a priced, GST-correct offer. While you type, the **Total** panel on the right shows the subtotal, discounts, other charges, CGST and SGST (or IGST), round off and total. When you save, the server works the figures out again with the same rules and stores them; those stored figures are what prints on the PDF and what the customer approves.

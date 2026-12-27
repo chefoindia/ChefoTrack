@@ -16,6 +16,19 @@ reviewed: 2026-12-27
 
 The **Live map** shows where each of your employees is right now — or, if no fresh position has arrived, where they were last seen and how long ago. This article explains every part of the page.
 
+```video
+title: See where your team is on the live map
+src: /docs-assets/video/live-map.mp4
+captions: /docs-assets/video/live-map.vtt
+poster: /docs-assets/video/live-map.webp
+duration: 0:27
+transcript: The Live map shows everyone who is checked in, updated as they move.
+The counts at the top filter the list: Live, Delayed, Last known, No location.
+Use the filters to find people on break, outside their zones or not checked in.
+Click a person to see their status, zone, battery and last update.
+Open Today's route for the full path of the day.
+```
+
 ## What it does
 
 - Shows a pin for every employee who has a recorded position.

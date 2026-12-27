@@ -113,12 +113,14 @@ e-mail **chefoindia25@gmail.com**. Never invent other contact details.
   `<!-- screenshot: /employees | Employees list with the Add employee button highlighted -->
 ![Screenshot of the Employees page in the ChefoTrack Owner portal](/docs-assets/portal/employees.webp "Employees — shown with an example company")`
   (the portal route, a bar, what the picture should show). Never link an image that does not exist.
-- Videos (only real recordings, added from the docs editor):
+- Videos (only real recordings): uploaded from the docs editor, or kept in the repo under
+  `public/docs-assets/video/` (the portal clips there are screen recordings of a made-up demo company):
   ```video
-  src: https://…/file.mp4 or a YouTube link
+  src: /docs-assets/video/file.mp4, https://…/file.mp4 or a YouTube link
   title: How to add an employee
   duration: 1:40
-  captions: https://…/file.vtt
+  captions: /docs-assets/video/file.vtt
+  poster: /docs-assets/video/file.webp
   transcript: One paragraph per step…
   ```
 - A diagram of a workflow, as a fenced `flow` block, one step per line (rendered as boxes and arrows):

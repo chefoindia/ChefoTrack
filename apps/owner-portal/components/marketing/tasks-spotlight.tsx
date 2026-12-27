@@ -1,7 +1,6 @@
 "use client";
 
-import { Bell, Camera, Check, ClipboardList, MapPin, Package, Receipt, RotateCcw, Send, Sparkles, Store, type LucideIcon } from "lucide-react";
-import { cn } from "@/lib/utils";
+import { Bell, Camera, Check, ClipboardList, MapPin, RotateCcw, Sparkles, type LucideIcon } from "lucide-react";
 import { COPY, PHONE_DISPLAY, PHONE_TEL, type Lang } from "./copy";
 
 const STEP_ICONS: LucideIcon[] = [ClipboardList, Bell, Camera, Check];
@@ -17,8 +16,8 @@ export function TasksSpotlight({ lang }: { lang: Lang }) {
       <div aria-hidden className="absolute -right-40 -top-40 size-[34rem] rounded-full bg-accent-100/70 blur-3xl" />
       <div aria-hidden className="absolute -left-40 bottom-0 size-[30rem] rounded-full bg-brand-100/60 blur-3xl" />
       <div className="relative mx-auto max-w-7xl px-4 sm:px-6">
-        <div className="grid items-center gap-12 lg:grid-cols-[1.05fr_1fr] lg:gap-16">
-          <div>
+        <div>
+          <div className="max-w-3xl">
             <div className="flex flex-wrap items-center gap-2">
               <span className="inline-flex items-center gap-1.5 rounded-full bg-accent-500 px-3 py-1 text-sm font-bold uppercase tracking-wide text-ink shadow-sm">
                 <Sparkles className="size-4" /> {t.badge}
@@ -29,8 +28,9 @@ export function TasksSpotlight({ lang }: { lang: Lang }) {
             </div>
             <h2 className="mt-5 text-3xl font-bold leading-tight tracking-tight sm:text-[2.6rem]">{t.title}</h2>
             <p className="mt-4 text-[17px] leading-relaxed text-muted">{t.sub}</p>
+          </div>
 
-            <ol className="mt-8 grid gap-3 sm:grid-cols-2">
+            <ol className="mt-8 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
               {t.steps.map((s, i) => {
                 const Icon = STEP_ICONS[i] ?? Check;
                 return (
@@ -49,9 +49,10 @@ export function TasksSpotlight({ lang }: { lang: Lang }) {
                 );
               })}
             </ol>
-          </div>
 
-          <TaskVisual lang={lang} />
+          <div className="mt-12">
+            <TaskVisual lang={lang} />
+          </div>
         </div>
 
         <div className="mt-12 rounded-3xl border border-line bg-white p-6 shadow-sm sm:p-8">
@@ -79,114 +80,155 @@ export function TasksSpotlight({ lang }: { lang: Lang }) {
   );
 }
 
-/* ---------------- the picture: phone with the alert and task list, and the owner's review card ---------------- */
+/* ---------------- the picture: the same task through all three steps ----------------
+   The proof photos are real photographs (crops of the site's banner photo), shown the way the
+   owner portal shows them: with the time each was taken. Wording follows the Android app. */
 
-const PHOTOS: { icon: LucideIcon; from: string; to: string }[] = [
-  { icon: Store, from: "#cfe0f7", to: "#8fb4e6" },
-  { icon: Package, from: "#f8e3b4", to: "#e8b75a" },
-  { icon: Receipt, from: "#d6efe2", to: "#86c9a5" },
-];
+const PROOF = ["/marketing/proof-1.webp", "/marketing/proof-2.webp", "/marketing/proof-3.webp"];
+const TIMES = ["4:21 PM", "4:24 PM", "4:29 PM"];
+const LABELS: Record<Lang, { title: string; priority: string; high: string }> = {
+  en: { title: "Title", priority: "Priority", high: "High" },
+  hi: { title: "टास्क का नाम", priority: "प्राथमिकता", high: "ऊँची" },
+  or: { title: "ଟାସ୍କର ନାମ", priority: "ପ୍ରାଥମିକତା", high: "ଉଚ୍ଚ" },
+};
 
 function TaskVisual({ lang }: { lang: Lang }) {
   const m = COPY[lang].tasks.mock;
+  const l = LABELS[lang];
   return (
-    <div className="relative mx-auto w-full max-w-[560px] pb-24 sm:pb-10">
-      {/* phone */}
-      <div className="relative ml-0 w-[78%] max-w-[330px] rounded-[2.6rem] border-[10px] border-[#1b2433] bg-[#f4f7fb] shadow-2xl sm:ml-4">
-        <div className="absolute left-1/2 top-2 h-5 w-24 -translate-x-1/2 rounded-full bg-[#1b2433]" />
-        <div className="overflow-hidden rounded-[2rem] px-3 pb-5 pt-10">
-          {/* heads-up notification */}
-          <div className="motion-safe:animate-[ct-drop_0.7s_ease-out_both] rounded-2xl border border-brand-200 bg-white p-3 shadow-lg shadow-brand-900/10">
-            <div className="flex items-center gap-2 text-[11px] text-muted">
-              <span className="grid size-5 place-items-center rounded-md bg-brand-600 text-white">
-                <ClipboardList className="size-3" />
-              </span>
-              ChefoTrack Field · now
-            </div>
-            <p className="mt-1.5 text-[13.5px] font-bold leading-snug text-ink">{m.notifTitle}</p>
-            <p className="text-[12px] text-danger-600">{m.notifBody}</p>
-            <span className="mt-2 inline-block rounded-lg bg-brand-50 px-2.5 py-1 text-[12px] font-semibold text-brand-700">{m.viewTask}</span>
+    <div className="grid items-start gap-6 lg:grid-cols-3 lg:gap-5">
+      {/* 1. owner assigns, in the portal */}
+      <Panel step={m.step1}>
+        <div className="rounded-2xl border border-line bg-white shadow-xl">
+          <div className="flex items-center gap-2 border-b border-line px-4 py-2.5 text-[11.5px] text-muted">
+            <img src="/chefotech-logo.png" alt="" className="h-4 w-auto" /> {m.portal}
           </div>
-
-          <p className="mt-5 px-1 text-[15px] font-bold text-ink">{m.appTitle}</p>
-          <div className="mt-2 space-y-2.5">
-            <PhoneTask title={m.taskTitle} due={m.due} fresh label={m.newBadge} view={m.view} />
-            <PhoneTask title={m.task2} due={m.due2} view={m.view} />
-          </div>
-
-          <div className="mt-3 rounded-2xl border border-line bg-white p-3">
-            <div className="flex items-center justify-between">
-              <p className="text-[12.5px] font-semibold text-ink">{m.photos}</p>
-              <span className="inline-flex items-center gap-1 rounded-full bg-ink px-2 py-0.5 text-[10.5px] font-semibold text-white">
-                <Camera className="size-3" /> {m.camera}
-              </span>
+          <div className="space-y-3 p-4">
+            <p className="text-[15px] font-bold">{m.newTask}</p>
+            <Field label={l.title} value={m.taskTitle} />
+            <Field label={m.assignTo} value={m.person} avatar="RS" />
+            <div className="grid grid-cols-2 gap-2">
+              <Field label={m.deadline} value={m.due} />
+              <Field label={l.priority} value={l.high} />
             </div>
-            <div className="mt-2 grid grid-cols-4 gap-1.5">
-              {PHOTOS.map((p, i) => (
-                <ProofTile key={i} {...p} small />
-              ))}
-              <div className="grid aspect-square place-items-center rounded-lg border-2 border-dashed border-brand-300 text-brand-600">
-                <Camera className="size-4" />
+            <div className="rounded-lg bg-brand-50 px-3 py-2 text-[12px] font-medium text-brand-700">
+              <Camera className="mr-1 inline size-3.5" /> {m.proofRule}
+            </div>
+            <div className="rounded-xl bg-brand-600 py-2 text-center text-[13px] font-semibold text-white">{m.assignBtn}</div>
+          </div>
+        </div>
+      </Panel>
+
+      {/* 2. staff phone */}
+      <Panel step={m.step2}>
+        <div className="mx-auto w-full max-w-[300px] rounded-[2.4rem] border-[9px] border-[#1b2433] bg-[#f4f7fb] shadow-2xl">
+          <div className="relative overflow-hidden rounded-[1.9rem] px-3 pb-4 pt-8">
+            <div className="absolute left-1/2 top-1.5 h-4 w-20 -translate-x-1/2 rounded-full bg-[#1b2433]" />
+            <div className="motion-safe:animate-[ct-drop_0.7s_ease-out_both] rounded-2xl border border-brand-200 bg-white p-2.5 shadow-lg">
+              <div className="flex items-center gap-1.5 text-[10.5px] text-muted">
+                <img src="/chefotech-logo.png" alt="" className="h-3 w-auto" /> ChefoTrack Field · 10:15 AM
+              </div>
+              <p className="mt-1 line-clamp-2 text-[12.5px] font-bold leading-snug text-ink">{m.notifTitle}</p>
+              <p className="text-[11px] text-danger-600">{m.notifBody}</p>
+            </div>
+            <div className="mt-3 rounded-2xl border border-line bg-white p-3">
+              <p className="text-[13.5px] font-bold leading-snug">{m.taskTitle}</p>
+              <p className="mt-0.5 text-[10.5px] text-muted">{m.givenBy}</p>
+              <p className="mt-2 text-[11px] font-semibold text-ink">{m.toFinish}</p>
+              <ul className="mt-1 space-y-0.5 text-[11px] text-muted">
+                <li>• {m.point1}</li>
+                <li>• {m.point2}</li>
+              </ul>
+            </div>
+            {/* the in-app camera, photographing the finished panel */}
+            <div className="mt-2.5 overflow-hidden rounded-2xl bg-black">
+              <div className="flex items-center justify-between px-3 py-1.5 text-[10.5px] font-semibold text-white">
+                <span>{m.photos}</span>
+                <Camera className="size-3.5" />
+              </div>
+              <div className="relative aspect-[4/3]">
+                <img src={PROOF[1]} alt="" className="absolute inset-0 size-full object-cover" />
+                {/* focus box */}
+                <div className="absolute left-1/2 top-1/2 size-16 -translate-x-1/2 -translate-y-1/2 motion-safe:animate-[ct-focus_2.4s_ease-in-out_infinite] rounded border-2 border-amber-300/90" />
+                {/* stamp the app writes on each photo */}
+                <div className="absolute bottom-1.5 left-1.5 rounded bg-black/55 px-1.5 py-1 text-[8.5px] leading-tight text-white">
+                  <p>27 Dec 2026 · 4:29 PM</p>
+                  <p>{m.place.split(" · ")[0]}</p>
+                </div>
+                <div className="pointer-events-none absolute inset-0 bg-white motion-safe:animate-[ct-flash_2.4s_ease-out_infinite]" />
+              </div>
+              <div className="flex items-center justify-between px-3 py-2.5">
+                <div className="flex gap-1">
+                  {[PROOF[0], PROOF[2]].map((src) => (
+                    <img key={src} src={src} alt="" className="size-8 rounded-md border border-white/40 object-cover" />
+                  ))}
+                </div>
+                <span className="grid size-11 place-items-center rounded-full border-[3px] border-white">
+                  <span className="size-8 rounded-full bg-white" />
+                </span>
+                <span className="w-[68px] text-right text-[10px] font-semibold text-white/90">{m.submit} ›</span>
               </div>
             </div>
-            <div className="mt-2.5 rounded-xl bg-brand-600 py-2 text-center text-[13px] font-semibold text-white">{m.submit}</div>
+            <p className="mt-1.5 px-1 text-[10px] text-muted">{m.camera}</p>
           </div>
         </div>
-      </div>
+      </Panel>
 
-      {/* owner's review card */}
-      <div className="absolute bottom-0 right-0 w-[66%] max-w-[330px] rounded-2xl border border-line bg-white p-4 shadow-2xl sm:bottom-6">
-        <div className="flex items-center justify-between gap-2">
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-50 px-2 py-0.5 text-[11px] font-semibold text-amber-700">
-            <span className="size-1.5 rounded-full bg-amber-500" /> {m.review}
-          </span>
-          <span className="font-mono text-[11px] text-muted">T-0007</span>
+      {/* 3. owner reviews */}
+      <Panel step={m.step3}>
+        <div className="rounded-2xl border border-line bg-white p-4 shadow-xl">
+          <div className="flex items-center justify-between gap-2">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-50 px-2 py-0.5 text-[11px] font-semibold text-amber-700">
+              <span className="size-1.5 rounded-full bg-amber-500" /> {m.review}
+            </span>
+            <span className="font-mono text-[11px] text-muted">TSK-0007</span>
+          </div>
+          <p className="mt-2 text-[14px] font-semibold leading-snug">{m.taskTitle}</p>
+          <p className="mt-0.5 text-[11.5px] text-muted">{m.submitted}</p>
+          <div className="mt-2.5 grid grid-cols-3 gap-1.5">
+            {PROOF.map((src, i) => (
+              <div key={src} className="relative overflow-hidden rounded-lg">
+                <img src={src} alt="" className="aspect-square w-full object-cover" />
+                <span className="absolute bottom-1 left-1 rounded bg-black/60 px-1 text-[9px] font-medium text-white">{TIMES[i]}</span>
+              </div>
+            ))}
+          </div>
+          <p className="mt-2 flex items-center gap-1 text-[11.5px] text-muted">
+            <MapPin className="size-3.5 shrink-0 text-brand-600" /> {m.place}
+          </p>
+          <p className="mt-2 rounded-lg bg-surface px-2.5 py-2 text-[12px] italic text-ink">{m.note}</p>
+          <div className="mt-3 grid grid-cols-2 gap-2">
+            <span className="inline-flex items-center justify-center gap-1 rounded-lg border border-line py-1.5 text-[12.5px] font-semibold text-ink">
+              <RotateCcw className="size-3.5" /> {m.sendBack}
+            </span>
+            <span className="inline-flex items-center justify-center gap-1 rounded-lg bg-emerald-600 py-1.5 text-[12.5px] font-semibold text-white">
+              <Check className="size-3.5" /> {m.approve}
+            </span>
+          </div>
         </div>
-        <p className="mt-2 line-clamp-2 text-[14px] font-semibold leading-snug">{m.taskTitle}</p>
-        <div className="mt-2.5 grid grid-cols-3 gap-1.5">
-          {PHOTOS.map((p, i) => (
-            <ProofTile key={i} {...p} time={`4:3${i + 1} PM`} />
-          ))}
-        </div>
-        <p className="mt-2 flex items-center gap-1 text-[11.5px] text-muted">
-          <MapPin className="size-3.5 text-brand-600" /> {m.place}
-        </p>
-        <div className="mt-3 grid grid-cols-2 gap-2">
-          <span className="inline-flex items-center justify-center gap-1 rounded-lg border border-line py-1.5 text-[12.5px] font-semibold text-ink">
-            <RotateCcw className="size-3.5" /> {m.sendBack}
-          </span>
-          <span className="inline-flex items-center justify-center gap-1 rounded-lg bg-emerald-600 py-1.5 text-[12.5px] font-semibold text-white">
-            <Check className="size-3.5" /> {m.approve}
-          </span>
-        </div>
-      </div>
-      <style>{`@keyframes ct-drop{from{opacity:0;transform:translateY(-14px)}to{opacity:1;transform:none}}`}</style>
+      </Panel>
+      <style>{`@keyframes ct-drop{from{opacity:0;transform:translateY(-14px)}to{opacity:1;transform:none}}@keyframes ct-focus{0%,60%{transform:translate(-50%,-50%) scale(1.25);opacity:.4}75%,100%{transform:translate(-50%,-50%) scale(1);opacity:1}}@keyframes ct-flash{0%,84%{opacity:0}88%{opacity:.85}100%{opacity:0}}`}</style>
     </div>
   );
 }
 
-function PhoneTask({ title, due, fresh, label, view }: { title: string; due: string; fresh?: boolean; label?: string; view: string }) {
+function Panel({ step, children }: { step: string; children: React.ReactNode }) {
   return (
-    <div className={cn("flex items-center gap-2 rounded-2xl border bg-white p-2.5", fresh ? "border-brand-500 ring-2 ring-brand-100" : "border-line")}>
-      <div className="min-w-0 flex-1">
-        <div className="flex items-center gap-1.5">
-          {fresh && <span className="rounded bg-brand-600 px-1.5 py-px text-[9.5px] font-bold text-white">{label}</span>}
-          <p className="truncate text-[12.5px] font-semibold text-ink">{title}</p>
-        </div>
-        <p className={cn("mt-0.5 text-[11px]", fresh ? "font-semibold text-danger-600" : "text-muted")}>{due}</p>
-      </div>
-      <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-brand-50 px-2.5 py-1 text-[11.5px] font-semibold text-brand-700">
-        {view} <Send className="size-3" />
-      </span>
+    <div aria-hidden>
+      <p className="mb-3 text-center text-[13px] font-bold uppercase tracking-wide text-brand-700">{step}</p>
+      {children}
     </div>
   );
 }
 
-function ProofTile({ icon: Icon, from, to, time, small }: { icon: LucideIcon; from: string; to: string; time?: string; small?: boolean }) {
+function Field({ label, value, avatar }: { label: string; value: string; avatar?: string }) {
   return (
-    <div className="relative aspect-square overflow-hidden rounded-lg" style={{ background: `linear-gradient(135deg, ${from}, ${to})` }}>
-      <Icon className={cn("absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 text-white/90", small ? "size-5" : "size-7")} strokeWidth={1.6} />
-      {time && <span className="absolute bottom-1 left-1 rounded bg-black/55 px-1 text-[9px] font-medium text-white">{time}</span>}
+    <div>
+      <p className="text-[10.5px] font-medium text-muted">{label}</p>
+      <div className="mt-0.5 flex items-center gap-1.5 rounded-lg border border-line px-2.5 py-1.5 text-[12.5px]">
+        {avatar && <span className="grid size-5 place-items-center rounded-full bg-brand-100 text-[9px] font-bold text-brand-700">{avatar}</span>}
+        <span className="truncate">{value}</span>
+      </div>
     </div>
   );
 }

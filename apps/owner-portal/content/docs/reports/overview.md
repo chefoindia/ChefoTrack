@@ -16,6 +16,19 @@ reviewed: 2026-12-27
 
 The Reports page turns your attendance, break, zone, location and leave records into tables you can preview on screen and download. This article lists every report and how to filter them.
 
+```video
+title: Run and download a report
+src: /docs-assets/video/run-report.mp4
+captions: /docs-assets/video/run-report.vtt
+poster: /docs-assets/video/run-report.webp
+duration: 0:27
+transcript: Open Reports and pick a report on the left.
+Choose the period: a preset or your own From and To dates.
+Narrow it to a department or one employee if you need to.
+Download it as CSV, Excel or PDF with one click.
+The Attendance register shows every person, every day.
+```
+
 ## What it does
 
 You pick a report on the left, choose a date range, and optionally a department and an employee. The table appears on the right (the first 100 rows). With export access you download the full table as **CSV**, **Excel** or **PDF**.
