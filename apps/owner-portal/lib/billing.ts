@@ -9,6 +9,23 @@ export interface Pricing {
   gstPercent: number;
   currency: string;
   freeTrialDays: number;
+  /** Paid modules: flat price per company per month. */
+  addons?: Record<string, { name: string; price: number }>;
+}
+
+/** A paid module's charge for a month (Quotation & Billing). */
+export interface AddonLine {
+  key: string;
+  name: string;
+  price: number;
+  days: number;
+  freeDays: number;
+  firstDay: string | null;
+  lastDay: string | null;
+  amount: number;
+  on?: boolean;
+  projectedDays?: number;
+  projectedAmount?: number;
 }
 
 export interface UsageLine {
@@ -40,6 +57,9 @@ export interface MonthUsage {
   activeNow?: number;
   employeeDays: number;
   freeEmployeeDays: number;
+  addons?: AddonLine[];
+  employeeSubtotal?: number;
+  addonSubtotal?: number;
   subtotal: number;
   gstAmount: number;
   total: number;
@@ -72,6 +92,7 @@ export interface Invoice {
   pricePerEmployee: number;
   currency: string;
   lines?: UsageLine[];
+  addons?: AddonLine[];
   employees: number;
   employeeDays: number;
   freeEmployeeDays: number;

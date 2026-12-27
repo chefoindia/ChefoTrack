@@ -229,6 +229,23 @@ const subscriptionSchema = new Schema(
     trialEndsAt: { type: Date, default: null },
     currentPeriodEnd: { type: Date, default: null },
     history: { type: [{ at: Date, planKey: String, status: String, by: String, _id: false }], default: [] },
+    /** Paid modules, one entry per stretch of time a module was switched on. The owner agreed to the
+        price shown (kept here) when switching it on; the month's invoice charges the days it was on. */
+    addons: {
+      type: [
+        {
+          key: { type: String, required: true },
+          price: { type: Number, required: true },
+          startedAt: { type: Date, required: true },
+          endedAt: { type: Date, default: null },
+          acceptedBy: { type: String, default: "" },
+          acceptedById: { type: ObjectId, default: null },
+          endedBy: { type: String, default: "" },
+          _id: false,
+        },
+      ],
+      default: [],
+    },
     /** Details printed on the company's invoices ("Bill to"). Empty = taken from the company profile. */
     billing: {
       legalName: { type: String, default: "" },
@@ -287,6 +304,11 @@ const invoiceSchema = new Schema(
     pricePerEmployee: { type: Number, required: true },
     currency: { type: String, default: "INR" },
     lines: { type: [invoiceLineSchema], default: [] },
+    /** Paid modules (Quotation & Billing): flat monthly price, charged for the days they were on. */
+    addons: {
+      type: [{ key: String, name: String, price: Number, days: Number, freeDays: Number, firstDay: String, lastDay: String, amount: Number, _id: false }],
+      default: [],
+    },
     employees: { type: Number, default: 0 },
     employeeDays: { type: Number, default: 0 },
     freeEmployeeDays: { type: Number, default: 0 },

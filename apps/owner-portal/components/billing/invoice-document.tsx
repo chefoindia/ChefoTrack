@@ -14,6 +14,8 @@ export function InvoiceDocument({ data }: { data: { invoice: Invoice; payments: 
   const st = invoiceStatus[i.status];
   const lines = i.lines ?? [];
   const showFree = lines.some((l) => l.freeDays > 0);
+  const addons = i.addons ?? [];
+  const employeeAmount = lines.reduce((s, l) => s + l.amount, 0);
   const seller = i.seller ?? {};
   const to = i.billTo ?? {};
 
@@ -67,7 +69,11 @@ export function InvoiceDocument({ data }: { data: { invoice: Invoice; payments: 
       <section className="mx-8 grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-line bg-line sm:grid-cols-4">
         <Box label="Employees billed" value={String(i.employees)} />
         <Box label="Employee-days" value={String(i.employeeDays)} />
-        <Box label="Price" value={`${inrShort(i.pricePerEmployee)} / employee / month`} small />
+        {addons.length ? (
+          <Box label="Paid modules" value={addons.map((a) => a.name).join(", ")} small />
+        ) : (
+          <Box label="Price" value={`${inrShort(i.pricePerEmployee)} / employee / month`} small />
+        )}
         <Box label="Total" value={inr(i.total)} strong />
       </section>
 
@@ -110,7 +116,50 @@ export function InvoiceDocument({ data }: { data: { invoice: Invoice; payments: 
             </tbody>
           </table>
         </div>
+        {addons.length > 0 && (
+          <p className="mt-2 text-right text-sm text-muted">
+            Employees total <span className="ml-3 font-medium tabular-nums text-ink">{inr(employeeAmount)}</span>
+          </p>
+        )}
       </section>
+
+      {/* paid modules */}
+      {addons.length > 0 && (
+        <section className="border-t border-line px-8 py-6">
+          <h2 className="text-sm font-semibold text-ink">Paid modules</h2>
+          <p className="mt-0.5 text-xs text-muted">
+            A flat monthly price per company, charged for the days the module was switched on: price × days on ÷ {i.daysInMonth} days in {monthName(i.period, "LLLL")}.
+          </p>
+          <div className="mt-3 overflow-x-auto">
+            <table className="w-full text-sm">
+              <thead>
+                <tr className="border-b border-line text-left text-xs uppercase tracking-wide text-muted">
+                  <th className="py-2 pr-3 font-semibold">Module</th>
+                  <th className="py-2 pr-3 font-semibold">Switched on</th>
+                  <th className="py-2 pr-3 text-right font-semibold">Days charged</th>
+                  {addons.some((a) => a.freeDays > 0) && <th className="py-2 pr-3 text-right font-semibold">Free days</th>}
+                  <th className="py-2 pr-3 text-right font-semibold">Price</th>
+                  <th className="py-2 text-right font-semibold">Amount</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-line">
+                {addons.map((a) => (
+                  <tr key={a.key} className="break-inside-avoid">
+                    <td className="py-2 pr-3 font-medium text-ink">{a.name}</td>
+                    <td className="whitespace-nowrap py-2 pr-3 text-muted">{dayRange(a.firstDay, a.lastDay)}</td>
+                    <td className="py-2 pr-3 text-right tabular-nums">
+                      {a.days} / {i.daysInMonth}
+                    </td>
+                    {addons.some((x) => x.freeDays > 0) && <td className="py-2 pr-3 text-right tabular-nums text-sky-700">{a.freeDays || "—"}</td>}
+                    <td className="whitespace-nowrap py-2 pr-3 text-right tabular-nums text-muted">{inrShort(a.price)} / month</td>
+                    <td className="py-2 text-right font-medium tabular-nums text-ink">{inr(a.amount)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </section>
+      )}
 
       {/* totals */}
       <section className="flex flex-col gap-6 border-t border-line px-8 py-6 sm:flex-row sm:justify-between">
@@ -125,12 +174,18 @@ export function InvoiceDocument({ data }: { data: { invoice: Invoice; payments: 
         <dl className="w-full space-y-1.5 text-sm sm:w-72">
           {i.gstPercent > 0 ? (
             <>
-              <Row label={`Subtotal (${i.employeeDays} employee-days)`} value={inr(i.subtotal)} />
+              <Row label={addons.length ? "Subtotal (employees + modules)" : `Subtotal (${i.employeeDays} employee-days)`} value={inr(i.subtotal)} />
               <Row label={`GST ${i.gstPercent}%`} value={inr(i.gstAmount)} />
               <Row label="Total" value={inr(i.total)} strong />
             </>
           ) : (
-            <Row label={`Total (${i.employeeDays} employee-days)`} value={inr(i.total)} strong />
+            <>
+              {addons.length > 0 && <Row label={`Employees (${i.employeeDays} employee-days)`} value={inr(employeeAmount)} />}
+              {addons.map((a) => (
+                <Row key={a.key} label={a.name} value={inr(a.amount)} />
+              ))}
+              <Row label={addons.length ? "Total" : `Total (${i.employeeDays} employee-days)`} value={inr(i.total)} strong />
+            </>
           )}
           {paidAmount > 0 && <Row label="Paid" value={`− ${inr(paidAmount)}`} />}
           <Row label={balance > 0 ? "Balance due" : "Balance"} value={inr(balance)} strong={balance > 0} accent={balance > 0} />

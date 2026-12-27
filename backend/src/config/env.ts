@@ -39,6 +39,8 @@ const schema = z.object({
   JOBS_ENABLED: bool(true),
   /* Billing: one flat price per active employee per month, everything included. */
   BILLING_PRICE_PER_EMPLOYEE: z.coerce.number().min(0).default(99),
+  /** Quotation & Billing module: flat price per company per month, charged by the day it is switched on. */
+  BILLING_PRICE_BILLING_MODULE: z.coerce.number().min(0).default(299),
   /** GST added on top of the price, in percent. 0 = the price above is the final amount. */
   BILLING_GST_PERCENT: z.coerce.number().min(0).max(28).default(0),
   BILLING_FREE_TRIAL_DAYS: z.coerce.number().int().min(0).max(90).default(14),

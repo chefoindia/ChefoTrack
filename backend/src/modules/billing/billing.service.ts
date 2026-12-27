@@ -15,10 +15,19 @@ import { dateIn } from "../../utils/time";
      active for 10 of 31 days costs price × 10 ÷ 31.
    - Every day the server notes who was active (BillingDay, "live"). A day the
      server missed is filled in once from join/remove dates ("estimated").
-   - Days inside the free trial are counted and shown but not charged. */
+   - Days inside the free trial are counted and shown but not charged.
+   - Paid modules (Quotation & Billing) add a flat price per company per month,
+     prorated the same way by the days the module was switched on. The owner
+     sees and accepts the price before switching it on (Subscription.addons). */
 
 export const BILLABLE = { deletedAt: null, status: "active" } as const;
 const round2 = (n: number) => Math.round(n * 100) / 100;
+
+/** Paid modules: key → name and flat price per company per month. */
+export const ADDONS = {
+  billing: { name: "Quotation & Billing", price: () => env.BILLING_PRICE_BILLING_MODULE },
+} as const;
+export type AddonKey = keyof typeof ADDONS;
 
 export function pricing() {
   return {
@@ -26,7 +35,84 @@ export function pricing() {
     gstPercent: env.BILLING_GST_PERCENT,
     currency: "INR",
     freeTrialDays: env.BILLING_FREE_TRIAL_DAYS,
+    addons: Object.fromEntries(Object.entries(ADDONS).map(([k, a]) => [k, { name: a.name, price: a.price() }])) as Record<AddonKey, { name: string; price: number }>,
   };
+}
+
+/**
+ * Note that a paid module was switched on or off. Switching on opens a stretch at today's price
+ * (the price the owner just accepted); switching off closes it. Calling it again with the same
+ * state changes nothing.
+ */
+export async function setAddon(companyId: Types.ObjectId, key: AddonKey, on: boolean, by: { name: string; id?: Types.ObjectId | null }) {
+  const sub = await Subscription.findOne({ companyId }, { addons: 1 }).lean();
+  const open = (sub?.addons ?? []).some((a) => a.key === key && !a.endedAt);
+  const now = new Date();
+  if (on && !open) {
+    await Subscription.updateOne(
+      { companyId },
+      { $push: { addons: { key, price: ADDONS[key].price(), startedAt: now, endedAt: null, acceptedBy: by.name, acceptedById: by.id ?? null } }, $setOnInsert: { planKey: "per_employee", status: "active" } },
+      { upsert: true },
+    );
+  } else if (!on && open) {
+    await Subscription.updateOne({ companyId }, { $set: { "addons.$[a].endedAt": now, "addons.$[a].endedBy": by.name } }, { arrayFilters: [{ "a.key": key, "a.endedAt": null }] });
+  }
+}
+
+export interface AddonLine {
+  key: string;
+  name: string;
+  price: number;
+  days: number;
+  freeDays: number;
+  firstDay: string | null;
+  lastDay: string | null;
+  amount: number;
+  on?: boolean;
+  projectedDays?: number;
+  projectedAmount?: number;
+}
+
+/** Each paid module's days and charge in a month: a day counts when the module was on for any part of it. */
+async function addonLines(companyId: Types.ObjectId, tz: string, m: { start: string; end: string; days: number }, lastCounted: string, running: boolean, today: string, isFree: (d: string) => boolean): Promise<AddonLine[]> {
+  const sub = await Subscription.findOne({ companyId }, { addons: 1 }).lean();
+  const out: AddonLine[] = [];
+  for (const key of Object.keys(ADDONS) as AddonKey[]) {
+    const stretches = (sub?.addons ?? []).filter((a) => a.key === key);
+    if (!stretches.length) continue;
+    const priceOn = (day: string) => {
+      const s = DateTime.fromISO(day, { zone: tz }).startOf("day").toJSDate();
+      const e = DateTime.fromISO(day, { zone: tz }).endOf("day").toJSDate();
+      const hit = stretches.find((a) => a.startedAt <= e && (!a.endedAt || a.endedAt >= s));
+      return hit ? hit.price : null;
+    };
+    const line: AddonLine = { key, name: ADDONS[key].name, price: ADDONS[key].price(), days: 0, freeDays: 0, firstDay: null, lastDay: null, amount: 0 };
+    let amount = 0;
+    for (let d = DateTime.fromISO(m.start); d.toISODate()! <= lastCounted; d = d.plus({ days: 1 })) {
+      const day = d.toISODate()!;
+      const price = priceOn(day);
+      if (price === null) continue;
+      line.firstDay ??= day;
+      line.lastDay = day;
+      line.price = price;
+      if (isFree(day)) line.freeDays++;
+      else {
+        line.days++;
+        amount += price / m.days;
+      }
+    }
+    line.amount = round2(amount);
+    if (running) {
+      line.on = stretches.some((a) => !a.endedAt);
+      let extra = 0;
+      if (line.on) for (let d = DateTime.fromISO(today).plus({ days: 1 }); d.toISODate()! <= m.end; d = d.plus({ days: 1 })) if (!isFree(d.toISODate()!)) extra++;
+      const nowPrice = stretches.find((a) => !a.endedAt)?.price ?? line.price;
+      line.projectedDays = line.days + extra;
+      line.projectedAmount = round2(amount + (nowPrice * extra) / m.days);
+    }
+    if (line.days || line.freeDays || line.on) out.push(line);
+  }
+  return out;
 }
 
 export function seller() {
@@ -177,9 +263,14 @@ export async function computeMonth(companyId: Types.ObjectId, period: string) {
   // Active today but not yet on any day record cannot happen (recordToday ran), so lines cover everyone.
   lines.sort((a, b) => b.days - a.days || a.name.localeCompare(b.name));
 
-  const subtotal = round2(lines.reduce((s, l) => s + l.amount, 0));
+  const addons = await addonLines(companyId, tz, m, lastCounted, running, today, isFree);
+  const employeeSubtotal = round2(lines.reduce((s, l) => s + l.amount, 0));
+  const addonSubtotal = round2(addons.reduce((s, a) => s + a.amount, 0));
+  const subtotal = round2(employeeSubtotal + addonSubtotal);
   const gstAmount = round2((subtotal * gstPercent) / 100);
-  const projectedSubtotal = running ? round2(lines.reduce((s, l) => s + (l.projectedAmount ?? l.amount), 0)) : subtotal;
+  const projectedSubtotal = running
+    ? round2(lines.reduce((s, l) => s + (l.projectedAmount ?? l.amount), 0) + addons.reduce((s, a) => s + (a.projectedAmount ?? a.amount), 0))
+    : subtotal;
   const projectedGst = round2((projectedSubtotal * gstPercent) / 100);
   return {
     period,
@@ -196,6 +287,9 @@ export async function computeMonth(companyId: Types.ObjectId, period: string) {
     activeNow: running ? activeNow.size : undefined,
     employeeDays: lines.reduce((s, l) => s + l.days, 0),
     freeEmployeeDays: lines.reduce((s, l) => s + l.freeDays, 0),
+    addons,
+    employeeSubtotal,
+    addonSubtotal,
     subtotal,
     gstAmount,
     total: round2(subtotal + gstAmount),
@@ -247,6 +341,7 @@ export async function generateInvoice(companyId: Types.ObjectId, period: string,
     pricePerEmployee: mth.pricePerEmployee,
     currency: "INR",
     lines: mth.lines.map(({ projectedDays: _a, projectedAmount: _b, status: _c, ...l }) => l),
+    addons: mth.addons.map(({ projectedDays: _a, projectedAmount: _b, on: _c, ...a }) => a),
     employees: mth.employees,
     employeeDays: mth.employeeDays,
     freeEmployeeDays: mth.freeEmployeeDays,

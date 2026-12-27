@@ -87,8 +87,24 @@ describe("Quotation & Billing", () => {
   });
 
   it("2. choosing Quotation & Billing at onboarding also turns on customers", async () => {
-    const r = await api().post("/api/v1/settings/onboarding/modules").set(auth(S.owner)).send({ billing: true });
+    // A paid module: refused until the owner accepts the price.
+    const ask = await api().post("/api/v1/settings/onboarding/modules").set(auth(S.owner)).send({ billing: true });
+    expect(ask.status).toBe(409);
+    expect(ask.body.error.code).toBe("PAID_MODULE_CONSENT");
+    expect(ask.body.error.details.price).toBe(299);
+    const still = await api().post("/api/v1/business/customers").set(auth(S.owner)).send({ name: "Nope" });
+    expect(still.body.error.code).toBe("FEATURE_DISABLED");
+    const r = await api().post("/api/v1/settings/onboarding/modules").set(auth(S.owner)).send({ billing: true, acceptCharges: true });
     expect(r.status).toBe(200);
+    // It shows on this month's bill, free while the trial runs.
+    const sum = await api().get("/api/v1/billing/summary").set(auth(S.owner));
+    const addon = sum.body.month.addons[0];
+    expect(addon).toMatchObject({ key: "billing", name: "Quotation & Billing", price: 299, on: true, days: 0 });
+    expect(addon.freeDays).toBeGreaterThanOrEqual(1);
+    expect(sum.body.pricing.addons.billing.price).toBe(299);
+    // Saving it again while on needs no new consent and opens no second charge.
+    const again = await api().patch("/api/v1/settings/features").set(auth(S.owner)).send({ billing: true });
+    expect(again.status).toBe(200);
     expect(r.body.settings.features.billing).toBe(true);
     expect(r.body.settings.features.customers).toBe(true);
     expect(r.body.settings.onboarding.modulesChosenAt).toBeTruthy();
@@ -491,5 +507,37 @@ describe("Quotation & Billing", () => {
     expect(list.body.items.length).toBeGreaterThan(0);
     const write = await api().post("/api/v1/business/quotations").set(auth(S.owner)).send({ customerId: S.cust, items: [{ name: "x", quantity: 1, rate: 1 }] });
     expect(write.body.error.code).toBe("FEATURE_DISABLED");
+    // Switching it off stops the charge.
+    const sum = await api().get("/api/v1/billing/summary").set(auth(S.owner));
+    expect(sum.body.month.addons[0].on).toBe(false);
+  });
+
+  it("24. the monthly ChefoTrack invoice charges Rs. 299 a month for the days the module was on", async () => {
+    const { Company, Subscription } = await import("../src/models");
+    const { generateInvoice } = await import("../src/modules/billing/billing.service");
+    const { DateTime } = await import("luxon");
+    const co = await Company.findOne({ email: "office@bright.test" }).lean();
+    const now = DateTime.now().setZone("Asia/Kolkata");
+    const last = now.minus({ months: 1 });
+    const period = last.toFormat("yyyy-MM");
+    // Pretend the company is older, its trial long over, and the module was on from the 11th to the 20th last month.
+    await Company.collection.updateOne({ _id: co!._id }, { $set: { createdAt: now.minus({ months: 3 }).toJSDate() } });
+    await Subscription.collection.updateOne(
+      { companyId: co!._id },
+      {
+        $set: {
+          trialEndsAt: now.minus({ months: 3 }).toJSDate(),
+          addons: [{ key: "billing", price: 299, startedAt: last.set({ day: 11, hour: 10 }).toJSDate(), endedAt: last.set({ day: 20, hour: 18 }).toJSDate(), acceptedBy: "Priya Owner" }],
+        },
+      },
+    );
+    const { invoice } = await generateInvoice(co!._id, period);
+    expect(invoice).toBeTruthy();
+    const days = last.daysInMonth!;
+    const expected = Math.round(((299 * 10) / days) * 100) / 100;
+    expect(invoice!.addons).toHaveLength(1);
+    expect(invoice!.addons[0]).toMatchObject({ key: "billing", name: "Quotation & Billing", price: 299, days: 10, amount: expected });
+    expect(invoice!.subtotal).toBeCloseTo(invoice!.lines.reduce((n: number, l: { amount: number }) => n + l.amount, 0) + expected, 2);
+    expect(invoice!.total).toBeCloseTo(invoice!.subtotal + invoice!.gstAmount, 2);
   });
 });

@@ -17,6 +17,8 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Checkbox, Switch, SwitchRow } from "@/components/ui/switch";
 import { NumberRow, ReadOnlyNote, SaveBar, Section, useSaveSection } from "./common";
+import { inrShort } from "@/lib/billing";
+import { BILLING_MODULE_PRICE_FALLBACK, ModuleChargeDialog } from "@/components/billing/module-charge-dialog";
 
 const int = (min: number, max: number) => z.number({ invalid_type_error: "Enter a number" }).int("Whole numbers only").min(min, `At least ${min}`).max(max, `At most ${max}`);
 
@@ -591,6 +593,10 @@ export function FeatureSwitches({ data }: { data: SettingsResponse }) {
   const form = useForm<FeaturesValues>({ resolver: zodResolver(featuresSchema), defaultValues: values() });
   useEffect(() => form.reset(values()), [src]); // eslint-disable-line react-hooks/exhaustive-deps
   const alarmOn = form.watch("missedCheckInAlarm");
+  const [askCharge, setAskCharge] = useState(false);
+  const [accepted, setAccepted] = useState(false);
+  const billingWasOn = src?.billing === true;
+  const billingPrice = data.billing?.addons?.billing?.price ?? BILLING_MODULE_PRICE_FALLBACK;
   const company = data.company.name || "your company";
   const appRows: [keyof FeaturesValues & ("attendance" | "zones" | "tasks" | "leaves" | "breaks" | "sops" | "corrections" | "recheckIn"), string, string][] = [
     ["attendance", "Attendance", "The day-by-day attendance page in this portal. Check-in, location sharing and reports keep working when it is off."],
@@ -606,7 +612,8 @@ export function FeatureSwitches({ data }: { data: SettingsResponse }) {
     // A hidden (alarm off) minutes box that holds junk is left as it was on the server.
     const body: Partial<FeaturesValues> = { ...v };
     if (!v.missedCheckInAlarm && !int(0, 240).safeParse(v.missedCheckInAlarmMinutes).success) delete body.missedCheckInAlarmMinutes;
-    save.mutate(body, { onError: (e) => applyServerErrors(e, form.setError, Object.keys(body)) });
+    const send = v.billing && !billingWasOn ? { ...body, acceptCharges: accepted } : body;
+    save.mutate(send, { onError: (e) => applyServerErrors(e, form.setError, Object.keys(body)) });
   };
   return (
     <form onSubmit={form.handleSubmit(submit)} noValidate>
@@ -623,10 +630,11 @@ export function FeatureSwitches({ data }: { data: SettingsResponse }) {
               render={({ field }) => (
                 <SwitchRow
                   id="ft-billing"
-                  label="Quotation & Billing"
-                  hint="Quotations with customer approval, work orders, GST invoices, payments and receipts, credit notes, refunds, financial reports and your own PDF designs. Turns Customers on too."
+                  label={`Quotation & Billing · ${inrShort(billingPrice)}/month`}
+                  hint={`Quotations with customer approval, work orders, GST invoices, payments and receipts, credit notes, refunds, financial reports and your own PDF designs. A paid module: ${inrShort(billingPrice)} a month for the company, added to your monthly ChefoTrack invoice and charged by the day it is on. Turns Customers on too.`}
                   checked={field.value}
                   onCheckedChange={(v) => {
+                    if (v && !billingWasOn && !accepted) return setAskCharge(true);
                     field.onChange(v);
                     if (v) form.setValue("customers", true, { shouldDirty: true });
                   }}
@@ -652,6 +660,19 @@ export function FeatureSwitches({ data }: { data: SettingsResponse }) {
               )}
             />
           </fieldset>
+          <ModuleChargeDialog
+            open={askCharge}
+            onOpenChange={setAskCharge}
+            price={billingPrice}
+            gstPercent={data.billing?.gstPercent}
+            pricePerEmployee={data.billing?.pricePerEmployee}
+            onConfirm={() => {
+              setAccepted(true);
+              setAskCharge(false);
+              form.setValue("billing", true, { shouldDirty: true });
+              form.setValue("customers", true, { shouldDirty: true });
+            }}
+          />
         </Section>
         <Section
           title="Employee app features"

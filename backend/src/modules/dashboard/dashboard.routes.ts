@@ -216,14 +216,18 @@ auditRoutes.get(
 
 /** One line for the dashboard: what the team costs this month at today's size. */
 async function billingLine(companyId: Types.ObjectId) {
-  const { pricePerEmployee, gstPercent } = pricing();
+  const { pricePerEmployee, gstPercent, addons } = pricing();
   const activeEmployees = await Employee.countDocuments({ companyId, ...BILLABLE });
-  const sub = await Subscription.findOne({ companyId }, { trialEndsAt: 1 }).lean();
+  const sub = await Subscription.findOne({ companyId }, { trialEndsAt: 1, addons: 1 }).lean();
+  // Paid modules switched on now, at the price each was agreed at.
+  const addonMonthly = (sub?.addons ?? []).filter((a) => !a.endedAt).reduce((n, a) => n + a.price, 0);
   return {
     pricePerEmployee,
     gstPercent,
     activeEmployees,
-    monthlyEstimate: Math.round(activeEmployees * pricePerEmployee * (1 + gstPercent / 100) * 100) / 100,
+    addonMonthly,
+    billingModulePrice: addons.billing.price,
+    monthlyEstimate: Math.round((activeEmployees * pricePerEmployee + addonMonthly) * (1 + gstPercent / 100) * 100) / 100,
     trialEndsAt: sub?.trialEndsAt && sub.trialEndsAt > new Date() ? sub.trialEndsAt : null,
   };
 }

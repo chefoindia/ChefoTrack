@@ -73,6 +73,10 @@ export function DailyChart({ month, daily }: { month: MonthUsage; daily: DailyUs
 export function UsageTable({ month }: { month: MonthUsage }) {
   const showFree = month.lines.some((l) => l.freeDays > 0);
   const est = month.running;
+  const addons = month.addons ?? [];
+  const cols = 3 + (showFree ? 1 : 0);
+  const empSoFar = month.lines.reduce((s, l) => s + l.amount, 0);
+  const empEst = month.lines.reduce((s, l) => s + (l.projectedAmount ?? l.amount), 0);
   return (
     <div className="overflow-x-auto">
       <Table>
@@ -123,23 +127,51 @@ export function UsageTable({ month }: { month: MonthUsage }) {
             ))
           )}
         </TBody>
-        {month.lines.length > 0 && (
+        {(month.lines.length > 0 || addons.length > 0) && (
           <tfoot className="border-t-2 border-line bg-surface/60 text-sm font-semibold">
-            <tr>
-              <td className="px-4 py-3" colSpan={2}>
-                {month.lines.length} employee{month.lines.length === 1 ? "" : "s"}
-              </td>
-              <td className="px-4 py-3 text-right tabular-nums">{month.employeeDays}</td>
-              {showFree && <td className="px-4 py-3 text-right tabular-nums text-sky-700">{month.freeEmployeeDays}</td>}
-              <td className="px-4 py-3 text-right tabular-nums">{inr(month.total)}</td>
-              {est && <td className="px-4 py-3 text-right tabular-nums">{inr(month.projectedTotal)}</td>}
-            </tr>
+            {month.lines.length > 0 && (
+              <tr>
+                <td className="px-4 py-3" colSpan={2}>
+                  {month.lines.length} employee{month.lines.length === 1 ? "" : "s"}
+                </td>
+                <td className="px-4 py-3 text-right tabular-nums">{month.employeeDays}</td>
+                {showFree && <td className="px-4 py-3 text-right tabular-nums text-sky-700">{month.freeEmployeeDays}</td>}
+                <td className="px-4 py-3 text-right tabular-nums">{inr(addons.length ? empSoFar : month.total)}</td>
+                {est && <td className="px-4 py-3 text-right tabular-nums">{inr(addons.length ? empEst : month.projectedTotal)}</td>}
+              </tr>
+            )}
+            {addons.map((a) => (
+              <tr key={a.key} className="font-normal">
+                <td className="px-4 py-3" colSpan={2}>
+                  <span className="font-medium">{a.name}</span>
+                  <span className="ml-2 text-xs text-muted">
+                    {inrShort(a.price)} / month{a.on === false ? " · switched off" : ""}
+                  </span>
+                </td>
+                <td className="px-4 py-3 text-right tabular-nums">
+                  {a.days} <span className="text-muted">/ {month.daysInMonth}</span>
+                </td>
+                {showFree && <td className="px-4 py-3 text-right tabular-nums text-sky-700">{a.freeDays || "—"}</td>}
+                <td className="px-4 py-3 text-right font-medium tabular-nums">{inr(a.amount)}</td>
+                {est && <td className="px-4 py-3 text-right tabular-nums text-muted">{inr(a.projectedAmount ?? a.amount)}</td>}
+              </tr>
+            ))}
+            {addons.length > 0 && (
+              <tr>
+                <td className="px-4 py-3" colSpan={cols}>
+                  Total{month.gstPercent > 0 ? ` with ${month.gstPercent}% GST` : ""}
+                </td>
+                <td className="px-4 py-3 text-right tabular-nums">{inr(month.total)}</td>
+                {est && <td className="px-4 py-3 text-right tabular-nums">{inr(month.projectedTotal)}</td>}
+              </tr>
+            )}
           </tfoot>
         )}
       </Table>
       <p className="mt-3 text-xs text-muted">
         Each employee costs <b className="text-ink">{inrShort(month.pricePerEmployee)} × days active ÷ {month.daysInMonth} days</b>. A full month is{" "}
         {inrShort(month.pricePerEmployee)}; someone active for 10 days costs {inr((month.pricePerEmployee * 10) / month.daysInMonth)}.
+        {addons.length > 0 && <> Paid modules are a flat price per company, charged the same way for the days they were switched on.</>}
       </p>
     </div>
   );

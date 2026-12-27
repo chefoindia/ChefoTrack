@@ -252,14 +252,14 @@ const en: Copy = {
   ],
   price: {
     title: "₹99 per employee, per month",
-    sub: "One simple price with everything included. You pay only for staff who are active — someone who joins in the middle of the month pays only for those days. No plans, no hidden charges.",
-    points: ["14 days free to try", "Every feature included — no plans to choose", "Only active staff, counted by the day", "Setup, training and phone support free"],
+    sub: "One simple price for team tracking. You pay only for staff who are active — someone who joins in the middle of the month pays only for those days. Need quotations and GST invoices too? Add Quotation & Billing for ₹299 a month per company, only if you switch it on.",
+    points: ["14 days free to try", "Every tracking feature included", "Only active staff, counted by the day", "Quotation & Billing: optional, ₹299/month", "Setup, training and phone support free"],
     cta: "Call me back",
   },
   faq: {
     title: "Questions owners ask",
     items: [
-      { q: "How much does it cost?", a: "₹99 for each active employee per month, with every feature included. You pay only for the days each person was active, and the first 14 days are free. Nothing is switched off if a bill is late." },
+      { q: "How much does it cost?", a: "₹99 for each active employee per month, with every tracking feature included. You pay only for the days each person was active, and the first 14 days are free. The optional Quotation & Billing module (quotations, GST invoices, payments) is ₹299 a month for the whole company, charged only while it is switched on. Nothing is switched off if a bill is late." },
       { q: "Can I give tasks to my staff and check the work?", a: "Yes. Assign a task with a deadline from your phone or computer. The employee must send photos taken with the camera on the spot, with the time and place. You approve it or send it back." },
       { q: "Will my staff be tracked all the time, even at home?", a: "No. Only between check-in and check-out. After check-out, nothing is recorded. Staff see a notification whenever tracking is on." },
       { q: "What if there is no network?", a: "The app keeps the locations on the phone and sends them when the network comes back. You see them marked as late, not live." },
@@ -467,14 +467,14 @@ const hi: Copy = {
   ],
   price: {
     title: "हर कर्मचारी ₹99 प्रति माह",
-    sub: "एक सीधी कीमत, सारी सुविधाएँ शामिल। सिर्फ़ चालू कर्मचारियों का पैसा — महीने के बीच में जुड़ने वाले का सिर्फ़ उतने दिनों का। कोई प्लान नहीं, कोई छिपा खर्च नहीं।",
-    points: ["14 दिन मुफ़्त आज़माएँ", "सारी सुविधाएँ शामिल — कोई प्लान नहीं", "सिर्फ़ चालू कर्मचारी, दिन के हिसाब से", "सेटअप, ट्रेनिंग और फ़ोन पर मदद मुफ़्त"],
+    sub: "टीम ट्रैकिंग के लिए एक सीधी कीमत। सिर्फ़ चालू कर्मचारियों का पैसा — महीने के बीच में जुड़ने वाले का सिर्फ़ उतने दिनों का। कोटेशन और GST इनवॉइस भी चाहिए? Quotation & Billing जोड़ें, पूरी कंपनी के लिए ₹299 प्रति माह, सिर्फ़ चालू करने पर।",
+    points: ["14 दिन मुफ़्त आज़माएँ", "ट्रैकिंग की सारी सुविधाएँ शामिल", "सिर्फ़ चालू कर्मचारी, दिन के हिसाब से", "Quotation & Billing: अपनी मर्ज़ी से, ₹299/माह", "सेटअप, ट्रेनिंग और फ़ोन पर मदद मुफ़्त"],
     cta: "मुझे कॉल करें",
   },
   faq: {
     title: "मालिकों के सवाल",
     items: [
-      { q: "इसकी कीमत कितनी है?", a: "हर चालू कर्मचारी के लिए ₹99 प्रति माह, सारी सुविधाएँ शामिल। हर व्यक्ति के जितने दिन चालू रहे, सिर्फ़ उतने का पैसा, और पहले 14 दिन मुफ़्त। बिल देर से भरने पर भी कुछ बंद नहीं होता।" },
+      { q: "इसकी कीमत कितनी है?", a: "हर चालू कर्मचारी के लिए ₹99 प्रति माह, ट्रैकिंग की सारी सुविधाएँ शामिल। हर व्यक्ति के जितने दिन चालू रहे, सिर्फ़ उतने का पैसा, और पहले 14 दिन मुफ़्त। Quotation & Billing मॉड्यूल (कोटेशन, GST इनवॉइस, पेमेंट) अपनी मर्ज़ी से है: पूरी कंपनी के लिए ₹299 प्रति माह, सिर्फ़ जब तक चालू रहे। बिल देर से भरने पर भी कुछ बंद नहीं होता।" },
       { q: "क्या मैं स्टाफ को टास्क देकर काम जाँच सकता हूँ?", a: "हाँ। फ़ोन या कंप्यूटर से डेडलाइन के साथ टास्क दें। कर्मचारी को मौके पर कैमरे से खींची फ़ोटो भेजनी होती है, समय और जगह के साथ। आप मंज़ूर करें या वापस भेजें।" },
       { q: "क्या स्टाफ़ हर समय ट्रैक होगा, घर पर भी?", a: "नहीं। सिर्फ़ चेक-इन से चेक-आउट तक। चेक-आउट के बाद कुछ दर्ज नहीं होता। ट्रैकिंग चालू होने पर स्टाफ़ को सूचना दिखती है।" },
       { q: "नेटवर्क न हो तो?", a: "ऐप लोकेशन फ़ोन में रखता है और नेटवर्क आने पर भेज देता है। आपको वह लाइव नहीं, देर से आई दिखती है।" },
@@ -682,14 +682,14 @@ const or: Copy = {
   ],
   price: {
     title: "ପ୍ରତି କର୍ମଚାରୀ ମାସକୁ ₹99",
-    sub: "ଗୋଟିଏ ସରଳ ଦାମ, ସବୁ ସୁବିଧା ସାମିଲ୍। କେବଳ ସକ୍ରିୟ କର୍ମଚାରୀଙ୍କ ପାଇଁ ଦେୟ — ମାସ ମଝିରେ ଯୋଗ ଦେଲେ କେବଳ ସେତିକି ଦିନର। କୌଣସି ପ୍ଲାନ୍ ନାହିଁ, କୌଣସି ଲୁଚା ଖର୍ଚ୍ଚ ନାହିଁ।",
-    points: ["14 ଦିନ ମାଗଣାରେ ଚେଷ୍ଟା କରନ୍ତୁ", "ସବୁ ସୁବିଧା ସାମିଲ୍ — କୌଣସି ପ୍ଲାନ୍ ନାହିଁ", "କେବଳ ସକ୍ରିୟ କର୍ମଚାରୀ, ଦିନ ହିସାବରେ", "ସେଟଅପ୍, ତାଲିମ ଓ ଫୋନ୍ ସାହାଯ୍ୟ ମାଗଣା"],
+    sub: "ଟିମ୍ ଟ୍ରାକିଂ ପାଇଁ ଗୋଟିଏ ସରଳ ଦାମ। କେବଳ ସକ୍ରିୟ କର୍ମଚାରୀଙ୍କ ପାଇଁ ଦେୟ — ମାସ ମଝିରେ ଯୋଗ ଦେଲେ କେବଳ ସେତିକି ଦିନର। କୋଟେସନ୍ ଓ GST ଇନଭଏସ୍ ବି ଦରକାର? Quotation & Billing ଯୋଡ଼ନ୍ତୁ, ପୂରା କମ୍ପାନୀ ପାଇଁ ମାସକୁ ₹299, କେବଳ ଚାଲୁ କଲେ।",
+    points: ["14 ଦିନ ମାଗଣାରେ ଚେଷ୍ଟା କରନ୍ତୁ", "ଟ୍ରାକିଂର ସବୁ ସୁବିଧା ସାମିଲ୍", "କେବଳ ସକ୍ରିୟ କର୍ମଚାରୀ, ଦିନ ହିସାବରେ", "Quotation & Billing: ଇଚ୍ଛାଧୀନ, ମାସକୁ ₹299", "ସେଟଅପ୍, ତାଲିମ ଓ ଫୋନ୍ ସାହାଯ୍ୟ ମାଗଣା"],
     cta: "ମୋତେ କଲ୍ କରନ୍ତୁ",
   },
   faq: {
     title: "ମାଲିକଙ୍କ ପ୍ରଶ୍ନ",
     items: [
-      { q: "ଏହାର ଦାମ କେତେ?", a: "ପ୍ରତି ସକ୍ରିୟ କର୍ମଚାରୀ ପାଇଁ ମାସକୁ ₹99, ସବୁ ସୁବିଧା ସାମିଲ୍। ପ୍ରତି ଜଣ ଯେତେ ଦିନ ସକ୍ରିୟ ଥିଲେ କେବଳ ସେତିକି ଦେୟ, ଆଉ ପ୍ରଥମ 14 ଦିନ ମାଗଣା। ବିଲ୍ ଡେରି ହେଲେ ବି କିଛି ବନ୍ଦ ହୁଏ ନାହିଁ।" },
+      { q: "ଏହାର ଦାମ କେତେ?", a: "ପ୍ରତି ସକ୍ରିୟ କର୍ମଚାରୀ ପାଇଁ ମାସକୁ ₹99, ଟ୍ରାକିଂର ସବୁ ସୁବିଧା ସାମିଲ୍। ପ୍ରତି ଜଣ ଯେତେ ଦିନ ସକ୍ରିୟ ଥିଲେ କେବଳ ସେତିକି ଦେୟ, ଆଉ ପ୍ରଥମ 14 ଦିନ ମାଗଣା। Quotation & Billing ମଡ୍ୟୁଲ୍ (କୋଟେସନ୍, GST ଇନଭଏସ୍, ପେମେଣ୍ଟ) ଇଚ୍ଛାଧୀନ: ପୂରା କମ୍ପାନୀ ପାଇଁ ମାସକୁ ₹299, କେବଳ ଯେତେ ଦିନ ଚାଲୁ ଥାଏ। ବିଲ୍ ଡେରି ହେଲେ ବି କିଛି ବନ୍ଦ ହୁଏ ନାହିଁ।" },
       { q: "ମୁଁ କର୍ମଚାରୀଙ୍କୁ ଟାସ୍କ ଦେଇ କାମ ଯାଞ୍ଚ କରିପାରିବି କି?", a: "ହଁ। ଫୋନ ବା କମ୍ପ୍ୟୁଟରରୁ ଡେଡଲାଇନ୍ ସହ ଟାସ୍କ ଦିଅନ୍ତୁ। କର୍ମଚାରୀଙ୍କୁ ସେହି ଜାଗାରେ କ୍ୟାମେରାରେ ଉଠାଇଥିବା ଫଟୋ, ସମୟ ଓ ଜାଗା ସହ ପଠାଇବାକୁ ପଡ଼େ। ଆପଣ ମଞ୍ଜୁର କରନ୍ତୁ ବା ଫେରାଇ ପଠାନ୍ତୁ।" },
       { q: "କର୍ମଚାରୀ ସବୁବେଳେ ଟ୍ରାକ୍ ହେବେ କି, ଘରେ ବି?", a: "ନା। କେବଳ ଚେକ୍-ଇନରୁ ଚେକ୍-ଆଉଟ୍ ପର୍ଯ୍ୟନ୍ତ। ଚେକ୍-ଆଉଟ୍ ପରେ କିଛି ରେକର୍ଡ ହୁଏ ନାହିଁ। ଟ୍ରାକିଂ ଚାଲୁ ଥିଲେ କର୍ମଚାରୀଙ୍କୁ ସୂଚନା ଦେଖାଯାଏ।" },
       { q: "ନେଟୱର୍କ ନଥିଲେ?", a: "ଆପ୍ ଲୋକେସନ୍ ଫୋନରେ ରଖେ ଓ ନେଟୱର୍କ ଆସିଲେ ପଠାଏ। ଆପଣଙ୍କୁ ତାହା ଲାଇଭ୍ ନୁହେଁ, ବିଳମ୍ବରେ ଆସିଥିବା ଭାବେ ଦେଖାଯାଏ।" },

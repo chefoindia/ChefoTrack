@@ -67,7 +67,7 @@ function Billing() {
     <>
       <PageHeader
         title="Billing"
-        description={`${inrShort(price)} per active employee per month. Everything included — no plans, no extra charges.`}
+        description={`${inrShort(price)} per active employee per month. Quotation & Billing, if you switch it on, is ${inrShort(s?.pricing.addons?.billing?.price ?? 299)} a month extra.`}
       />
 
       <div className="space-y-6">
@@ -120,7 +120,7 @@ function Billing() {
             value={month ? inr(month.projectedTotal) : "—"}
             icon={<TrendingUp />}
             tone="info"
-            hint={month ? `${month.activeNow ?? 0} active now × ${inrShort(price)}, by day` : undefined}
+            hint={month ? `${month.activeNow ?? 0} active now × ${inrShort(price)}, by day${month.addons?.some((a) => a.on) ? " + Quotation & Billing" : ""}` : undefined}
             loading={q.isLoading}
           />
           <StatCard
@@ -202,7 +202,7 @@ function Billing() {
 
         <div className="grid gap-6 lg:grid-cols-2">
           <Payments />
-          <HowPricing price={price} trialDays={s?.pricing.freeTrialDays} />
+          <HowPricing price={price} trialDays={s?.pricing.freeTrialDays} addonPrice={s?.pricing.addons?.billing?.price} />
         </div>
 
         <BillingDetails />
@@ -341,10 +341,13 @@ function Payments() {
 }
 
 /* ---------- plain-words explainer ---------- */
-function HowPricing({ price, trialDays }: { price: number; trialDays?: number }) {
+function HowPricing({ price, trialDays, addonPrice = 299 }: { price: number; trialDays?: number; addonPrice?: number }) {
   const points = [
     <>
-      <b>{inrShort(price)} per employee per month.</b> Every feature is included — live map, attendance, zones, reports, SOPs and the staff app.
+      <b>{inrShort(price)} per employee per month.</b> Every tracking feature is included — live map, attendance, zones, tasks, reports, SOPs and the staff app.
+    </>,
+    <>
+      <b>Quotation & Billing is optional: {inrShort(addonPrice)} a month</b> for the whole company, charged by the day only while it is switched on. It shows as its own line on your bill.
     </>,
     <>
       <b>Pay only for active days.</b> Someone who joins on the 20th or leaves on the 10th is charged only for the days they were active.
@@ -353,7 +356,7 @@ function HowPricing({ price, trialDays }: { price: number; trialDays?: number })
       <b>Not charged:</b> employees still invited (not signed in yet), suspended, deactivated or removed. Owners, admins and supervisors are free.
     </>,
     <>
-      <b>No limits.</b> Add as many employees, zones and supervisors as you need. No plans to upgrade.
+      <b>No limits.</b> Add as many employees, zones and supervisors as you need.
     </>,
     <>
       <b>Nothing is switched off</b> if a bill is late. We will simply call you.

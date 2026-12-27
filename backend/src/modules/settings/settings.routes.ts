@@ -1,4 +1,4 @@
-import { Router } from "express";
+import { Router, type Request } from "express";
 import bcrypt from "bcryptjs";
 import { z } from "zod";
 import { PERMISSIONS } from "@chefotrack/shared-types";
@@ -20,11 +20,11 @@ import {
   User,
   Zone,
 } from "../../models";
-import { ah, badRequest, conflict, notFound } from "../../utils/errors";
+import { ah, badRequest, conflict, forbidden, notFound } from "../../utils/errors";
 import { audit } from "../../utils/audit";
 import { imageUpload, storeImage } from "../../services/uploads";
 import { invalidateSettings, loadSettings } from "./settings.service";
-import { pricing } from "../billing/billing.service";
+import { pricing, setAddon } from "../billing/billing.service";
 
 const r = Router();
 r.use(authenticate);
@@ -191,6 +191,8 @@ const sections = {
       attendance: z.boolean(),
       customers: z.boolean(),
       billing: z.boolean(),
+      /** Sent with billing: true, after the owner has read and accepted the module's monthly price. */
+      acceptCharges: z.boolean(),
     })
     .partial(),
   tasks: z
@@ -225,13 +227,14 @@ for (const [name, schema] of Object.entries(sections)) {
       if (name === "permissions" && req.auth!.role !== "company_owner") throw badRequest("Only the company owner can change permissions.");
       const before = await CompanySettings.findOne({ companyId }).lean();
       const set: Record<string, unknown> = {};
-      const body = name === "holidays" ? { holidays: req.body.holidays } : name === "features" ? withModuleDependencies(req.body, before?.features) : req.body;
+      const body = name === "holidays" ? { holidays: req.body.holidays } : name === "features" ? withModuleDependencies(paidModuleGate(req, before?.features), before?.features) : req.body;
       if (name === "holidays") set.holidays = req.body.holidays;
       else if (name === "leave") set["leave.types"] = body.types;
       else for (const [k, v] of Object.entries(body)) set[`${name}.${k}`] = v;
       const after = await CompanySettings.findOneAndUpdate({ companyId }, { $set: set }, { new: true, upsert: true }).lean();
       invalidateSettings(companyId);
       if (name === "permissions") invalidateAuthCache();
+      if (name === "features") await recordPaidModules(req, before?.features, body);
       await audit(req, {
         action: `settings.${name}`,
         entity: "CompanySettings",
@@ -257,6 +260,37 @@ function withModuleDependencies(body: Record<string, unknown>, current: unknown)
   return out;
 }
 
+/**
+ * Quotation & Billing is a paid module. Switching it on is the owner's decision and needs
+ * `acceptCharges: true`, which the portal sends only after showing the price and the owner
+ * ticking that they agree. Without it the answer is 409 PAID_MODULE_CONSENT with the price,
+ * so nothing is ever charged that was not agreed to. Switching it off needs no consent.
+ */
+function paidModuleGate(req: Request, current: unknown): Record<string, unknown> {
+  const { acceptCharges, ...body } = req.body as Record<string, unknown>;
+  const wasOn = ((current ?? {}) as Record<string, unknown>).billing === true;
+  if (body.billing === true && !wasOn) {
+    if (req.auth!.role !== "company_owner") throw forbidden("Only the company owner can switch on Quotation & Billing, because it is charged monthly.", "OWNER_ONLY");
+    if (acceptCharges !== true) {
+      const p = pricing();
+      throw conflict(
+        `Quotation & Billing costs Rs. ${p.addons.billing.price} a month${p.gstPercent ? ` plus ${p.gstPercent}% GST` : ""}, added to your monthly ChefoTrack invoice. Confirm the charge to switch it on.`,
+        "PAID_MODULE_CONSENT",
+        { module: "billing", name: p.addons.billing.name, price: p.addons.billing.price, gstPercent: p.gstPercent, currency: p.currency },
+      );
+    }
+  }
+  return body;
+}
+
+/** Start or stop charging for paid modules after the switch has been saved. */
+async function recordPaidModules(req: Request, current: unknown, body: Record<string, unknown>) {
+  const wasOn = ((current ?? {}) as Record<string, unknown>).billing === true;
+  const by = { name: req.auth!.name, id: req.auth!.userId };
+  if (body.billing === true && !wasOn) await setAddon(cid(req), "billing", true, by);
+  else if (body.billing === false) await setAddon(cid(req), "billing", false, by);
+}
+
 /* "Choose your modules" right after sign-up (and again from Settings at any time). */
 r.post(
   "/onboarding/modules",
@@ -265,11 +299,12 @@ r.post(
   ah(async (req, res) => {
     const companyId = cid(req);
     const before = await CompanySettings.findOne({ companyId }).lean();
-    const body = withModuleDependencies(req.body, before?.features);
+    const body = withModuleDependencies(paidModuleGate(req, before?.features), before?.features);
     const set: Record<string, unknown> = { "onboarding.modulesChosenAt": new Date() };
     for (const [k, v] of Object.entries(body)) set[`features.${k}`] = v;
     const after = await CompanySettings.findOneAndUpdate({ companyId }, { $set: set }, { new: true, upsert: true }).lean();
     invalidateSettings(companyId);
+    await recordPaidModules(req, before?.features, body);
     await audit(req, { action: "settings.modules", entity: "CompanySettings", entityId: companyId, before: before?.features ?? null, after: body });
     res.json({ settings: after });
   }),

@@ -474,7 +474,7 @@ export interface SettingsResponse {
   shifts: Shift[];
   departments: Ref[];
   designations: Ref[];
-  billing: { pricePerEmployee: number; gstPercent: number; currency: string; freeTrialDays: number };
+  billing: { pricePerEmployee: number; gstPercent: number; currency: string; freeTrialDays: number; addons?: Record<string, { name: string; price: number }> };
   permissionCatalog: Permission[];
 }
 
