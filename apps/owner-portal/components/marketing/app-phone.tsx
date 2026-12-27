@@ -583,3 +583,66 @@ export function AppPhone({ feature, lang }: { feature: PhoneFeature; lang: Lang 
     </div>
   );
 }
+
+/* ------------------------- real ChefoTrack Field screenshots ------------------------- */
+
+type Cap = Record<Lang, string>;
+/** Real screenshots of ChefoTrack Field (the Play Store listing, documentation/play-store), used where they exist. */
+export const REAL_SCREENS: Partial<Record<PhoneFeature, { src: string; cap: Cap }[]>> = {
+  checkin: [
+    { src: "/marketing/app/off-duty.webp", cap: { en: "Off duty: nothing is shared until they check in", hi: "ड्यूटी से बाहर: चेक-इन तक कुछ भी शेयर नहीं होता", or: "ଡ୍ୟୁଟି ବାହାରେ: ଚେକ୍-ଇନ୍ ପର୍ଯ୍ୟନ୍ତ କିଛି ସେୟାର୍ ହୁଏ ନାହିଁ" } },
+    { src: "/marketing/app/checked-in.webp", cap: { en: "Checked in: time and place saved, hours counting", hi: "चेक-इन: समय और जगह सेव, घंटे गिने जा रहे हैं", or: "ଚେକ୍-ଇନ୍: ସମୟ ଓ ସ୍ଥାନ ସେଭ୍, ଘଣ୍ଟା ଗଣାଯାଉଛି" } },
+  ],
+  leaves: [
+    { src: "/marketing/app/leave-balance.webp", cap: { en: "Leave balance on their phone", hi: "फ़ोन पर छुट्टी का बैलेंस", or: "ଫୋନ୍‌ରେ ଛୁଟି ବାଲାନ୍ସ" } },
+    { src: "/marketing/app/apply-leave.webp", cap: { en: "Apply with dates and a reason; you approve", hi: "तारीख और कारण के साथ आवेदन; आप मंज़ूर करें", or: "ତାରିଖ ଓ କାରଣ ସହ ଆବେଦନ; ଆପଣ ମଞ୍ଜୁର କରନ୍ତୁ" } },
+  ],
+  honest: [
+    { src: "/marketing/app/location-notice.webp", cap: { en: "A clear notice before the first check-in", hi: "पहले चेक-इन से पहले साफ़ सूचना", or: "ପ୍ରଥମ ଚେକ୍-ଇନ୍ ଆଗରୁ ସ୍ପଷ୍ଟ ସୂଚନା" } },
+    { src: "/marketing/app/off-duty.webp", cap: { en: "Off duty, the location is not shared", hi: "ड्यूटी से बाहर, लोकेशन शेयर नहीं होती", or: "ଡ୍ୟୁଟି ବାହାରେ, ଲୋକେସନ୍ ସେୟାର୍ ହୁଏ ନାହିଁ" } },
+  ],
+};
+
+export function RealPhone({ feature, lang }: { feature: PhoneFeature; lang: Lang }) {
+  const shots = REAL_SCREENS[feature] ?? [];
+  const [i, setI] = useState(0);
+  useEffect(() => {
+    if (shots.length < 2 || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const t = setTimeout(() => setI((n) => (n + 1) % shots.length), STEP_MS);
+    return () => clearTimeout(t);
+  }, [i, shots.length]);
+  const s = shots[i];
+  if (!s) return null;
+  return (
+    <div className="mx-auto w-[300px] max-w-full">
+      <div className="rounded-[44px] bg-[#0b0f16] p-[8px] shadow-[0_40px_70px_-20px_rgba(15,27,51,.55)] ring-1 ring-black/10">
+        <div className="relative overflow-hidden rounded-[36px] bg-[#f4f6f9]">
+          {shots.map((x, k) => (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img
+              key={x.src + k}
+              src={x.src}
+              alt={x.cap.en}
+              width={684}
+              height={1520}
+              className={cn("block h-auto w-full transition-opacity duration-500", k === i ? "relative opacity-100" : "absolute inset-0 opacity-0")}
+            />
+          ))}
+        </div>
+      </div>
+      <div key={`c-${feature}-${i}-${lang}`} className="demo-in mt-5 flex min-h-[52px] items-center gap-2.5 rounded-xl bg-[#0f1b33] px-3.5 py-2.5 text-white shadow-lg">
+        <span className="grid size-6 shrink-0 place-items-center rounded-full bg-accent-500 text-xs font-bold text-ink">{i + 1}</span>
+        <span className="text-[14px] font-semibold leading-snug">{s.cap[lang]}</span>
+      </div>
+      {shots.length > 1 && (
+        <div className="mt-3 flex justify-center gap-1.5">
+          {shots.map((x, k) => (
+            <button key={k} type="button" aria-label={`${k + 1}. ${x.cap[lang]}`} onClick={() => setI(k)} className="p-1">
+              <span className={cn("block h-1.5 rounded-full transition-all duration-500", k === i ? "w-5 bg-accent-500" : "w-1.5 bg-[#cbd5e1]")} />
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}

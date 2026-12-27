@@ -318,3 +318,33 @@ OR.update({
 "New · Task assign": "ନୂଆ · ଟାସ୍କ",
 "task assign with photo proof, at no extra cost": "ଫଟୋ ପ୍ରମାଣ ସହ ଟାସ୍କ, କୌଣସି ଅତିରିକ୍ତ ଦାମ ନାହିଁ",
 })
+
+# Quotation & Billing (optional module, Dec 2026)
+OR.update({
+"Optional module": "ଅତିରିକ୍ତ ମଡ୍ୟୁଲ୍",
+"Quotation & Billing": "କୋଟେସନ୍ ଓ ବିଲିଂ",
+"₹299 a month": "ମାସକୁ ₹299",
+"Send a professional quotation, turn the approved one into a work order for your team, bill it with a GST invoice and record the payment. Every step carries over, so nothing is typed twice.": "ପ୍ରଫେସନାଲ୍ କୋଟେସନ୍ ପଠାନ୍ତୁ, ମଞ୍ଜୁର ହେଲେ ଟିମ୍ ପାଇଁ ୱର୍କ ଅର୍ଡର କରନ୍ତୁ, GST ଇନଭଏସ୍‌ରେ ବିଲ୍ କରନ୍ତୁ ଓ ପେମେଣ୍ଟ ଲେଖନ୍ତୁ। ପ୍ରତି ପଦକ୍ଷେପ ଆପେ ଆଗକୁ ଯାଏ, କିଛି ଦୁଇଥର ଟାଇପ୍ କରିବାକୁ ପଡ଼େ ନାହିଁ।",
+"Quotation": "କୋଟେସନ୍",
+"Services, GST and totals worked out for you. Send the PDF or an approval link on WhatsApp.": "ସେବା, GST ଓ ମୋଟ ଆପେ ହିସାବ। PDF ବା ମଞ୍ଜୁରୀ ଲିଙ୍କ୍ WhatsAppରେ ପଠାନ୍ତୁ।",
+"Work order": "ୱର୍କ ଅର୍ଡର",
+"One click from the approved quotation. Assign it to your staff as tasks.": "ମଞ୍ଜୁର କୋଟେସନ୍‌ରୁ ଗୋଟିଏ କ୍ଲିକ୍‌ରେ। କର୍ମଚାରୀଙ୍କୁ ଟାସ୍କ ଭାବେ ଦିଅନ୍ତୁ।",
+"GST invoice": "GST ଇନଭଏସ୍",
+"Made from the work order, with CGST/SGST or IGST, HSN/SAC and your logo.": "ୱର୍କ ଅର୍ଡରରୁ ତିଆରି — CGST/SGST ବା IGST, HSN/SAC ଓ ଆପଣଙ୍କ ଲୋଗୋ।",
+"Payment": "ପେମେଣ୍ଟ",
+"Record cash, UPI, bank or cheque. Receipts, refunds and customer statements included.": "ନଗଦ, UPI, ବ୍ୟାଙ୍କ ବା ଚେକ୍ ଲେଖନ୍ତୁ। ରସିଦ, ଫେରସ୍ତ ଓ ଗ୍ରାହକ ଷ୍ଟେଟମେଣ୍ଟ ବି।",
+"Your own PDF designs: logo, colours and wording": "ନିଜର PDF ଡିଜାଇନ୍: ଲୋଗୋ, ରଙ୍ଗ ଓ ଲେଖା",
+"Advances follow the job from quotation to invoice": "ଆଡଭାନ୍ସ କୋଟେସନ୍‌ରୁ ଇନଭଏସ୍ ପର୍ଯ୍ୟନ୍ତ ସାଙ୍ଗରେ ଯାଏ",
+"Outstanding and overdue amounts at a glance": "ବାକି ଓ ଓଭରଡ୍ୟୁ ଟଙ୍କା ଗୋଟିଏ ନଜରରେ",
+"Sales, GST and collection reports for your accountant": "ଆପଣଙ୍କ ଆକାଉଣ୍ଟାଣ୍ଟ ପାଇଁ ବିକ୍ରି, GST ଓ ଆଦାୟ ରିପୋର୍ଟ",
+"Permissions: who can make, approve or confirm": "ଅନୁମତି: କିଏ ତିଆରି, ମଞ୍ଜୁର ବା କନଫର୍ମ କରିବ",
+"Switch it on or off any time from Settings": "Settingsରୁ ଯେକୌଣସି ସମୟରେ ଚାଲୁ ବା ବନ୍ଦ କରନ୍ତୁ",
+"For the whole company": "ପୂରା କମ୍ପାନୀ ପାଇଁ",
+"a month": "ମାସକୁ",
+"Not per employee. Charged only for the days it is switched on.": "ପ୍ରତି କର୍ମଚାରୀ ହିସାବରେ ନୁହେଁ। କେବଳ ଚାଲୁ ଥିବା ଦିନର ଦେୟ।",
+"Optional · Quotation & Billing": "ଅତିରିକ୍ତ · କୋଟେସନ୍ ଓ ବିଲିଂ",
+"Every tracking feature included": "ଟ୍ରାକିଂର ସବୁ ସୁବିଧା ସାମିଲ",
+"Optional:": "ଅତିରିକ୍ତ:",
+"Quotation & Billing, ₹299 a month for the whole company": "କୋଟେସନ୍ ଓ ବିଲିଂ, ପୂରା କମ୍ପାନୀ ପାଇଁ ମାସକୁ ₹299",
+"One plan · All tracking included": "ଗୋଟିଏ ପ୍ଲାନ୍ · ସବୁ ଟ୍ରାକିଂ ସାମିଲ",
+})

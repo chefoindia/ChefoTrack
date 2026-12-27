@@ -152,7 +152,7 @@ function TaskVisual({ lang }: { lang: Lang }) {
                     <p>27 Dec 2026 · 4:29 PM</p>
                     <p>{m.place.split(" · ")[0]}</p>
                   </div>
-                  <div className="pointer-events-none absolute inset-0 bg-white motion-safe:animate-[ct-flash_2.4s_ease-out_infinite]" />
+                  <div className="pointer-events-none absolute inset-0 bg-white opacity-0 motion-safe:animate-[ct-flash_2.4s_ease-out_infinite]" />
                 </div>
                 <div className="flex items-center justify-between bg-black px-3 py-2.5">
                   <div className="flex gap-1">

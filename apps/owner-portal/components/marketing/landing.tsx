@@ -46,7 +46,7 @@ import { Logo } from "@/components/brand";
 import { HeroDemo } from "./hero-demo";
 import { GuidedShot } from "./guided-shot";
 import { TOURS, type LaptopFeature, type Tour } from "./tours";
-import { AppPhone, type PhoneFeature } from "./app-phone";
+import { AppPhone, REAL_SCREENS, RealPhone, type PhoneFeature } from "./app-phone";
 import { TasksSpotlight } from "./tasks-spotlight";
 import { BillingSpotlight } from "./billing-spotlight";
 import { ADDRESS, COPY, LANGS, PHONE2_DISPLAY, PHONE2_TEL, PHONE_DISPLAY, PHONE_TEL, SUPPORT_EMAIL, WHATSAPP, type Copy, type FeatureKey, type Lang } from "./copy";
@@ -241,7 +241,7 @@ export function Landing() {
                     </div>
                     <div className={cn("relative", flip && "lg:order-1")}>
                       <div aria-hidden className="absolute inset-4 -z-10 rounded-[2rem] bg-gradient-to-br from-brand-100 via-brand-50 to-accent-50 blur-2xl" />
-                      {f.device === "laptop" ? <TourLaptop tour={TOURS[f.key]} alt={c.title} lang={lang} /> : <AppPhone feature={f.key} lang={lang} />}
+                      {f.device === "laptop" ? <TourLaptop tour={TOURS[f.key]} alt={c.title} lang={lang} /> : REAL_SCREENS[f.key] ? <RealPhone feature={f.key} lang={lang} /> : <AppPhone feature={f.key} lang={lang} />}
                     </div>
                   </article>
                 );

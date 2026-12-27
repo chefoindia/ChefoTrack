@@ -17,7 +17,7 @@ s=s.replace('</style>','''
   .cover h1{ font-size:25pt; line-height:1.34; margin-top:18mm; }
   .cover .sub{ font-size:10.6pt; }
 </style>''',1)
-s=s.replace('img/t/visual-en.png','img/t/visual-or.png')  # the task picture, drawn in Odia
+s=s.replace('img/t/task-en.jpg','img/t/task-or.jpg').replace('img/t/billing-en.jpg','img/t/billing-or.jpg')  # pictures with Odia text
 s=s.replace('<div class="crop" style="height:80mm"><img src="img/s/portal-history.jpg"','<div class="crop" style="height:72mm"><img src="img/s/portal-history.jpg"')
 import html as H
 miss=[]
