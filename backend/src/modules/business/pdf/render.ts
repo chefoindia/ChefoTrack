@@ -473,6 +473,8 @@ function taxSummary(c: Ctx, s: Section) {
 
 function paymentSummary(c: Ctx, s: Section) {
   if (!c.v.paymentSummary.length) return;
+  // Heading and rows stay on one page.
+  ensure(c, c.v.paymentSummary.length * (fs(c, s) + 10) + (s.options.title ? fs(c, s) * 2 + 6 : 0));
   caption(c, s, s.options.title as string);
   rowsBlock(c, s, c.v.paymentSummary);
 }
