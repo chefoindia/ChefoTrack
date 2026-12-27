@@ -45,7 +45,7 @@ Draft -> Sent (e-mail, or marked as sent) -> Viewed (customer opened the link) -
 | See quotations | *View quotations* (`quotations.view`) | Owner, Manager, Accountant |
 | Create, edit, send, mark as sent, revise, duplicate, share the link, mark expired, cancel | *Create, edit and send quotations* (`quotations.manage`) | Owner, Manager |
 | Record the customer's approval | *Record customer approvals* (`quotations.approve`) | Owner, Manager |
-| Mark a quotation as rejected by the customer | `quotations.manage` (the menu item shows to people who also have `quotations.approve`) | Owner, Manager |
+| Mark a quotation as rejected by the customer | *Record customer approvals* (`quotations.approve`) | Owner, Manager |
 | Make a work order from an approved quotation | *Create and update work orders* (`workorders.manage`) | Owner, Manager |
 | Record an advance payment | *Record payments* (`payments.record`) | Owner, Manager, Accountant |
 

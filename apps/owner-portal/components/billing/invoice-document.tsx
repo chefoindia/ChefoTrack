@@ -55,6 +55,7 @@ export function InvoiceDocument({ data }: { data: { invoice: Invoice; payments: 
           <p className="mt-1.5 font-semibold text-ink">{to.name}</p>
           {to.address && <p className="text-sm text-muted">{to.address}</p>}
           <p className="text-sm text-muted">{[to.phone, to.email].filter(Boolean).join(" · ")}</p>
+          {to.gstin && <p className="text-sm text-muted">GSTIN {to.gstin}</p>}
           {to.code && <p className="text-sm text-muted">Company code {to.code}</p>}
         </div>
         <dl className="grid grid-cols-2 gap-x-4 gap-y-2 text-sm sm:col-span-2 sm:grid-cols-4">

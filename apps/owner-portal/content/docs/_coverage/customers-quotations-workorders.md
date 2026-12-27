@@ -16,7 +16,7 @@ Checked against the code on 2026-12-27. Evidence paths are relative to the repos
 | Search | customers/customer-history-and-statement#find-a-customer | Available (name, contact, mobile, e-mail, GSTIN, city; Active/Inactive/All) | customers.routes.ts GET / ; customers/page.tsx |
 | Customer-wise quotations / invoices | customers/customer-history-and-statement#read-the-customer-page | Available (tabs: Quotations, Work orders, Invoices, Payments) | customers/[id]/page.tsx |
 | Outstanding balances | customers/customer-history-and-statement#fields-explained | Available (list column with `withBalance`; Outstanding/Overdue/Advance cards) | customers.routes.ts stats; customers/page.tsx |
-| Customer statement (PDF / other formats) | customers/customer-history-and-statement#download-a-statement-of-account | Available (PDF, Excel, CSV; tab needs finance.reports, API needs invoices.view or payments.view); not e-mailed from ChefoTrack | `reports.routes.ts` GET /customers/:id/statement |
+| Customer statement (PDF / other formats) | customers/customer-history-and-statement#download-a-statement-of-account | Available (PDF, Excel, CSV; tab and API both need invoices.view or payments.view); not e-mailed from ChefoTrack | `reports.routes.ts` GET /customers/:id/statement |
 | Deleting a customer | customers/create-customers#make-a-customer-inactive | Not in ChefoTrack (only Inactive) | no DELETE route in customers.routes.ts |
 | **Quotations** | | | |
 | What and why | quotations/understanding-quotations | Available | quotations.routes.ts; quotations/page.tsx |
@@ -36,7 +36,7 @@ Checked against the code on 2026-12-27. Evidence paths are relative to the repos
 | Download PDF | quotations/send-and-share-quotation#view-or-download-the-pdf | Available | GET /:id/pdf; bits.tsx PdfButtons; public /:token/pdf |
 | Approval by customer link | quotations/quotation-approval#the-customer-approves-on-the-link | Available (name + optional message; IP recorded; in-app notice) | publicQuotations POST /:token/respond; `app/q/[token]/page.tsx` |
 | Approval recorded by staff | quotations/quotation-approval#record-an-approval-yourself | Available (method, approver name, time, note required for WhatsApp/verbal/other; also on drafts and expired) | POST /:id/approve; bits.tsx ApprovalDialog |
-| Rejection | quotations/quotation-approval#record-a-rejection-yourself | Available (link Decline with reason; staff "Customer rejected") | POST /:id/reject; public respond |
+| Rejection | quotations/quotation-approval#record-a-rejection-yourself | Available (link Decline with reason; staff "Customer rejected", needs quotations.approve in portal and API) | POST /:id/reject; public respond |
 | Expiry | quotations/quotation-approval#mark-a-quotation-expired-early | Available (automatic the day after Valid until, run when lists/detail/link are read; manual Mark expired) | service.ts expireQuotations; POST /:id/expire |
 | Revising | quotations/revise-quotation | Available (-R2 numbering, change note, original kept) | POST /:id/revise; quotations/new/page.tsx ?revise= |
 | Advance request | quotations/quotation-approval#ask-for-and-record-an-advance | Available (none/percent/fixed; record advance payment from quotation; moves to work order on conversion) | quotations.routes.ts advanceAmount; payments.routes.ts kind "advance" |

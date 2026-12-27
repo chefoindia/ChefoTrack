@@ -174,7 +174,8 @@ function Detail() {
                       </span>
                       <span className="flex items-center gap-2">
                         <span className="tabular-nums">{inr(left)}</span>
-                        {on && left > 0 && ["pending", "confirmed"].includes(p.status) && can("payments.record") && (
+                        {/* Server: POST /payments/:id/unallocate needs payments.confirm (it can reopen a paid invoice). */}
+                        {on && left > 0 && ["pending", "confirmed"].includes(p.status) && can("payments.confirm") && (
                           <Button size="icon-sm" variant="ghost" onClick={() => setDlg({ unallocate: a._id })} aria-label="Take off this invoice" title="Take off this invoice">
                             <MinusCircle />
                           </Button>

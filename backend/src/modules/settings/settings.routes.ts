@@ -24,7 +24,7 @@ import { ah, badRequest, conflict, forbidden, notFound } from "../../utils/error
 import { audit } from "../../utils/audit";
 import { imageUpload, storeImage } from "../../services/uploads";
 import { invalidateSettings, loadSettings } from "./settings.service";
-import { pricing, setAddon } from "../billing/billing.service";
+import { pricing, recordToday, setAddon } from "../billing/billing.service";
 
 const r = Router();
 r.use(authenticate);
@@ -447,6 +447,8 @@ r.post(
     const companyId = cid(req);
     const owner = await User.findById(req.auth!.userId).select("+passwordHash");
     if (!owner?.passwordHash || !(await bcrypt.compare(req.body.password, owner.passwordHash))) throw badRequest("Password is incorrect.", undefined, "BAD_PASSWORD");
+    // Note today's active employees first: the deactivation day is the last day on the final ChefoTrack bill.
+    await recordToday(companyId);
     await Company.updateOne({ _id: companyId }, { $set: { status: "deactivated", deactivatedAt: new Date() } });
     const users = await User.find({ companyId }, { _id: 1 }).lean();
     await RefreshSession.updateMany({ userId: { $in: users.map((u) => u._id) }, revokedAt: null }, { $set: { revokedAt: new Date(), revokedReason: "company_deactivated" } });

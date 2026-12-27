@@ -447,7 +447,8 @@ quotations.post(
 
 quotations.post(
   "/:id/reject",
-  requirePermission("quotations.manage"),
+  // Recording the customer's "no" is the other half of recording their "yes": same permission as /approve.
+  requirePermission("quotations.approve"),
   validate(z.object({ reason: z.string().trim().max(1000).default("") })),
   ah(async (req, res) => {
     const q = await getOwned(cid(req), req.params.id);

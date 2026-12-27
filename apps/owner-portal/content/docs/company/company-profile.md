@@ -103,7 +103,7 @@ Not from the portal. Contact ChefoTech support at +91 99381 79834 or chefoindia2
 
 ### Where do I set GSTIN, PAN and bank details for my own invoices to customers?
 
-Those belong to Quotation & Billing and are set under **Sidebar → Business → Billing settings**, not on the company profile.
+Those belong to Quotation & Billing and are set under **Sidebar → Business → Billing settings**, not on the company profile. To have your GSTIN printed on ChefoTrack's own monthly bills to you, enter it in **GSTIN (optional)** under **Billing details** on the **Billing** page.
 
 ### Is there a separate "organisation preferences" page?
 

@@ -70,6 +70,8 @@ function Detail() {
   const { quotation: x, revisions, advances, workOrder } = q.data;
   const shareUrl = link ?? q.data.shareUrl;
   const manage = on && can("quotations.manage");
+  // Recording the customer's rejection needs the same permission as recording their approval (server: /reject).
+  const recordAnswer = on && can("quotations.approve");
   const st = x.status;
   const open = ["sent", "viewed"].includes(st);
   const latest = x.isLatest;
@@ -115,7 +117,7 @@ function Detail() {
                 <Hammer /> Make work order
               </Button>
             )}
-            {manage && (
+            {(manage || (recordAnswer && open)) && (
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
                   <Button variant="outline" size="icon" aria-label="More actions">
@@ -123,41 +125,45 @@ function Detail() {
                   </Button>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent>
-                  {st === "draft" && (
-                    <DropdownMenuItem onSelect={() => setDlg("markSent")}>
-                      <Send /> Mark as sent (shared another way)
-                    </DropdownMenuItem>
+                  {manage && (
+                    <>
+                      {st === "draft" && (
+                        <DropdownMenuItem onSelect={() => setDlg("markSent")}>
+                          <Send /> Mark as sent (shared another way)
+                        </DropdownMenuItem>
+                      )}
+                      {latest && ["sent", "viewed", "rejected", "expired", "approved"].includes(st) && !workOrder && (
+                        <DropdownMenuItem onSelect={() => router.push(`/business/quotations/new?revise=${x._id}`)}>
+                          <GitBranch /> Make a revision
+                        </DropdownMenuItem>
+                      )}
+                      <DropdownMenuItem onSelect={() => run("duplicate", {}, "Copied as a new draft", (d) => d.quotation && router.push(`/business/quotations/new?id=${d.quotation._id}`))}>
+                        <Copy /> Duplicate
+                      </DropdownMenuItem>
+                      {st !== "draft" && (
+                        <DropdownMenuItem onSelect={() => run("share-link", {}, "Link ready", (d) => d.url && setLink(d.url))}>
+                          <Link2 /> Approval link
+                        </DropdownMenuItem>
+                      )}
+                      {can("payments.record") && ["sent", "viewed", "approved"].includes(st) && (
+                        <DropdownMenuItem onSelect={() => router.push(`/business/payments?new=1&customerId=${x.customerId}&quotationId=${x._id}${x.advance?.amount ? `&amount=${x.advance.amount}` : ""}`)}>
+                          <HandCoins /> Record advance payment
+                        </DropdownMenuItem>
+                      )}
+                      <DropdownMenuSeparator />
+                    </>
                   )}
-                  {latest && ["sent", "viewed", "rejected", "expired", "approved"].includes(st) && !workOrder && (
-                    <DropdownMenuItem onSelect={() => router.push(`/business/quotations/new?revise=${x._id}`)}>
-                      <GitBranch /> Make a revision
-                    </DropdownMenuItem>
-                  )}
-                  <DropdownMenuItem onSelect={() => run("duplicate", {}, "Copied as a new draft", (d) => d.quotation && router.push(`/business/quotations/new?id=${d.quotation._id}`))}>
-                    <Copy /> Duplicate
-                  </DropdownMenuItem>
-                  {st !== "draft" && (
-                    <DropdownMenuItem onSelect={() => run("share-link", {}, "Link ready", (d) => d.url && setLink(d.url))}>
-                      <Link2 /> Approval link
-                    </DropdownMenuItem>
-                  )}
-                  {can("payments.record") && ["sent", "viewed", "approved"].includes(st) && (
-                    <DropdownMenuItem onSelect={() => router.push(`/business/payments?new=1&customerId=${x.customerId}&quotationId=${x._id}${x.advance?.amount ? `&amount=${x.advance.amount}` : ""}`)}>
-                      <HandCoins /> Record advance payment
-                    </DropdownMenuItem>
-                  )}
-                  <DropdownMenuSeparator />
-                  {open && can("quotations.approve") && (
+                  {open && recordAnswer && (
                     <DropdownMenuItem onSelect={() => setDlg("reject")}>
                       <XCircle /> Customer rejected
                     </DropdownMenuItem>
                   )}
-                  {open && (
+                  {manage && open && (
                     <DropdownMenuItem onSelect={() => setDlg("expire")}>
                       <Timer /> Mark expired
                     </DropdownMenuItem>
                   )}
-                  {["draft", "sent", "viewed", "expired", "rejected"].includes(st) && (
+                  {manage && ["draft", "sent", "viewed", "expired", "rejected"].includes(st) && (
                     <DropdownMenuItem danger onSelect={() => setDlg("cancel")}>
                       <Ban /> Cancel quotation
                     </DropdownMenuItem>

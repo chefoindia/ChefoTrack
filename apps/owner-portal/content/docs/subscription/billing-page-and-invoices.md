@@ -85,7 +85,7 @@ Once ChefoTech records your payment, it appears under **Payments** and the bill 
 ## Step by step: change the Bill to details
 
 1. Scroll to **Billing details** (*Printed in the "Bill to" part of your bills. Leave a box empty to use your company profile.*).
-2. Fill in any of **Name on bill**, **Billing e-mail**, **Address** and **Phone**. Under each empty box, a grey line shows what is used now, for example *Now: Kalinga Cool Services*.
+2. Fill in any of **Name on bill**, **Billing e-mail**, **Address**, **Phone** and **GSTIN (optional)**. Under each empty name, e-mail, address or phone box, a grey line shows what is used now, for example *Now: Kalinga Cool Services*.
 3. Click **Save**. You see *Billing details saved*. **Reset** puts back the saved values.
 
 ## Fields explained
@@ -96,8 +96,7 @@ Once ChefoTech records your payment, it appears under **Payments** and the bill 
 | Billing e-mail | e.g. accounts@kalingacool.example | No | Must be a valid e-mail. Empty = registered company e-mail. |
 | Address | Full billing address in one line | No | Up to 400 characters. Empty = company profile address. |
 | Phone | e.g. 0674 2541234 | No | Up to 20 characters. Empty = company phone. |
-
-The form has no GSTIN box. If you need your GSTIN printed on ChefoTrack bills, contact ChefoTech support.
+| GSTIN (optional) | Your company's 15-character GSTIN, e.g. 21AAACB1234C1Z5 | No | Printed as *GSTIN …* under your name in the Bill to part. Checked for format and check digit; a wrong one is refused with *Enter a valid 15-character GSTIN (like 21AAACB1234C1Z5), or leave it empty*. Empty = no GSTIN on the bill (the GSTIN in Quotation & Billing's **Billing settings** is not used here). |
 
 ## What happens next
 

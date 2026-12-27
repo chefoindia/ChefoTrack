@@ -18,7 +18,12 @@ import { dateIn } from "../../utils/time";
    - Days inside the free trial are counted and shown but not charged.
    - Paid modules (Quotation & Billing) add a flat price per company per month,
      prorated the same way by the days the module was switched on. The owner
-     sees and accepts the price before switching it on (Subscription.addons). */
+     sees and accepts the price before switching it on (Subscription.addons).
+   - A company the owner deactivates is billed once more, for the month it was
+     deactivated: days up to and including the deactivation day, made after
+     that month ends like any other bill. Nothing is counted after it, so no
+     later month is billed. If ChefoTech switches it back on, the days it was
+     off are recorded as empty and cost nothing. */
 
 export const BILLABLE = { deletedAt: null, status: "active" } as const;
 const round2 = (n: number) => Math.round(n * 100) / 100;
@@ -130,8 +135,15 @@ interface Co {
   _id: Types.ObjectId;
   timezone?: string | null;
   createdAt?: Date;
+  status?: string | null;
+  deactivatedAt?: Date | null;
 }
 const tzOf = (c: Co) => c.timezone || "Asia/Kolkata";
+
+/** The company's last billable day (its deactivation day, company time), or null while it is not deactivated. */
+export function deactivationDay(c: Co): string | null {
+  return c.status === "deactivated" && c.deactivatedAt ? dateIn(tzOf(c), c.deactivatedAt) : null;
+}
 
 /** Month bounds of a YYYY-MM period. */
 export function monthOf(period: string) {
@@ -141,8 +153,9 @@ export function monthOf(period: string) {
 
 /** Note today's active employees. Safe to call any number of times a day; it only adds. */
 export async function recordToday(companyId: Types.ObjectId) {
-  const c = await Company.findById(companyId, { timezone: 1 }).lean();
-  if (!c) return;
+  const c = await Company.findById(companyId, { timezone: 1, status: 1 }).lean();
+  // A deactivated company has no active days; its deactivation day was recorded just before it was switched off.
+  if (!c || c.status === "deactivated") return;
   const day = dateIn(tzOf(c));
   const ids = (await Employee.find({ companyId, ...BILLABLE }, { _id: 1 }).lean()).map((e) => e._id);
   await BillingDay.updateOne(
@@ -200,7 +213,7 @@ export interface Line {
 
 /** What a month costs: per-employee lines. For the running month, counts up to today and projects the rest. */
 export async function computeMonth(companyId: Types.ObjectId, period: string) {
-  const c = await Company.findById(companyId, { timezone: 1, createdAt: 1 }).lean();
+  const c = await Company.findById(companyId, { timezone: 1, createdAt: 1, status: 1, deactivatedAt: 1 }).lean();
   if (!c) throw new Error("Company not found");
   const tz = tzOf(c);
   const { pricePerEmployee, gstPercent } = pricing();
@@ -208,8 +221,11 @@ export async function computeMonth(companyId: Types.ObjectId, period: string) {
   const today = dateIn(tz);
   const companyStart = c.createdAt ? dateIn(tz, c.createdAt as Date) : m.start;
   const from = companyStart > m.start ? companyStart : m.start;
-  const lastCounted = today < m.end ? today : m.end;
-  const running = today >= m.start && today <= m.end;
+  // Deactivated: count up to the deactivation day and stop; nothing to project.
+  const endDay = deactivationDay(c as Co);
+  let lastCounted = today < m.end ? today : m.end;
+  if (endDay && endDay < lastCounted) lastCounted = endDay;
+  const running = !endDay && today >= m.start && today <= m.end;
 
   if (running) await recordToday(companyId);
   const yesterday = DateTime.fromISO(today).minus({ days: 1 }).toISODate()!;
@@ -369,9 +385,27 @@ export async function generateInvoice(companyId: Types.ObjectId, period: string,
   }
 }
 
+/**
+ * Companies a bill for `period` (or a later one) can still be due from: every company that is not
+ * deactivated, plus those deactivated since that month began (their final, partial month).
+ */
+export function billableCompanies(period: string) {
+  // A month of slack: covers every time zone and a sweep that missed the first days of a month.
+  const since = DateTime.fromISO(`${period}-01`, { zone: "utc" }).minus({ months: 1 }).toJSDate();
+  return { $or: [{ status: { $ne: "deactivated" } }, { deactivatedAt: { $gte: since } }] };
+}
+
+/** Days a company was switched off and then back on cost nothing: record them as empty so they are never estimated. */
+export async function markDaysOff(companyId: Types.ObjectId, afterDay: string, beforeDay: string) {
+  for (let d = DateTime.fromISO(afterDay).plus({ days: 1 }); d.toISODate()! < beforeDay; d = d.plus({ days: 1 })) {
+    await BillingDay.updateOne({ companyId, day: d.toISODate()! }, { $set: { employeeIds: [], source: "live" } }, { upsert: true });
+  }
+}
+
 /** Hourly job: note today's active employees everywhere and bill any month that has ended. */
 export async function billingSweep() {
-  const companies = await Company.find({ status: { $ne: "deactivated" } }, { _id: 1, timezone: 1, createdAt: 1 }).lean();
+  const prev = DateTime.utc().minus({ months: 1 }).toFormat("yyyy-MM");
+  const companies = await Company.find(billableCompanies(prev), { _id: 1, timezone: 1, createdAt: 1, status: 1, deactivatedAt: 1 }).lean();
   let made = 0;
   for (const c of companies) {
     try {
@@ -380,6 +414,9 @@ export async function billingSweep() {
       const last = DateTime.fromISO(dateIn(tz)).minus({ months: 1 }).toFormat("yyyy-MM");
       // Bill the month that just ended, unless the company did not exist yet.
       if (c.createdAt && dateIn(tz, c.createdAt as Date) > monthOf(last).end) continue;
+      // Deactivated: only the month it was deactivated in (and any earlier one still unbilled) — never a later one.
+      const endDay = deactivationDay(c as Co);
+      if (endDay && endDay < monthOf(last).start) continue;
       if (await Invoice.exists({ companyId: c._id, period: last })) continue;
       const r = await generateInvoice(c._id, last);
       if (r.created) made++;

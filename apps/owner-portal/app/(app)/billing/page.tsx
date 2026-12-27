@@ -394,7 +394,7 @@ function BillingDetails() {
     invalidate: [["billing"]],
   });
   const eff = q.data?.effective;
-  const dirty = q.data ? (["legalName", "address", "email", "phone"] as const).some((k) => (v[k] ?? "") !== (q.data!.profile[k] ?? "")) : false;
+  const dirty = q.data ? (["legalName", "address", "gstin", "email", "phone"] as const).some((k) => (v[k] ?? "") !== (q.data!.profile[k] ?? "")) : false;
   return (
     <Card>
       <CardHeader title="Billing details" description="Printed in the “Bill to” part of your bills. Leave a box empty to use your company profile." />
@@ -420,6 +420,9 @@ function BillingDetails() {
               </Field>
               <Field label="Phone" htmlFor="bill-phone" hint={eff && !v.phone ? `Now: ${eff.phone}` : undefined}>
                 <Input id="bill-phone" type="tel" maxLength={20} value={v.phone} onChange={(e) => setV({ ...v, phone: e.target.value })} />
+              </Field>
+              <Field label="GSTIN (optional)" htmlFor="bill-gstin" hint="If your company is registered for GST, it is printed under your name on ChefoTrack bills.">
+                <Input id="bill-gstin" maxLength={15} autoCapitalize="characters" placeholder="21AAACB1234C1Z5" value={v.gstin ?? ""} onChange={(e) => setV({ ...v, gstin: e.target.value.toUpperCase().replace(/\s/g, "") })} />
               </Field>
             </fieldset>
             {canEdit ? (

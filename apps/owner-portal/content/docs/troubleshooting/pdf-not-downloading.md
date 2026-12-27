@@ -23,7 +23,7 @@ Clicking **PDF** or the download arrow on a quotation, invoice, payment, credit 
 1. **The browser blocked the new tab.** **PDF** opens a new tab first and then loads the file into it.
 2. **The browser saved the file silently**, or asked where to save it and the dialog is behind the window.
 3. **Your session has ended** (you were signed out), so the server refused the request.
-4. **You do not have permission** for that document type (for example *View payments* for a receipt, *Financial reports* for reports and statements).
+4. **You do not have permission** for that document type (for example *View payments* for a receipt, *Financial reports* for reports, *View invoices* or *View payments* for customer statements).
 5. **The document no longer exists for you**, or you are in another company.
 6. **The receipt button is missing** because the payment is pending or failed and has no receipt number yet.
 7. **A slow or interrupted connection.** The PDF is made on the server each time, which can take a few seconds for long documents.

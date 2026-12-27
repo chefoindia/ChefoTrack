@@ -10,6 +10,7 @@ import { audit } from "../../utils/audit";
 import { dateIn } from "../../utils/time";
 import { billTo, computeMonth, dailyUsage, monthOf, pricing, seller } from "./billing.service";
 import { createOrder, gatewayStatus } from "./payments.service";
+import { isValidGstin } from "../business/money";
 
 /* The company's own billing. Owners and admins only. Nothing here can block
    the company: an unpaid invoice is only ever shown as unpaid. */
@@ -120,7 +121,8 @@ const profileBody = z.object({
     .string()
     .trim()
     .toUpperCase()
-    .refine((v) => !v || /^\d{2}[A-Z]{5}\d{4}[A-Z][A-Z\d]Z[A-Z\d]$/.test(v), "Enter a valid 15-character GSTIN, or leave it empty")
+    // Same check as the business GSTINs, check digit included, so a mistyped GSTIN never reaches a bill.
+    .refine((v) => !v || isValidGstin(v), "Enter a valid 15-character GSTIN (like 21AAACB1234C1Z5), or leave it empty")
     .default(""),
   email: z.union([z.literal(""), z.string().trim().toLowerCase().email()]).default(""),
   phone: z.string().trim().max(20).default(""),

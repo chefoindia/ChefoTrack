@@ -55,7 +55,7 @@ If the password is wrong you see *Password is incorrect.*
 
 ### Does deactivating stop billing?
 
-Deactivated companies are left out of ChefoTrack's monthly billing run. Speak to ChefoTech support about any invoice for the month you deactivated.
+Yes, after one final bill. The month you deactivate in is billed once, after it ends, for the days from the 1st up to and including the deactivation day (active employees and any paid module that was on, prorated by day; free-trial days are not charged). No later month is billed. See [Data retention, export, deactivation and account deletion](/docs/security-privacy/data-retention-export-and-deletion).
 
 ### Can an admin export data?
 

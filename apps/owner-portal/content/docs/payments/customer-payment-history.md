@@ -31,7 +31,8 @@ To decide whom to call or remind first, and to answer a customer who asks "what 
 
 - Invoice list cards: *View invoices* (`invoices.view`).
 - Payments list and a customer's payments: *View payments* (`payments.view`).
-- Customer **Statement** tab and the ageing reports: *Financial reports* (`finance.reports`).
+- Customer **Statement** tab: *View invoices* (`invoices.view`) or *View payments* (`payments.view`).
+- The ageing reports: *Financial reports* (`finance.reports`).
 
 ## Where to find it
 

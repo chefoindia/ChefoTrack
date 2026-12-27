@@ -109,7 +109,9 @@ function Detail() {
           {can("workorders.view") && <TabsTrigger value="workorders">Work orders ({q.data.workOrders.length})</TabsTrigger>}
           {can("invoices.view") && <TabsTrigger value="invoices">Invoices ({q.data.invoices.length})</TabsTrigger>}
           {can("payments.view") && <TabsTrigger value="payments">Payments ({q.data.payments.length})</TabsTrigger>}
-          {can("finance.reports") && <TabsTrigger value="statement">Statement</TabsTrigger>}
+          {/* Same rule as the server (GET /customers/:id/statement): the statement only lists this customer's
+              invoices, credit notes, payments and refunds, so seeing invoices or payments is enough. */}
+          {(can("invoices.view") || can("payments.view")) && <TabsTrigger value="statement">Statement</TabsTrigger>}
         </TabsList>
 
         <TabsContent value="details">

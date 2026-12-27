@@ -37,7 +37,7 @@ Once approved, a quotation can no longer change. It is ready to become a work or
 | Action | Permission | Default roles |
 |---|---|---|
 | Record approval | *Record customer approvals* (`quotations.approve`) | Owner, Manager |
-| Customer rejected | *Create, edit and send quotations* (`quotations.manage`); the menu item shows to people who also have `quotations.approve` | Owner, Manager |
+| Customer rejected | *Record customer approvals* (`quotations.approve`), the same as recording an approval | Owner, Manager |
 | Mark expired, Cancel quotation | `quotations.manage` | Owner, Manager |
 | Record advance payment | *Record payments* (`payments.record`) together with `quotations.manage` to see the menu | Owner, Manager |
 | Confirm the advance (gives a receipt number) | *Confirm, fail or reverse payments* (`payments.confirm`) | Owner, Accountant |
@@ -54,7 +54,7 @@ The customer needs no account to approve or decline on the link.
 Open the quotation (**Business → Quotations →** the quotation):
 
 - **Record approval** button at the top.
-- **⋯** menu: **Customer rejected**, **Mark expired**, **Cancel quotation**, **Record advance payment**.
+- **⋯** menu: **Customer rejected**, **Mark expired**, **Cancel quotation**, **Record advance payment**. Someone with `quotations.approve` but not `quotations.manage` sees only **Customer rejected** in this menu.
 
 ## Step by step
 

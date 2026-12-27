@@ -7,7 +7,7 @@ order: 20
 description: "Find a customer, see all their quotations, work orders, invoices and payments, their outstanding balance, and download a statement of account as PDF, Excel or CSV."
 audience: [owner, admin, manager, accountant]
 module: customers
-permissions: [customers.view, quotations.view, workorders.view, invoices.view, payments.view, finance.reports]
+permissions: [customers.view, quotations.view, workorders.view, invoices.view, payments.view]
 status: available
 keywords: [customer ledger, statement of account, soa, outstanding, dues, receivable, balance, customer history, search customer, find customer, customer report, debit credit, party ledger]
 related: [customers/create-customers, quotations/understanding-quotations, work-orders/understanding-work-orders, invoices/create-invoice]
@@ -33,7 +33,7 @@ The customer page shows everything you have done with one customer: quotations, 
 - The list and the customer page open for anyone with *View customers* (`customers.view`), *View quotations*, or *View invoices*.
 - Each tab shows only if you can see that kind of record: **Quotations** needs `quotations.view`, **Work orders** needs `workorders.view`, **Invoices** needs `invoices.view`, **Payments** needs `payments.view`.
 - The **Outstanding** column in the list needs `invoices.view`, and Quotation & Billing must be on.
-- The **Statement** tab needs *Financial reports* (`finance.reports`). By default the owner and the **Accountant** role have it; the **Manager** role does not.
+- The **Statement** tab needs *View invoices* (`invoices.view`) or *View payments* (`payments.view`); the statement lists only this customer's invoices, credit notes, payments and refunds. By default the owner, the **Accountant** and the **Manager** have it. *Financial reports* (`finance.reports`) is not needed.
 
 ## Before you start
 
@@ -122,7 +122,7 @@ Nothing changes when you view or download a statement; it is a report. Send the 
 
 ## Troubleshooting
 
-- **No Statement tab**: your role does not have *Financial reports*. Ask the owner to grant it under **Settings → Role permissions**.
+- **No Statement tab**: your role can view neither invoices nor payments. Ask the owner to grant *View invoices* or *View payments* under **Settings → Role permissions**.
 - **No Outstanding column**: your role cannot view invoices, or Quotation & Billing is off.
 - **Money cards are missing**: Quotation & Billing is off. Saved records are kept; turn the module on under **Settings → Modules & features**.
 

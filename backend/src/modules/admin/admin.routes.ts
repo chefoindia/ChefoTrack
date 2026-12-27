@@ -23,7 +23,7 @@ import { escapeRegex, pageQuery, paged } from "../../utils/pagination";
 import { audit } from "../../utils/audit";
 import { dateIn } from "../../utils/time";
 import { DateTime } from "luxon";
-import { generateInvoice, monthOf, pricing } from "../billing/billing.service";
+import { billableCompanies, deactivationDay, generateInvoice, markDaysOff, monthOf, pricing } from "../billing/billing.service";
 import { gatewayStatus, recordPayment } from "../billing/payments.service";
 import { dayHistory } from "../tracking/history.service";
 
@@ -112,6 +112,11 @@ r.patch(
   ah(async (req, res) => {
     const c = await Company.findById(req.params.id);
     if (!c) throw notFound("Company");
+    if (c.status === "deactivated") {
+      // The days it was off cost nothing: record them as empty so billing never estimates them.
+      const endDay = deactivationDay(c);
+      if (endDay) await markDaysOff(c._id, endDay, dateIn(c.timezone || "Asia/Kolkata"));
+    }
     if (c.status === "deactivated" && req.body.status === "active") {
       c.deactivatedAt = null;
     }
@@ -265,7 +270,7 @@ r.post(
   ah(async (req, res) => {
     const { period, companyId, refresh } = req.body as { period: string; companyId?: string; refresh: boolean };
     if (DateTime.now().setZone("Asia/Kolkata").toISODate()! <= monthOf(period).end) throw badRequest("Bills are made after the month ends.");
-    const companies = companyId ? [{ _id: new Types.ObjectId(companyId) }] : await Company.find({ status: { $ne: "deactivated" } }, { _id: 1 }).lean();
+    const companies = companyId ? [{ _id: new Types.ObjectId(companyId) }] : await Company.find(billableCompanies(period), { _id: 1 }).lean();
     let created = 0;
     let refreshed = 0;
     let skipped = 0;

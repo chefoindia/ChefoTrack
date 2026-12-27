@@ -39,7 +39,7 @@ Correct allocation is what makes each invoice show the right **Paid** and **Bala
 ## Who can use it
 
 - Apply money (while recording, or later): *Record payments* (`payments.record`).
-- Take money off an invoice: *Confirm, fail or reverse payments* (`payments.confirm`). The take-off button is shown to anyone with *Record payments*, but without the confirm permission the request is refused.
+- Take money off an invoice: *Confirm, fail or reverse payments* (`payments.confirm`), because it can turn a paid invoice back into an unpaid one. The **Take off this invoice** button shows only to people with this permission. By default the owner and the **Accountant** have it; the **Manager** can apply money but not take it off.
 
 ## Before you start
 

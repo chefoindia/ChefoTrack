@@ -68,7 +68,9 @@ The JSON file contains the company profile, settings, shifts, departments, desig
 4. Type `DEACTIVATE` in capitals in the confirmation box.
 5. Click **Deactivate**.
 
-What happens: *Everyone is signed out, the apps stop working and tracking stops. Data is kept for the retention period. Contact support to reactivate.* Every employee and staff member is signed out immediately, and nobody in the company can sign in afterwards. Deactivated companies are not billed for later months.
+What happens: *Everyone is signed out, the apps stop working and tracking stops. Data is kept for the retention period. Contact support to reactivate.* Every employee and staff member is signed out immediately, and nobody in the company can sign in afterwards.
+
+Billing: the month you deactivate in gets one final ChefoTrack bill, made after that month ends like every other bill. It charges your active employees (and any paid module that was on) for the days from the 1st up to and including the deactivation day, prorated by day; free-trial days are still not charged. Nothing after the deactivation day is counted, so no later month is billed. If ChefoTech reactivates the company, the days it was deactivated cost nothing.
 
 ## Account deletion
 
@@ -127,4 +129,4 @@ Yes, by contacting ChefoTech support (+91 99381 79834, chefoindia25@gmail.com). 
 
 ### How do I cancel my ChefoTrack subscription?
 
-There is no contract to cancel. You are charged only for active employees. To stop completely, deactivate the company under **Settings → Export & deactivate**.
+There is no contract to cancel. You are charged only for active employees. To stop completely, deactivate the company under **Settings → Export & deactivate**. You get one last bill for the days of that month up to the deactivation day, and none after it.
