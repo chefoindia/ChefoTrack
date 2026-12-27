@@ -44,7 +44,7 @@ Needs *Manage zones* (`zones.manage`) — the owner, and admins by default. Peop
 4. Choose a **Type**.
 5. Set the **Radius** with the slider or type it in metres. The label shows the size, e.g. "Radius — 150 m" or "Radius — 1.2 km".
 6. Check **Latitude** and **Longitude** — they are filled by your click; you can type exact values instead.
-7. Optionally add an **Address**, **Working hours from** / **Working hours to**, and **Zone supervisors**.
+7. Optionally add an **Address** and **Zone supervisors**.
 8. Leave **Active** on.
 9. Click **Create zone**. You see "Zone created" and the zone appears in the list and on the map.
 
@@ -57,7 +57,6 @@ Needs *Manage zones* (`zones.manage`) — the owner, and admins by default. Peop
 | **Radius** | Circle size in whole metres | Yes (default 150 m) | 20 m to 50 km. "GPS is rarely better than 10–30 m, so very small zones can flicker." |
 | **Latitude / Longitude** | Centre of the circle | Yes | Set by clicking the map, or type them. |
 | **Address** | Street address | No | Up to 300 characters, for your reference. |
-| **Working hours from / to** | Start and end time | No | Give both or neither. Saved with the zone; ChefoTrack does not currently use these hours for check-in or alerts. |
 | **Zone supervisors** | Supervisors or admins who look after this zone | No | "They see everyone assigned to this zone." Up to 50. Invite supervisors under **Team** first. |
 | **Active** | On or off | — | "Inactive zones are ignored for check-in and geofence alerts." |
 

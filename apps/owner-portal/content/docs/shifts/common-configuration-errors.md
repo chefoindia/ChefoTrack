@@ -22,16 +22,15 @@ Most "attendance is wrong" reports come from a few setup choices. This page list
 |---|---|---|
 | Nearly everyone is **Half day** | **Full day from** is longer than a normal day's worked time (shift length minus the usual break). | Lower **Full day from** in **Settings → Attendance rules**. See [Attendance rules](/docs/shifts/attendance-rules). |
 | Everyone is **Late** by a few minutes | Shift **Grace period** is 0, or the shift start is earlier than the real start. | Edit the shift's **Starts** and **Grace period**. |
-| Changing **Late after** has no effect | Lateness uses the shift's **Grace period**. | Change the grace on the shift. |
 | People marked **Absent** on Sunday | Sunday is ticked in the shift's **Working days**. | Untick it. Days already written stay Absent; fix them with manual entry. |
-| Changing **Weekly off days** has no effect | Weekly offs come from the shift's working days. | Edit the shift. |
+| Weekly offs fall on the wrong days | Weekly offs are the days **not** ticked in the shift's **Working days**. | Edit the shift's **Working days** under **Settings → Shifts**. |
 | An employee is judged on the wrong hours | The employee has no shift and the **default** shift is a different one. | Assign the shift on the employee's profile. |
 | A night guard's morning check-out shows on the wrong date | Expected: attendance is dated by the shift's start day. | See [Overnight shifts](/docs/shifts/overnight-shifts). |
 | Night shift closed as **Incomplete** | **Auto check-out after** is shorter than the shift. | Set it longer than your longest shift. |
 | Employees get "Check-in opens at …" | **Earliest check-in** is too short for people who arrive early. | Increase it (up to 720 minutes). |
 | Overtime is always 0 | **Count overtime** is off, or **Overtime after** is higher than anyone works. | Switch it on and set the threshold. |
-| Break allowance on the shift has no effect | It is display only. | Use **Settings → Breaks → Daily break allowance**. |
-| **Check-in radius** has no effect | Zone checks use each zone's radius. | Change the zone's radius under **Zones**. |
+| Break time over the limit too soon or too late | The limit is company-wide. | Change **Settings → Breaks → Daily break allowance**. |
+| Geofenced check-in refused just outside a site | Each zone's own **Radius** decides inside or outside. | Increase that zone's radius under **Zones**. |
 | Corrections cannot be approved | The day is older than **Lock attendance after**. | Raise the lock, or decide requests sooner. |
 
 ## Messages when saving

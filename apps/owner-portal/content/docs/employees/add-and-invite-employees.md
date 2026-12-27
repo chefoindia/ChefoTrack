@@ -83,7 +83,7 @@ ChefoTrack never creates a password for the employee. Instead it makes a one-tim
 | Mobile | 10 to 15 digits, `+91` allowed | One of e-mail or mobile | Spaces and dashes are removed. Cannot already belong to another ChefoTrack account. The employee can sign in with it. |
 | Department | For example Service, Sales, Delivery | No | Pick from the list. With the *Change company settings* permission you can use **New** and **Edit list** right here. |
 | Designation | For example Technician, Field executive | No | Same as Department. |
-| Supervisor | A supervisor, admin or the owner | No | Shown to the owner and admins only. The person you pick sees this employee. Accountants and managers cannot be chosen; the server refuses them. |
+| Supervisor | A supervisor, admin or the owner | No | Shown to the owner and admins only. The list shows only Supervisors, Administrators and the Owner. The person you pick sees this employee. |
 | Shift | One of your shifts | No | Empty means the company's default shift. |
 | Zones | One or more work zones | No | Only shown when **Work zones** is on (Settings → Modules & features). Up to 50. |
 | Joining date | The date they joined | No | Cannot be in the future. |
@@ -123,7 +123,6 @@ Because Ramesh has no e-mail, the window says *Share this link with them — it 
 - **Using an e-mail or mobile number that is already on another ChefoTrack account.** Each e-mail and each mobile number can belong to only one account across ChefoTrack. You will see *Another account already uses this e-mail.* or *Another account already uses this phone number.*
 - **Reusing an employee ID of someone who left.** IDs stay reserved even after an employee is deactivated. You will see *This employee ID is already used in your company.* Reactivate the old record instead, or choose a new ID.
 - **Sending the portal address instead of the invitation.** Employees cannot sign in to the Owner portal; they use ChefoTrack Field only.
-- **Choosing an accountant or manager as supervisor.** The server refuses it with *The supervisor must be a supervisor, admin or owner of this company.*
 
 ## Troubleshooting
 

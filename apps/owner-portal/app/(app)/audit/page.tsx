@@ -16,7 +16,26 @@ import { TableSkeleton } from "@/components/ui/skeleton";
 import { EmptyState, ErrorState } from "@/components/ui/states";
 import { Pagination, Table, TBody, TD, TH, THead, TR } from "@/components/ui/table";
 
-const ENTITIES = ["Attendance", "Employee", "User", "Zone", "Shift", "Settings", "LeaveRequest", "AttendanceCorrection", "Report", "Company"];
+/** value = the record type the server writes (Settings is a group the server expands). */
+const ENTITIES: { value: string; label: string }[] = [
+  { value: "Attendance", label: "Attendance" },
+  { value: "AttendanceCorrection", label: "Attendance corrections" },
+  { value: "LeaveRequest", label: "Leave requests" },
+  { value: "Employee", label: "Employees" },
+  { value: "User", label: "Team members" },
+  { value: "Zone", label: "Zones" },
+  { value: "Shift", label: "Shifts" },
+  { value: "Task", label: "Tasks" },
+  { value: "Sop", label: "SOPs" },
+  { value: "Report", label: "Reports" },
+  { value: "Settings", label: "Settings" },
+  { value: "Customer", label: "Customers" },
+  { value: "Quotation", label: "Quotations" },
+  { value: "WorkOrder", label: "Work orders" },
+  { value: "BizInvoice", label: "Invoices" },
+  { value: "BizPayment", label: "Payments" },
+  { value: "Subscription", label: "ChefoTrack plan" },
+];
 
 export default function AuditPage() {
   return (
@@ -46,8 +65,8 @@ function Audit() {
           <Select aria-label="Entity" value={entity} onChange={(e) => (setEntity(e.target.value), setPage(1))} className="sm:w-56">
             <option value="">All records</option>
             {ENTITIES.map((e) => (
-              <option key={e} value={e}>
-                {e}
+              <option key={e.value} value={e.value}>
+                {e.label}
               </option>
             ))}
           </Select>

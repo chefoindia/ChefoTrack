@@ -60,8 +60,7 @@ Guide: [Company profile](/docs/company/company-profile).
 
 ### 5. Set shifts, weekly offs and holidays
 
-- **Settings → Shifts**: your sign-up hours are saved as **General shift**, the default. Click **Add shift** for other timings (for example a night shift 22:00–06:00).
-- **Settings → Attendance rules**: set the weekly off days (Sunday by default).
+- **Settings → Shifts**: your sign-up hours are saved as **General shift**, the default. Click **Add shift** for other timings (for example a night shift 22:00–06:00). On each shift, set the **Grace period** and untick the weekly off days under **Working days** (Sunday is off by default).
 - **Settings → Holidays**: add this year's holidays, for example 26 January (Republic Day), Raja Sankranti, Rath Yatra, Durga Puja and Diwali dates.
 
 ### 6. Add departments and designations (optional)
@@ -71,7 +70,7 @@ Guide: [Departments and designations](/docs/company/departments-and-designations
 
 ### 7. Review the rules
 
-Check the defaults under **Settings**: **Attendance rules** (grace, late, half day, auto check-out), **Tracking**, **Leave quotas** (12 casual, 12 sick, 15 paid, unpaid 0 per year by default) and **Notifications**. The defaults suit most service businesses.
+Check the defaults under **Settings**: **Attendance rules** (early departure, half day, full day, auto check-out), **Tracking**, **Leave quotas** (12 casual, 12 sick, 15 paid, unpaid 0 per year by default) and **Notifications**. The defaults suit most service businesses.
 
 ### 8. Invite your staff to the portal (optional)
 

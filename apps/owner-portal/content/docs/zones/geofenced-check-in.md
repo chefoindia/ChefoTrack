@@ -4,12 +4,12 @@ title: "Require check-in inside a zone (geofenced check-in)"
 slug: zones/geofenced-check-in
 category: zones
 order: 40
-description: "Allow employees to check in only from inside their work zone, and understand the related attendance rules: Require location at check-in, Accuracy limit and Check-in radius."
+description: "Allow employees to check in only from inside their work zone, and understand the related attendance rules: Require location at check-in and Accuracy limit."
 audience: [owner, admin, employee]
 module: zones
 permissions: [settings.manage]
 status: available
-keywords: [geofence check in, restrict check in location, check in only at office, outside zone, require geofence, check-in radius, accuracy limit, location required, poor accuracy, outside zone flag]
+keywords: [geofence check in, restrict check in location, check in only at office, outside zone, require geofence, check-in radius, zone radius, accuracy limit, location required, poor accuracy, outside zone flag]
 related: [zones/how-geofencing-works, zones/assign-zones, troubleshooting/geofence-check-in-fails, location/tracking-settings]
 reviewed: 2026-12-27
 ---
@@ -49,7 +49,7 @@ Check-out is **never** refused for being outside a zone; it is only stamped and 
 
 **Sidebar → Company → Settings → Rules → Attendance rules**.
 
-<!-- screenshot: /settings | Attendance rules with Require location at check-in, Require being inside a zone, Check-in radius and Accuracy limit -->
+<!-- screenshot: /settings | Attendance rules with Require location at check-in, Require being inside a zone and Accuracy limit -->
 ![Screenshot of the Settings page in the ChefoTrack Owner portal](/docs-assets/portal/settings.webp "Settings — shown with an example company")
 
 ## Step by step
@@ -67,10 +67,9 @@ Check-out is **never** refused for being outside a zone; it is only stamped and 
 | **Require location at check-in** | The app must send a location to check in or out; otherwise "Your location is needed to mark attendance. Turn on location and try again." | On | On / Off |
 | **Require being inside a zone** | Refuse check-in outside the employee's zones (rule described above) | Off | On / Off (only with Work zones on) |
 | **Accuracy limit** | A check-in or check-out position less accurate than this gets the **Poor accuracy** flag. Positions worse than twice this are ignored for zone entry/exit and left off the route. It does not refuse check-in. | 150 m | 10–5,000 m |
-| **Check-in radius** | Saved, but **not used** by the check-in rule at present. The zone's own **Radius** decides inside or outside. To allow check-in farther from a site, increase that zone's radius. | 200 m | 20–50,000 m |
 
 > [!NOTE]
-> The hint under **Require being inside a zone** mentions "within the check-in radius". In the current version the server compares the position with each **zone's radius** only; **Check-in radius** has no effect.
+> There is no separate check-in distance. Each zone's own **Radius** decides inside or outside. To allow check-in farther from a site, increase that zone's radius under **Zones**. The hint under **Require being inside a zone** says "within the check-in radius"; that is the zone's radius.
 
 ## Example
 
@@ -90,7 +89,7 @@ Check-out is **never** refused for being outside a zone; it is only stamped and 
 
 ## Common mistakes
 
-- **Raising Check-in radius** to fix refused check-ins. It has no effect; edit the zone radius instead.
+- **Looking for a check-in distance in Attendance rules.** To fix refused check-ins at a site, edit that zone's **Radius**.
 - **Assigning only one site** to staff who work at several.
 - **Zone centre placed on the wrong building.** The refusal message's distance is measured from the centre — a large distance from a person standing at the site usually means the centre is misplaced.
 - **Approximate location** allowed on the phone: positions can be far off and check-in is refused.

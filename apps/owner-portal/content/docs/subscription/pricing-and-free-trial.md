@@ -124,7 +124,7 @@ Yes, if their status is active. Billing counts active employees, not attendance.
 
 ### What happens if I do not pay on time?
 
-The **Billing** page says *Your account keeps working meanwhile.* and *Nothing is switched off if a bill is late. We will simply call you.*
+The **Billing** page says *Your account keeps working meanwhile.* and *Nothing is switched off if a bill is late. We will simply call you.* The [Terms of service](https://track.chefo.in/terms) say the same: an unpaid bill does not switch anything off and reminders are sent. If bills stay unpaid for a long time, ChefoTech contacts the owner and may suspend the account only after written notice.
 
 ### Is a card or bank mandate required?
 

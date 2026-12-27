@@ -5,8 +5,8 @@ import mongoose from "mongoose";
 import { env } from "../src/config/env";
 import { connectDatabase } from "../src/database/connect";
 import { createApp } from "../src/app";
-import { Employee, EmailCode, Notification, Shift, User } from "../src/models";
-import { notCheckedInSweep } from "../src/jobs";
+import { Attendance, BreakRecord, Employee, EmailCode, Notification, Shift, User } from "../src/models";
+import { longBreakSweep, notCheckedInSweep } from "../src/jobs";
 import { BILLABLE } from "../src/modules/billing/billing.service";
 import { DateTime } from "luxon";
 
@@ -240,5 +240,32 @@ describe("not-checked-in alert", () => {
     expect(await notCheckedInSweep()).toBeGreaterThanOrEqual(1);
     expect(await notCheckedInSweep()).toBe(0);
     expect(await notCheckedInSweep()).toBe(0);
+  });
+});
+
+describe("long breaks and the audit log", () => {
+  it("a break past the limit is reported once to the owner", async () => {
+    await api().patch("/api/v1/settings/breaks").set(auth(S.owner)).send({ longBreakAlertMinutes: 30 }).expect(200);
+    const emp = await Employee.findById(S.empId).lean();
+    const att = await Attendance.create({ companyId: emp!.companyId, employeeId: emp!._id, date: "2026-01-05", state: "on_break" });
+    const b = await BreakRecord.create({ companyId: emp!.companyId, employeeId: emp!._id, attendanceId: att._id, type: "lunch", startAt: new Date(Date.now() - 40 * 60_000) });
+    expect(await longBreakSweep()).toBe(1);
+    expect(await longBreakSweep()).toBe(0);
+    const owner = await User.findOne({ email: "olga@codes.test" }).lean();
+    const n = await Notification.findOne({ userId: owner!._id, type: "long_break" }).lean();
+    expect(n?.title).toMatch(/on a break for 4\d minutes/);
+    // A short break is left alone.
+    await BreakRecord.create({ companyId: emp!.companyId, employeeId: emp!._id, attendanceId: att._id, type: "tea", startAt: new Date(Date.now() - 5 * 60_000) });
+    expect(await longBreakSweep()).toBe(0);
+    await BreakRecord.deleteMany({ _id: { $ne: null }, attendanceId: att._id });
+    await Attendance.deleteOne({ _id: att._id });
+    expect(b._id).toBeTruthy();
+  });
+
+  it("the Settings filter in the audit log finds settings changes", async () => {
+    const r = await api().get("/api/v1/audit?entity=Settings").set(auth(S.owner));
+    expect(r.status).toBe(200);
+    expect(r.body.items.length).toBeGreaterThan(0);
+    expect(r.body.items.every((a: { entity: string }) => ["CompanySettings", "BizSettings", "Company"].includes(a.entity))).toBe(true);
   });
 });

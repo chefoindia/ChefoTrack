@@ -91,7 +91,7 @@ On Sunday the same 12 people show **Weekly off**, because Sunday is not a workin
 
 ## Common mistakes
 
-- **Expecting "Weekly off days" in Attendance rules to decide weekly offs.** Every company has at least one shift, and the shift's **Working days** decide weekly offs. See [Holidays and weekly offs](/docs/shifts/holidays-and-weekly-offs).
+- **Looking for weekly offs in Attendance rules.** Weekly offs are the days not ticked in the shift's **Working days**, under **Settings → Shifts**. See [Holidays and weekly offs](/docs/shifts/holidays-and-weekly-offs).
 - **Adding a holiday after the day has passed.** Days already written as Absent stay Absent. Use manual entry to change them.
 
 ## Frequently asked questions

@@ -200,14 +200,6 @@ export function ZoneEditor({ open, onOpenChange, zone }: { open: boolean; onOpen
         <Field label="Address" htmlFor="zone-address" error={errors.address?.message}>
           <Input id="zone-address" placeholder="Optional" {...register("address")} />
         </Field>
-        <div className="grid gap-4 sm:grid-cols-2">
-          <Field label="Working hours from" htmlFor="zone-wh-start" hint="Optional">
-            <Input id="zone-wh-start" type="time" {...register("whStart")} />
-          </Field>
-          <Field label="Working hours to" htmlFor="zone-wh-end" error={errors.whEnd?.message}>
-            <Input id="zone-wh-end" type="time" {...register("whEnd")} />
-          </Field>
-        </div>
         {isRole("company_owner", "company_admin") && (
           <Field label="Zone supervisors" htmlFor="zone-sups" hint="They see everyone assigned to this zone." error={errors.supervisorUserIds?.message}>
             <Controller

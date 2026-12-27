@@ -27,7 +27,6 @@ With **Require being inside a zone** on, the employee cannot check in and sees:
 - The zone's centre is in the wrong place, or its **Radius** is too small for the site.
 - The phone's GPS position is off (indoors, approximate location only).
 - No active zone exists for this employee: their assigned zones are all inactive or deleted, or the company has no active zones at all.
-- Someone increased **Check-in radius** in Attendance rules expecting it to help — it is not used by the check-in rule; only the zone's radius counts.
 
 ## How to identify the issue
 

@@ -32,7 +32,7 @@ Everyone in the portal can read these sections. Saving needs *Change company set
 | Field | What it means | Allowed | Default |
 |---|---|---|---|
 | Daily break allowance | Breaks beyond this are flagged as over the allowance | 0–480 min | 60 |
-| Long break alert | A single break longer than this is highlighted on the **Breaks** page. No notification is sent for it | 1–480 min | 45 |
+| Long break alert | When a single break is still running past this, owners, admins and the employee's supervisors get one notification for that break (rule **Long break** in Settings → Notifications). The break is also highlighted in amber on the **Breaks** page | 1–480 min | 45 |
 | Break types | What employees choose from in the app | 1 to 12 types, up to 30 characters each | lunch, tea, personal |
 
 To add a break type, type it (for example *prayer*) and click **Add**. Remove one with the cross on its badge; at least one must stay. Click **Save changes**; you see *Break settings saved*.
@@ -62,4 +62,4 @@ No. Quotas are set for the whole company.
 
 ### Does ChefoTrack notify me when a break runs too long?
 
-No. The **Long break alert** only highlights long breaks on the **Breaks** page; no notification is sent. When an employee ends a break that takes the day's total over the **Daily break allowance**, ChefoTrack Field is told the day is over the allowance.
+Yes. ChefoTrack checks running breaks every 2 minutes. When one passes the **Long break alert** time, owners, admins and the employee's supervisors get one notification, for example "Mamata Sahu has been on a break for 47 minutes", saying when it started and the limit. It uses the **Long break** rule under [Settings → Notifications](/docs/settings/notifications) (In app on, E-mail off by default). Separately, when an employee ends a break that takes the day's total over the **Daily break allowance**, ChefoTrack Field is told the day is over the allowance.

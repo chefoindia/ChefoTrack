@@ -9,12 +9,12 @@ audience: [owner, admin]
 module: attendance
 permissions: [settings.manage]
 status: available
-keywords: [attendance rules, attendance settings, attendance policy, late after, early departure, minimum working hours, half day hours, full day hours, overtime settings, lock attendance, earliest check-in, auto check-out, accuracy limit, require location, geofence attendance]
+keywords: [attendance rules, attendance settings, attendance policy, late mark, early departure, minimum working hours, half day hours, full day hours, overtime settings, lock attendance, earliest check-in, auto check-out, accuracy limit, require location, geofence attendance]
 related: [attendance/working-hours-calculation, shifts/manage-shifts, attendance/check-in-check-out, attendance/corrections, shifts/common-configuration-errors, zones/geofenced-check-in]
 reviewed: 2026-12-27
 ---
 
-**Settings → Attendance rules** holds the company-wide rules that turn check-ins and check-outs into a day's status. Shift times and grace periods are set per shift; everything else is here.
+**Settings → Attendance rules** holds the company-wide rules that turn check-ins and check-outs into a day's status. Shift times, grace periods (when a check-in counts as late) and working days (which decide weekly offs) are set per shift; everything else is here.
 
 ## Who can use it
 
@@ -35,10 +35,10 @@ Changing the rules needs *Manage settings* (`settings.manage`); by default only 
 
 ## Fields explained
 
+A note at the top of the page points to where three related rules live: lateness (check-in after shift start + the shift's **Grace period**) and working days are set on each shift under **Settings → Shifts**, and geofenced check-in uses each zone's own radius.
+
 | Setting | Limits | Default | What it does |
 |---|---|---|---|
-| Weekly off days | Mon–Sun | Sun | Fallback only. Weekly offs come from each shift's **Working days**, and every shift has at least one, so this setting is not used in practice. |
-| Late after | 0–240 min | 10 | Fallback grace when a shift has no grace value. Every saved shift has one, so lateness follows the shift's **Grace period**. |
 | Early departure | 0–240 min | 15 | A check-out more than this many minutes before the shift end is marked **Left early**. |
 | Minimum working time | 0–1440 min | 240 | Worked time below the lower of this and **Half day from** makes a closed day **Absent**. |
 | Half day from | 0–1440 min | 240 | Worked time from here up to **Full day from** is a **Half day**. Cannot be more than Full day from. |
@@ -46,7 +46,6 @@ Changing the rules needs *Manage settings* (`settings.manage`); by default only 
 | Overtime after | 0–1440 min | 540 | Worked time above this is overtime, if **Count overtime** is on. |
 | Earliest check-in | 0–720 min | 120 | How long before the shift start check-in opens. Earlier attempts get "Check-in opens at 07:30 AM." |
 | Auto check-out after | 60–2880 min | 960 | A day still open this long after the first check-in is closed as **Incomplete**. |
-| Check-in radius | 20–50,000 m | 200 | Saved, but not used by the current check-in rules. The zone check uses each zone's own radius. |
 | Accuracy limit | 10–5,000 m | 150 | A check-in or check-out with a GPS fix less accurate than this gets the **Poor accuracy** flag. It is not refused. |
 | Lock attendance after | 0–365 days | 7 | Manual entries and corrections for days older than this are refused. 0 = never lock. |
 | Count overtime | on/off | off | Turns overtime calculation on. |

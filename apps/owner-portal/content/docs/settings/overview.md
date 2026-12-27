@@ -36,11 +36,11 @@ The **Settings** page holds your company's profile, the rules ChefoTrack uses fo
 | Group | Section | What it controls | Read more |
 |---|---|---|---|
 | Company | **Company profile** | Company name, phone, industry, time zone, address, logo; shows your company code | [Company profile, departments and designations](/docs/settings/company-profile) |
-| Company | **Shifts** | Working hours, grace period, break allowance, working days, default shift | [Shifts and holidays](/docs/settings/shifts-and-holidays) |
+| Company | **Shifts** | Working hours, grace period, working days (weekly offs), default shift | [Shifts and holidays](/docs/settings/shifts-and-holidays) |
 | Company | **Departments & designations** | The lists used on employee records | [Company profile, departments and designations](/docs/settings/company-profile#departments-and-designations) |
 | Company | **Holidays** | Company holidays (up to 100 dates) | [Shifts and holidays](/docs/settings/shifts-and-holidays#holidays) |
 | Rules | **Modules & features** | Which modules and app features your company uses; phone alerts | [Modules & features](/docs/settings/modules-and-features) |
-| Rules | **Attendance rules** | Late, early departure, half day, full day, overtime, locking, location rules | [Attendance rules](/docs/settings/attendance-rules) |
+| Rules | **Attendance rules** | Early departure, half day, full day, overtime, locking, location rules | [Attendance rules](/docs/settings/attendance-rules) |
 | Rules | **Tracking** | How often phones record location; when tracking counts as stale | [Tracking settings](/docs/settings/tracking-settings) |
 | Rules | **Tasks** | Task form, proof photos, review and reminders | [Task settings](/docs/settings/task-settings) |
 | Rules | **Breaks** | Daily break allowance, long-break alert, break types | [Breaks and leave quotas](/docs/settings/breaks-and-leave-quotas) |

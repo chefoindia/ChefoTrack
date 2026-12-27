@@ -61,7 +61,7 @@ Check-out time - Check-in time -> minus break minutes -> minus off-duty minutes 
 While the employee is still checked in, the portal and the app show worked time **up to now**, and it keeps growing until check-out.
 
 > [!NOTE]
-> The shift's **Break allowance** field is not subtracted. Only breaks the employee actually started and ended in the app reduce worked time.
+> No fixed break time is subtracted. Only breaks the employee actually started and ended in the app reduce worked time.
 
 ## Late arrival
 
@@ -70,9 +70,6 @@ A check-in is **late** when it is later than **shift start + the shift's Grace p
 - **Minutes late** are counted from the **shift start**, not from the end of the grace period.
 - Lateness is judged on the first check-in only.
 - Without a shift there is no late mark.
-
-> [!NOTE]
-> **Late after** in Attendance rules is used only when a shift has no grace value of its own. Every shift saved in ChefoTrack has a grace period (0–120 minutes), so in practice the shift's **Grace period** decides lateness.
 
 ## Early departure
 
@@ -141,7 +138,7 @@ Shift **General shift** 09:30–18:30, grace 10 min, default rules (overtime off
 ## Common mistakes
 
 - **Setting Full day from to the whole shift length.** A 9-hour shift with a 1-hour lunch gives 8h of worked time. Setting Full day from to 540 makes almost everyone a Half day.
-- **Expecting Late after to change lateness.** Change the shift's **Grace period** instead.
+- **Looking for the late rule in Attendance rules.** Lateness is set by the shift's **Grace period** under **Settings → Shifts**.
 - **Expecting overtime from the shift end.** Overtime counts worked time above **Overtime after**.
 
 ## Frequently asked questions

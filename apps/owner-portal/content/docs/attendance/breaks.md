@@ -4,7 +4,7 @@ title: "Breaks: lunch, tea and personal breaks"
 slug: attendance/breaks
 category: attendance
 order: 40
-description: "How employees start and end breaks in ChefoTrack Field, how break time is subtracted, and how owners set break types, the daily allowance and the long-break highlight."
+description: "How employees start and end breaks in ChefoTrack Field, how break time is subtracted, and how owners set break types, the daily allowance and the long-break alert."
 audience: [owner, admin, supervisor, employee]
 module: attendance
 permissions: [breaks.view, settings.manage]
@@ -64,8 +64,12 @@ Breaks are **off** for a new company. Switch them on under **Settings → Module
 | Field | What to enter | Required | Notes |
 |---|---|---|---|
 | Daily break allowance | 0–480 minutes | Yes | Default 60. When a break ends and the day's breaks add up to more than this, the app shows "Your breaks today are over the allowed time." Nothing is blocked. |
-| Long break alert | 1–480 minutes | Yes | Default 45. On the **Breaks** page, a single break longer than this is highlighted in amber with "over 45 min". |
+| Long break alert | 1–480 minutes | Yes | Default 45. When a single break is still running past this time, owners, admins and the employee's supervisors get one notification for that break (see below). On the **Breaks** page, a break longer than this is also highlighted in amber with "over 45 min". |
 | Break types | Up to 12 names, at least 1 | Yes | Defaults: lunch, tea, personal. Names are saved in lower case. |
+
+### Long break notification
+
+ChefoTrack checks running breaks every 2 minutes. Once a break passes the **Long break alert** time, it sends **one** notification for that break, titled for example "Mamata Sahu has been on a break for 47 minutes". The message says when the break started and what the limit is. It goes through the **Long break** rule in **Settings → Notifications** (In app on, E-mail off by default). See [Notification settings](/docs/settings/notifications).
 
 Another setting affects breaks: **Settings → Tracking → Track during breaks** (on by default). When off, location is not recorded during a break and the app says "Location sharing pauses during breaks."
 
@@ -86,8 +90,8 @@ A facility-management firm in Rourkela allows 45 minutes of breaks. Mamata Sahu 
 ## Common mistakes
 
 - **Forgetting to end the break.** The clock stays paused and all that time counts as break until **End break** or check-out.
-- **Expecting the shift's Break allowance to be used.** The allowance that matters is **Settings → Breaks → Daily break allowance**. The field on the shift is shown on the shift but not used in any calculation.
-- **Expecting a notification for a long break.** The long-break limit only highlights the break on the Breaks page.
+- **Looking for a break limit on the shift.** Shifts have no break setting; the limit is **Settings → Breaks → Daily break allowance**, company-wide.
+- **Turning off the Long break rule in Notifications.** Then no long-break notification is sent; the Breaks page still highlights the break.
 
 ## Troubleshooting
 

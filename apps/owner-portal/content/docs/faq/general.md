@@ -36,7 +36,7 @@ No. Employees who are still **invited** (have not set a password) are not charge
 
 ### What happens if I pay my bill late?
 
-Nothing is switched off. The Billing page says *Your account keeps working while a bill is unpaid.* ChefoTech will call you. See [Billing page, bills and payment](/docs/subscription/billing-page-and-invoices).
+Nothing is switched off. The Billing page says *Your account keeps working while a bill is unpaid.* ChefoTech will call you. If bills stay unpaid for a long time, ChefoTech contacts the owner and, under the Terms of service, may suspend the account only after written notice. See [Billing page, bills and payment](/docs/subscription/billing-page-and-invoices).
 
 ### How do I pay?
 

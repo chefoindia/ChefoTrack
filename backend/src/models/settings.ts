@@ -120,6 +120,7 @@ const settingsSchema = new Schema(
       locationStale: channel,
       taskSubmitted: channel,
       taskOverdue: channel,
+      longBreak: channel,
     },
     /** Permissions granted to each non-owner role. The owner always has all. */
     permissions: {

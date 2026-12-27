@@ -1,7 +1,7 @@
 import mongoose, { Types } from "mongoose";
 import { Agenda } from "agenda";
 import { logger } from "../config/logger";
-import { Attendance, Company, Counter, Employee, LocationRecord, Notification, Shift, TrackingSession, CompanySettings, type SettingsDoc } from "../models";
+import { Attendance, BreakRecord, Company, Counter, Employee, LocationRecord, Notification, Shift, TrackingSession, CompanySettings, type SettingsDoc } from "../models";
 import { loadSettings } from "../modules/settings/settings.service";
 import { expectedStatus, leaveDateSet, recompute, shiftWindow } from "../modules/attendance/attendance.service";
 import { interrupt } from "../modules/tracking/tracking.service";
@@ -153,6 +153,32 @@ export async function retentionSweep() {
   return deleted;
 }
 
+/** A break still running after Settings → Breaks → "Long break after": owners, admins and the
+ *  employee's supervisors are told once per break, through the "Long break" notification rule. */
+export async function longBreakSweep() {
+  const open = await BreakRecord.find({ endAt: null, longAlertAt: null, startAt: { $lt: new Date(Date.now() - 60_000) } }, { companyId: 1, employeeId: 1, startAt: 1, type: 1 }).lean();
+  let sent = 0;
+  for (const b of open) {
+    const { settings, tz } = await loadSettings(b.companyId as Types.ObjectId);
+    const limit = (settings.breaks as { longBreakAlertMinutes?: number }).longBreakAlertMinutes ?? 45;
+    const mins = Math.floor((Date.now() - b.startAt.getTime()) / 60_000);
+    if (mins < limit) continue;
+    // Claim it first, so two job runners never both send.
+    const claimed = await BreakRecord.updateOne({ _id: b._id, longAlertAt: null, endAt: null }, { $set: { longAlertAt: new Date() } });
+    if (!claimed.modifiedCount) continue;
+    const employee = await Employee.findById(b.employeeId, { name: 1, code: 1, supervisorUserId: 1, zoneIds: 1, companyId: 1 }).lean();
+    if (!employee) continue;
+    await notifyStaff({
+      companyId: b.companyId as Types.ObjectId, rule: "longBreak", type: "long_break", employee: employee as never,
+      title: `${employee.name} has been on a break for ${mins} minutes`,
+      body: `${employee.name} started a ${b.type || "break"} at ${fmtTime(b.startAt, tz)} and has not ended it. Your limit is ${limit} minutes.`,
+      data: { breakId: String(b._id) },
+    });
+    sent++;
+  }
+  return sent;
+}
+
 let agenda: Agenda | null = null;
 
 export async function startJobs() {
@@ -173,6 +199,7 @@ export async function startJobs() {
   def("locations:retention", retentionSweep);
   def("billing:sweep", billingSweep);
   def("tasks:deadlines", taskDeadlineSweep);
+  def("breaks:long", longBreakSweep);
   await agenda.start();
   await agenda.every("1 minute", "tracking:stale");
   await agenda.every("5 minutes", "attendance:auto-checkout");
@@ -181,6 +208,7 @@ export async function startJobs() {
   await agenda.every("6 hours", "locations:retention");
   await agenda.every("1 hour", "billing:sweep");
   await agenda.every("2 minutes", "tasks:deadlines");
+  await agenda.every("2 minutes", "breaks:long");
   logger.info("Background jobs scheduled (Agenda)");
 }
 

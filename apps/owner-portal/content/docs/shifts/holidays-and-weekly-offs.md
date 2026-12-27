@@ -73,7 +73,7 @@ Rina applies for casual leave from Wednesday 31 March to Monday 5 April 2027. Th
 
 ## Common mistakes
 
-- **Using Weekly off days in Attendance rules.** That setting is only a fallback for a shift with no working days. Since every shift must have at least one working day, weekly offs always come from the shift. Change the shift's **Working days** instead.
+- **Looking for weekly offs in Attendance rules.** Weekly offs come only from the shift. Change the shift's **Working days** under **Settings → Shifts**.
 - **Adding a holiday after the date.** Days already filled in as Absent are not changed. Fix them with [manual entry](/docs/attendance/manual-entry).
 - **Expecting different holidays for different branches.** Holidays are company-wide.
 

@@ -9,7 +9,7 @@ audience: [owner, admin, supervisor, accountant, manager]
 module: notifications
 permissions: [settings.manage, notifications.view]
 status: available
-keywords: [notifications, notification settings, email alerts, alerts, late alert, not checked in alert, zone exit alert, leave request notification, tracking stopped alert, bell icon, mark all read, unread notifications, turn off emails]
+keywords: [notifications, notification settings, email alerts, alerts, late alert, not checked in alert, zone exit alert, long break alert, leave request notification, tracking stopped alert, bell icon, mark all read, unread notifications, turn off emails]
 related: [settings/overview, users-roles/supervisor-scope, users-roles/permissions-catalogue, settings/tracking-settings]
 reviewed: 2026-12-27
 ---
@@ -67,6 +67,7 @@ Saving needs *Change company settings* (`settings.manage`), the owner by default
 | Location stale | No updates for longer than the stale limit | On | Off |
 | Task submitted | An employee sent proof for a task | On | Off |
 | Task overdue | A task passed its deadline without being submitted | On | Off |
+| Long break | A single break runs longer than the **Long break alert** time in Settings → Breaks; sent once per break | On | Off |
 
 E-mails arrive with the subject *ChefoTrack: (title)* and a button to open ChefoTrack. They go only to recipients who have an e-mail address.
 

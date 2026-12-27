@@ -50,8 +50,10 @@ export default function TermsPage() {
 
       <LegalSection title="Fees">
         <p>
-          Paid plans are billed as agreed when you subscribe. If payment stops, we may limit the company&apos;s account after notice. Fees already paid are
-          not refundable unless the law requires it.
+          ChefoTrack is billed monthly: a price per active employee per day, plus any paid module you choose to switch on, with GST, as shown under
+          Billing before you are charged. An unpaid bill does not switch anything off: your account keeps working and we send reminders. If bills
+          stay unpaid for a long time, ChefoTech will contact the owner and may suspend the account only after giving written notice. Fees already
+          paid are not refundable unless the law requires it.
         </p>
       </LegalSection>
 

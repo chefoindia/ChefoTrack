@@ -52,7 +52,7 @@ The **owner** and **admins**. Others see *You don't have access to the audit log
 
 1. Open **Audit log**. The newest entries are at the top, 30 per page.
 2. To narrow it down, type the start of an action in **Action starts with… e.g. attendance** (for example `employee` or `settings`).
-3. Or pick a record type in **All records**: Attendance, Employee, User, Zone, Shift, Settings, LeaveRequest, AttendanceCorrection, Report, Company.
+3. Or pick a record type in **All records**: Attendance, Attendance corrections, Leave requests, Employees, Team members, Zones, Shifts, Tasks, SOPs, Reports, Settings, Customers, Quotations, Work orders, Invoices, Payments or ChefoTrack plan. **Settings** finds company settings, billing settings and company profile changes together.
 4. Click a row. A panel opens with **Record**, **Record id**, **IP**, **Role**, and the **Before**, **After** and **Details** data.
 
 | Column | Meaning |
@@ -75,8 +75,8 @@ No. The log is append-only.
 
 ### Where do I see the full history of one employee?
 
-Filter **Employee** and look for that person's name in the Before/After data, or use the employee profile's Attendance and Activity tabs for day-by-day history.
+Filter **Employees** and look for that person's name in the Before/After data, or use the employee profile's Attendance and Activity tabs for day-by-day history.
 
-### Why does settings saving show `CompanySettings` instead of Settings?
+### Why does a settings change show `CompanySettings` in the Record column?
 
-Settings sections are stored as the record `CompanySettings`. Search by action (`settings`) to find them.
+The **Record** column shows the stored record name: `CompanySettings` for company settings, `BizSettings` for billing settings and `Company` for the company profile. Pick **Settings** in **All records** to see all three together.

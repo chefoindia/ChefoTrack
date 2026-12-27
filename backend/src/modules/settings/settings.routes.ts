@@ -160,7 +160,7 @@ const sections = {
     })
     .partial(),
   notifications: z.record(
-    z.enum(["checkIn", "checkOut", "zoneEnter", "zoneExit", "notCheckedIn", "late", "leaveRequest", "correctionRequest", "locationUnavailable", "locationStale", "taskSubmitted", "taskOverdue"]),
+    z.enum(["checkIn", "checkOut", "zoneEnter", "zoneExit", "notCheckedIn", "late", "leaveRequest", "correctionRequest", "locationUnavailable", "locationStale", "taskSubmitted", "taskOverdue", "longBreak"]),
     z.object({ inApp: z.boolean(), email: z.boolean() }),
   ),
   leave: z.object({

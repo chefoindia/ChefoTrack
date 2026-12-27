@@ -137,6 +137,7 @@ export const notificationRules: { key: string; label: string; hint: string }[] =
   { key: "locationStale", label: "Location stale", hint: "No updates for longer than the stale limit" },
   { key: "taskSubmitted", label: "Task submitted", hint: "An employee sent proof for a task" },
   { key: "taskOverdue", label: "Task overdue", hint: "A task passed its deadline without being submitted" },
+  { key: "longBreak", label: "Long break", hint: "A single break runs longer than the Long break alert time in Breaks" },
 ];
 
 export const permissionLabel: Record<Permission, { label: string; group: string }> = {

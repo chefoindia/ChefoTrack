@@ -30,12 +30,12 @@ Checked against the code on 2026-12-27. Paths are relative to the repo root.
 | Radius | zones/create-work-zone#choosing-a-radius | Available | 20 m – 50 km (`zones.routes.ts`, editor slider), default 150 m |
 | Editing / deactivating / deleting zones | zones/create-work-zone#edit-a-zone | Available | `PATCH /zones/:id` resets `zoneStates` on centre/radius/active change; `DELETE` soft-deletes and pulls from employees |
 | Polygon zones | zones/how-geofencing-works#frequently-asked-questions | Not in ChefoTrack (reserved in model, not accepted by API) | `shape: z.literal("circle")` in `zones.routes.ts` |
-| Zone working hours | zones/create-work-zone#fields-explained | Partly available (field saved, not used by any rule) | `workingHours` only read/written in `zones.routes.ts` |
+| Zone working hours | zones/create-work-zone#fields-explained | Removed (no longer in the zone editor) | `zone-editor.tsx` |
 | Address search in zone editor | zones/create-work-zone#frequently-asked-questions | Not in ChefoTrack | `zone-editor.tsx` has map click + lat/lng only |
 | Assigning zones to employees | zones/assign-zones#assign-employees-to-a-zone | Available | `POST /zones/:id/employees`; employee form `zoneIds` |
 | Assigning zone supervisors | zones/assign-zones#add-zone-supervisors | Available | `supervisorUserIds`; `supervisorScope` in `middleware/auth.ts`; `supervisorsOf` in `sockets/index.ts` |
 | Check-in restriction `requireGeofence` | zones/geofenced-check-in#what-it-does | Available | `checkIn` in `attendance.service.ts` (`OUTSIDE_ZONE`, `NO_ZONE`) — only when `features.zones` is on |
-| Check-in restriction `checkInRadiusMeters` | zones/geofenced-check-in#fields-explained | Partly available (setting shown and saved, but no server code reads it; zone radius decides) | only referenced in settings model/routes and `rules-sections.tsx` |
+| Check-in restriction `checkInRadiusMeters` | zones/geofenced-check-in#fields-explained | Removed from Attendance rules (zone radius decides) | `zoneStamp` / `checkIn` use `z.radius` |
 | `maxAccuracyMeters` (Accuracy limit) | zones/geofenced-check-in#fields-explained | Available | flags `poor_accuracy`; ×2 cut-off for geofence events and route |
 | How geofence validation works | zones/how-geofencing-works#how-inside-or-outside-is-decided | Available | `circleVerdict` in `utils/geo.ts` (margin = accuracy × 0.5, accuracy capped 500 m); `zoneStamp` |
 | Accuracy considerations | zones/how-geofencing-works#accuracy-considerations | Available | editor hint; check-in fix ≤ 30 m within 25 s (`HomeViewModel.withFix`, `LocationFetcher.bestFix`) |

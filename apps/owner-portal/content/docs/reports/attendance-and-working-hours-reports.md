@@ -57,7 +57,7 @@ The three reports have the same columns.
 
 ### When is a day late?
 
-A day is late when check-in is later than **shift start + grace minutes**. The grace comes from the employee's shift (default 10 minutes); if the day has no shift grace, the **late after** minutes from Settings → Attendance rules are used. **Late (min)** counts from the shift start, not from the end of the grace. An employee with no shift is never marked late.
+A day is late when check-in is later than **shift start + grace minutes**. The grace is the **Grace period** of the employee's shift (default 10 minutes). **Late (min)** counts from the shift start, not from the end of the grace. An employee with no shift is never marked late.
 
 Example: shift 9:30, grace 10 minutes. Check-in at 9:38 is on time. Check-in at 9:52 is late, and **Late (min)** shows 22.
 
@@ -74,7 +74,7 @@ When the employee checks out, the status is set from the worked time and Setting
 While the day is still open the status is **present** or **late**. Other statuses:
 
 - **incomplete**: the employee never checked out. ChefoTrack closes the day automatically after the **auto check-out** limit (default 16 hours after check-in) at the last time the phone was seen or the shift end, whichever is earlier, and adds the `auto_closed_missing_checkout` flag. Worked time is counted up to that closing time.
-- **absent**, **on leave**, **holiday**, **weekly off** for days with no check-in: ChefoTrack writes these once the day is over, by an hourly check that looks at the previous day. Approved full-day leave gives *on leave*; a company holiday gives *holiday*; a non-working day of the employee's shift (or the company's weekly off days if there is no shift) gives *weekly off*; otherwise *absent*. Today's missing employees do not appear until tomorrow. Only active employees get these records, and employees added less than a day ago are skipped.
+- **absent**, **on leave**, **holiday**, **weekly off** for days with no check-in: ChefoTrack writes these once the day is over, by an hourly check that looks at the previous day. Approved full-day leave gives *on leave*; a company holiday gives *holiday*; a day not ticked in the **Working days** of the employee's shift gives *weekly off*; otherwise *absent*. Today's missing employees do not appear until tomorrow. Only active employees get these records, and employees added less than a day ago are skipped.
 - **pending**: a record without check-in for a day not yet finished.
 
 ## Columns: Attendance summary by employee

@@ -37,7 +37,7 @@ There is no multi-level org chart. A supervisor's own supervisor does not automa
 
 ## Before you start
 
-Invite the supervisor from **Team** with the **Supervisor** role. They appear in the **Supervisor** list on the employee form once invited.
+Invite the supervisor from **Team** with the **Supervisor** role. They appear in the **Supervisor** list on the employee form once invited. The list shows only supervisors, administrators and the owner.
 
 ## Where to find it
 
@@ -53,7 +53,7 @@ Invite the supervisor from **Team** with the **Supervisor** role. They appear in
 2. In **Supervisor**, pick a name. Each name shows the role in brackets, for example *Lipsa Nayak (Supervisor)*. Pick **— None —** to remove the supervisor.
 3. Save the employee.
 
-The list shows everyone on your **Team**, including accountants and managers. Only a supervisor, an admin or the owner is accepted; picking anyone else gives *The supervisor must be a supervisor, admin or owner of this company.*
+The list shows only your **Supervisors**, **Administrators** and the **Owner**. Accountants and managers are not listed.
 
 ## Who sees which employees
 
@@ -82,7 +82,6 @@ The change applies within about a minute of saving. A supervisor who is given ne
 ## Common mistakes
 
 - Expecting a supervisor to see a whole department. Departments are labels only.
-- Picking an accountant or manager as **Supervisor**. It is refused.
 - Making someone a zone supervisor and forgetting that they will see every employee assigned to that zone, not only their direct reports.
 - Expecting an admin to be limited to "their" employees. Admins see everyone.
 

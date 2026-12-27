@@ -128,7 +128,8 @@ export function EmployeeFormDialog({
   });
 
   const s = settings.data;
-  const supervisors = (staff.data ?? []).filter((u) => u.status !== "inactive");
+  // Only roles that can supervise people: the server refuses accountants and managers here.
+  const supervisors = (staff.data ?? []).filter((u) => u.status !== "inactive" && ["supervisor", "company_admin", "company_owner"].includes(u.role));
   return (
     <Dialog
       open={open}

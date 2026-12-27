@@ -205,7 +205,9 @@ auditRoutes.get(
     const q = req.query as unknown as { page: number; limit: number; action?: string; entity?: string };
     const filter: Record<string, unknown> = { companyId: cid(req) };
     if (q.action) filter.action = new RegExp(`^${q.action.replace(/[^a-z_.]/gi, "")}`);
-    if (q.entity) filter.entity = q.entity;
+    // "Settings" is a group: company rules are recorded as CompanySettings, billing ones as BizSettings.
+    const GROUPS: Record<string, string[]> = { Settings: ["CompanySettings", "BizSettings", "Company"] };
+    if (q.entity) filter.entity = GROUPS[q.entity] ? { $in: GROUPS[q.entity] } : q.entity;
     const [items, total] = await Promise.all([
       AuditLog.find(filter).sort({ createdAt: -1 }).skip((q.page - 1) * q.limit).limit(q.limit).lean(),
       AuditLog.countDocuments(filter),

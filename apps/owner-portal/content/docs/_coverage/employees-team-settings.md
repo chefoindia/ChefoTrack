@@ -16,7 +16,7 @@ Checked against the code on 2026-12-27. Paths are relative to the repo root.
 | Employee sign-in methods, lockout | employees/employee-passwords-and-sign-in#how-an-employee-signs-in | Available | auth.service.ts login (LOCK_AFTER 5, LOCK_MINUTES 15); auth.schemas.ts; employee-android ui/login/Login.kt |
 | Employee ID / code | employees/add-and-invite-employees#fields-explained | Available | employees.routes.ts employeeBody (regex, max 30, CODE_IN_USE); models/identity.ts (unique companyId+code, uppercase) |
 | Department / designation assignment | employees/edit-employee-details#manage-departments-and-designations-from-the-form; settings/company-profile#departments-and-designations | Available | components/employees/managed-select.tsx; settings.routes.ts (departments/designations, IN_USE) |
-| Supervisor assignment | employees/edit-employee-details#what-each-change-does; users-roles/team-members#set-the-team-of-a-supervisor | Available | employee-form.tsx (owner/admin only); employees.routes.ts assertRefs; users.routes.ts PUT /:id/team |
+| Supervisor assignment | employees/edit-employee-details#what-each-change-does; users-roles/team-members#set-the-team-of-a-supervisor | Available (dropdown lists only supervisors, admins and the owner) | employee-form.tsx (owner/admin only); employees.routes.ts assertRefs; users.routes.ts PUT /:id/team |
 | Editing employee information | employees/edit-employee-details | Available | employees.routes.ts PATCH /:id; employee-form.tsx |
 | Employee photo | employees/edit-employee-details#change-the-photo | Available | employees.routes.ts POST /:id/photo |
 | Activate / suspend / deactivate | employees/activate-suspend-deactivate | Available | employees.routes.ts PATCH /:id/status; employees/[id]/page.tsx |
@@ -37,16 +37,16 @@ Checked against the code on 2026-12-27. Paths are relative to the repo root.
 | Settings overview (all tabs) | settings/overview | Available | app/(app)/settings/page.tsx TABS |
 | Company profile, logo, time zone, company code | settings/company-profile | Available | components/settings/company-sections.tsx CompanyProfile; settings.routes.ts PATCH /company, /company/logo |
 | Attendance rules | settings/attendance-rules | Available | rules-sections.tsx AttendanceRules; settings.routes.ts sections.attendance; attendance.service.ts recompute/finalStatus |
-| "Late after" rule | settings/attendance-rules#how-the-numbers-decide-a-days-status | Partly available (field saves, but lateness uses the shift's Grace period; Late after is only a fall-back) | attendance.service.ts recompute (grace = shift.graceMinutes ?? lateAfterMinutes) |
+| "Late after" rule | settings/attendance-rules#how-the-numbers-decide-a-days-status | Removed from Attendance rules (lateness uses the shift's Grace period, set under Settings → Shifts) | attendance.service.ts recompute (grace = shift.graceMinutes ?? lateAfterMinutes) |
 | Location / tracking settings | settings/tracking-settings | Available | rules-sections.tsx TrackingRules; settings.routes.ts sections.tracking |
 | Shifts (summary) | settings/shifts-and-holidays#shifts | Available | company-sections.tsx Shifts/ShiftDialog; settings.routes.ts /shifts |
-| Shift "Break allowance" | settings/shifts-and-holidays#add-or-edit-a-shift | Partly available (stored, not used by any rule; the company Daily break allowance is used) | models/settings.ts Shift.breakMinutes; attendance.service.ts uses settings.breaks.allowedMinutes |
+| Shift "Break allowance" | settings/shifts-and-holidays#add-or-edit-a-shift | Removed from the shift form (the company Daily break allowance is the only allowance) | models/settings.ts Shift.breakMinutes; attendance.service.ts uses settings.breaks.allowedMinutes |
 | Holidays | settings/shifts-and-holidays#holidays | Available | rules-sections.tsx Holidays; settings.routes.ts sections.holidays |
 | Notifications (rules + channels) | settings/notifications | Available | rules-sections.tsx NotificationRules; lib/labels.ts notificationRules; services/notify.ts notifyStaff |
 | Notifications page / bell | settings/notifications#the-notifications-page | Available | app/(app)/notifications/page.tsx; components/shell/app-shell.tsx; notifications.routes.ts; models/platform.ts (120-day TTL) |
 | Personal e-mail notification preference | — | Partly available (API `PATCH /me/preferences` exists; no portal UI, so not documented) | backend/src/modules/me/me.routes.ts |
 | Breaks settings | settings/breaks-and-leave-quotas#breaks | Available | rules-sections.tsx BreakRules |
-| Long break alert | settings/breaks-and-leave-quotas#breaks | Partly available (only highlights long breaks on the Breaks page; no notification is sent despite the name) | app/(app)/breaks/page.tsx (longAfter); no backend use of longBreakAlertMinutes |
+| Long break alert | settings/breaks-and-leave-quotas#breaks | Available (one notification per running break past the limit, rule "Long break" in Settings → Notifications; also highlighted on the Breaks page) | jobs/index.ts longBreakSweep; services/notify.ts longBreak; app/(app)/breaks/page.tsx (longAfter) |
 | Leave settings (quotas, summary) | settings/breaks-and-leave-quotas#leave-quotas | Available | rules-sections.tsx LeaveQuotas; leaves.routes.ts balance |
 | Task settings (summary) | settings/task-settings | Available | components/settings/task-sections.tsx; settings.routes.ts sections.tasks |
 | Features / modules | settings/modules-and-features | Available | rules-sections.tsx FeatureSwitches; settings.routes.ts paidModuleGate, withModuleDependencies |
@@ -56,7 +56,7 @@ Checked against the code on 2026-12-27. Paths are relative to the repo root.
 | Two-factor authentication | — | Not in ChefoTrack | No 2FA in auth.service.ts / auth.routes.ts |
 | Account management: export & deactivate company | settings/export-and-deactivate | Available | account-sections.tsx DataAndCompany; settings.routes.ts /export, /deactivate |
 | Support from Settings | settings/account-and-security#support | Available | account-sections.tsx Support; me.routes.ts /support |
-| Audit log page | settings/audit-log | Available | app/(app)/audit/page.tsx; components/audit-detail.tsx; dashboard.routes.ts auditRoutes; utils/audit.ts |
+| Audit log page | settings/audit-log | Available (record filter has friendly names; Settings covers CompanySettings, BizSettings and Company) | app/(app)/audit/page.tsx; components/audit-detail.tsx; dashboard.routes.ts auditRoutes; utils/audit.ts |
 | Troubleshooting: employee cannot log in | troubleshooting/employee-cannot-log-in | Available | auth.service.ts login error codes; Login.kt describe() |
 | Troubleshooting: invitation link not working / expired | troubleshooting/invitation-link-not-working | Available | auth.service.ts issueOneTime/consumeOneTime/peekOneTime; activate/page.tsx |
 | Troubleshooting: user does not have permission | troubleshooting/user-does-not-have-permission | Available | guard.tsx; middleware/auth.ts |

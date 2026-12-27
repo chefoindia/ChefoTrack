@@ -211,7 +211,7 @@ export function Shifts({ data }: { data: SettingsResponse }) {
                     )}
                   </p>
                   <p className="mt-0.5 text-xs text-muted">
-                    {s.start} – {s.end} · grace {s.graceMinutes} min · break {s.breakMinutes} min ·{" "}
+                    {s.start} – {s.end} · grace {s.graceMinutes} min ·{" "}
                     {WEEKDAYS.filter((w) => s.workingDays.includes(w.n))
                       .map((w) => w.short)
                       .join(", ")}
@@ -318,12 +318,9 @@ function ShiftDialog({ shift, onClose }: { shift: Shift | "new" | null; onClose:
             <Moon className="size-3.5" /> Overnight shift: it ends the next day. Attendance is counted on the day the shift starts.
           </p>
         )}
-        <div className="grid grid-cols-2 gap-4">
+        <div className="grid gap-4 sm:grid-cols-2">
           <Field label="Grace period" htmlFor="sh-grace" error={errors.graceMinutes?.message} hint="Minutes before a check-in counts as late">
             <Input id="sh-grace" type="number" min={0} max={120} {...register("graceMinutes", { valueAsNumber: true })} />
-          </Field>
-          <Field label="Break allowance" htmlFor="sh-break" error={errors.breakMinutes?.message} hint="Minutes">
-            <Input id="sh-break" type="number" min={0} max={480} {...register("breakMinutes", { valueAsNumber: true })} />
           </Field>
         </div>
         <Field label="Working days" error={errors.workingDays?.message}>

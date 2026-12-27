@@ -86,4 +86,4 @@ No. Tracking settings apply to the whole company.
 No. Breaks are deducted from worked time either way; this switch only decides whether location is recorded during them.
 
 ### Where is the "Check-in radius" setting?
-It is under **Settings → Attendance rules**. See [Require check-in inside a zone](/docs/zones/geofenced-check-in) for how it behaves today.
+There is no separate one. Geofenced check-in uses each zone's own **Radius**, set under **Zones**. See [Require check-in inside a zone](/docs/zones/geofenced-check-in).

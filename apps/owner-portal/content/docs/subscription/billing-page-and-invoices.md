@@ -124,7 +124,7 @@ On 1 April 2027 Utkal Pest Solutions gets bill `CT-202703-0117` for March: 11 te
 
 ### Will my account stop working if I pay late?
 
-The portal says *Your account keeps working while a bill is unpaid. Nothing is switched off.*
+The portal says *Your account keeps working while a bill is unpaid. Nothing is switched off.* The [Terms of service](https://track.chefo.in/terms) say the same: an unpaid bill does not switch anything off and reminders are sent. If bills stay unpaid for a long time, ChefoTech contacts the owner and may suspend the account only after written notice.
 
 ### Can I pay by card?
 

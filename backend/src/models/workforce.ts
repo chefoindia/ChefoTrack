@@ -107,6 +107,8 @@ const breakSchema = new Schema(
     startAt: { type: Date, required: true },
     endAt: { type: Date, default: null },
     minutes: { type: Number, default: 0 },
+    /** When the "break running long" alert went out, so it is sent once per break. */
+    longAlertAt: { type: Date, default: null },
     startLat: Number,
     startLng: Number,
     endLat: Number,

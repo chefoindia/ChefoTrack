@@ -43,7 +43,6 @@ Shifts are the working hours used for late marks, early departures and the daily
 | Starts | Start time | Yes | New shifts start at 09:30 |
 | Ends | End time | Yes | Cannot equal the start. Earlier than the start = **overnight** shift that ends the next day; attendance counts on the day it starts |
 | Grace period | Minutes before a check-in counts as late | Yes | 0 to 120, default 10 |
-| Break allowance | Minutes | Yes | 0 to 480, default 60. Saved with the shift; the break limit the app checks is the company-wide **Daily break allowance** under Settings → Breaks |
 | Working days | Click the days | Yes | At least one; default Monday to Saturday |
 | Make this the default shift | Tick | — | Only one default; ticking moves the default here |
 
@@ -73,9 +72,9 @@ A Cuttack textile showroom works 10:00 to 20:00, Monday to Saturday, with 15 min
 
 ## Frequently asked questions
 
-### Where do I set the weekly off for employees without a shift rule?
+### Where do I set weekly offs?
 
-In **Settings → Attendance rules → Weekly off days**. See [Attendance rules](/docs/settings/attendance-rules).
+On the shift. Weekly offs are the days not ticked under **Working days**. Employees without a shift of their own follow the **default** shift. See [Holidays and weekly offs](/docs/shifts/holidays-and-weekly-offs).
 
 ### Does a holiday stop the missed check-in alarm?
 

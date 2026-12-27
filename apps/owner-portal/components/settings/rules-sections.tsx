@@ -7,7 +7,6 @@ import { z } from "zod";
 import { Plus, Trash2, X } from "lucide-react";
 import { PERMISSIONS, type Permission } from "@chefotrack/shared-types";
 import { useAuth } from "@/lib/auth";
-import { WEEKDAYS } from "@/lib/format";
 import { notificationRules, permissionLabel } from "@/lib/labels";
 import { applyServerErrors } from "@/lib/queries";
 import type { CompanyFeatures, CompanySettings, SettingsResponse } from "@/lib/types";
@@ -61,9 +60,7 @@ export function AttendanceRules({ data }: { data: SettingsResponse }) {
   const values = () => ({ ...data.settings.attendance }) as AttendanceValues;
   const form = useForm<AttendanceValues>({ resolver: zodResolver(attendanceSchema), defaultValues: values() });
   useEffect(() => form.reset(values()), [data.settings.attendance]); // eslint-disable-line react-hooks/exhaustive-deps
-  const off = form.watch("weeklyOffDays");
   const rows: { name: keyof AttendanceValues; label: string; hint: string; unit: string; min: number; max: number }[] = [
-    { name: "lateAfterMinutes", label: "Late after", hint: "Minutes after shift start (beyond the shift's grace) before a check-in is late.", unit: "min", min: 0, max: 240 },
     { name: "earlyDepartureMinutes", label: "Early departure", hint: "Leaving this many minutes before shift end is flagged.", unit: "min", min: 0, max: 240 },
     { name: "minWorkingMinutes", label: "Minimum working time", hint: "Below this, the day does not count as present.", unit: "min", min: 0, max: 1440 },
     { name: "halfDayMinutes", label: "Half day from", hint: "Worked time that counts as a half day.", unit: "min", min: 0, max: 1440 },
@@ -71,7 +68,6 @@ export function AttendanceRules({ data }: { data: SettingsResponse }) {
     { name: "overtimeAfterMinutes", label: "Overtime after", hint: "Worked time beyond which overtime is counted (if enabled).", unit: "min", min: 0, max: 1440 },
     { name: "earliestCheckInMinutes", label: "Earliest check-in", hint: "How long before shift start check-in opens.", unit: "min", min: 0, max: 720 },
     { name: "autoCheckoutAfterMinutes", label: "Auto check-out after", hint: "Open days are closed as incomplete after this long.", unit: "min", min: 60, max: 2880 },
-    { name: "checkInRadiusMeters", label: "Check-in radius", hint: "Distance allowed from a zone when geofenced check-in is required.", unit: "m", min: 20, max: 50000 },
     { name: "maxAccuracyMeters", label: "Accuracy limit", hint: "Fixes less accurate than this are flagged “poor accuracy”.", unit: "m", min: 10, max: 5000 },
     { name: "lockAfterDays", label: "Lock attendance after", hint: "Manual edits and corrections are refused for older days. 0 = never lock.", unit: "days", min: 0, max: 365 },
   ];
@@ -80,27 +76,10 @@ export function AttendanceRules({ data }: { data: SettingsResponse }) {
       <ReadOnlyNote />
       <Section title="Attendance rules" footer={<SaveBar dirty={form.formState.isDirty} saving={save.isPending} onReset={() => form.reset(values())} />}>
         <fieldset disabled={ro}>
-          <div className="pb-3">
-            <p className="text-sm font-medium text-ink">Weekly off days</p>
-            <p className="mb-2 text-xs text-muted">Used when an employee&apos;s shift doesn&apos;t say otherwise.</p>
-            <div className="flex flex-wrap gap-1.5">
-              {WEEKDAYS.map((w) => {
-                const on = off.includes(w.n);
-                return (
-                  <button
-                    key={w.n}
-                    type="button"
-                    aria-pressed={on}
-                    disabled={ro}
-                    onClick={() => form.setValue("weeklyOffDays", on ? off.filter((d) => d !== w.n) : [...off, w.n].sort(), { shouldDirty: true })}
-                    className={cn("rounded-lg border px-3 py-1.5 text-xs font-medium disabled:opacity-60", on ? "border-accent-500 bg-accent-50 text-amber-900" : "border-line text-muted hover:text-ink")}
-                  >
-                    {w.short}
-                  </button>
-                );
-              })}
-            </div>
-          </div>
+          <p className="pb-3 text-xs text-muted">
+            When a check-in counts as late (the grace period) and which days are working days are set on each shift, under{" "}
+            <span className="font-medium text-ink">Settings → Shifts</span>. Geofenced check-in uses each zone&apos;s own radius.
+          </p>
           <div className="divide-y divide-line border-y border-line">
             {rows.map((r) => (
               <NumberRow key={r.name} id={`att-${r.name}`} label={r.label} hint={r.hint} unit={r.unit} error={errOf(form, r.name)} input={<NumInput form={form} name={r.name} min={r.min} max={r.max} id={`att-${r.name}`} />} />
@@ -111,7 +90,7 @@ export function AttendanceRules({ data }: { data: SettingsResponse }) {
               [
                 ["overtimeEnabled", "Count overtime", "Track worked time beyond the overtime threshold."],
                 ["requireLocation", "Require location at check-in", "The app must send a location fix to check in or out."],
-                ["requireGeofence", "Require being inside a zone", "Refuse check-in outside the employee's assigned zones (within the check-in radius)."],
+                ["requireGeofence", "Require being inside a zone", "Refuse check-in outside the employee's assigned zones (within its radius)."],
               ] as const
             ).filter(([name]) => name !== "requireGeofence" || zonesOn).map(([name, label, hint]) => (
               <Controller key={name} control={form.control} name={name} render={({ field }) => <SwitchRow id={`att-${name}`} label={label} hint={hint} checked={field.value} onCheckedChange={field.onChange} disabled={ro} />} />
@@ -211,7 +190,7 @@ export function BreakRules({ data }: { data: SettingsResponse }) {
         <fieldset disabled={ro}>
           <div className="divide-y divide-line border-b border-line">
             <NumberRow id="br-allowed" label="Daily break allowance" hint="Breaks beyond this are flagged as over the allowance." unit="min" error={errA} input={<Input id="br-allowed" type="number" className="w-28" value={allowed} onChange={(e) => setAllowed(e.target.value)} />} />
-            <NumberRow id="br-alert" label="Long break alert" hint="Notify when a single break runs longer than this." unit="min" error={errL} input={<Input id="br-alert" type="number" className="w-28" value={alert} onChange={(e) => setAlert(e.target.value)} />} />
+            <NumberRow id="br-alert" label="Long break alert" hint="Owners, admins and the employee's supervisors are told once when a single break runs longer than this (Settings → Notifications → Long break)." unit="min" error={errL} input={<Input id="br-alert" type="number" className="w-28" value={alert} onChange={(e) => setAlert(e.target.value)} />} />
           </div>
           <div className="pt-4">
             <p className="text-sm font-medium text-ink">Break types</p>

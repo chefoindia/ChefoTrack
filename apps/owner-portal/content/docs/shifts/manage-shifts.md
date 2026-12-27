@@ -23,7 +23,6 @@ Each shift has:
 - a **Name**,
 - **Starts** and **Ends** times (24-hour, company time zone),
 - a **Grace period**: minutes after the start before a check-in counts as late,
-- a **Break allowance** (shown on the shift; see the note below),
 - **Working days**: the weekdays the shift runs; the other days are weekly offs,
 - whether it is the **Default** shift.
 
@@ -52,10 +51,9 @@ Different groups work different hours: office staff 09:30–18:30, a morning hou
 2. Enter a **Name**, for example "Morning shift".
 3. Set **Starts** and **Ends**. If the end is earlier than the start, the dialog says "Overnight shift: it ends the next day. Attendance is counted on the day the shift starts."
 4. Set the **Grace period** (0–120 minutes).
-5. Set the **Break allowance** (0–480 minutes).
-6. Click the **Working days** buttons (Mon–Sun) to turn days on or off. At least one day is required.
-7. Tick **Make this the default shift** if employees without a shift should use it.
-8. Click **Save shift**. You see "Shift added".
+5. Click the **Working days** buttons (Mon–Sun) to turn days on or off. At least one day is required.
+6. Tick **Make this the default shift** if employees without a shift should use it.
+7. Click **Save shift**. You see "Shift added".
 
 <!-- screenshot: /settings?tab=shifts | Add shift dialog with name, times, grace period and working days -->
 ![Screenshot of the Settings → Shifts page in the ChefoTrack Owner portal](/docs-assets/portal/settings-shifts.webp "Settings → Shifts — shown with an example company")
@@ -79,7 +77,6 @@ Different groups work different hours: office staff 09:30–18:30, a morning hou
 | Starts | HH:mm | Yes | Start and end cannot be the same. |
 | Ends | HH:mm | Yes | Earlier than Starts = overnight. |
 | Grace period | 0–120 min | — | Default 10. Late = check-in after Starts + grace. |
-| Break allowance | 0–480 min | — | Default 60. Displayed only; not used in any calculation. |
 | Working days | Mon–Sun | At least 1 | Default Mon–Sat. Days not ticked are weekly offs. |
 | Make this the default shift | Tick | — | Only one default; ticking it here removes it from the other shift. |
 
@@ -115,8 +112,8 @@ A technician on **Field morning** who checks in at 07:14 is on time (07:00 + 15 
 ## Common mistakes
 
 - **Forgetting to assign the shift.** Employees left on **Default shift** are judged against the default.
-- **Setting the grace period in Attendance rules.** Lateness uses the shift's **Grace period**. See [Attendance rules](/docs/shifts/attendance-rules).
-- **Expecting Break allowance to be deducted.** Only breaks taken in the app are subtracted.
+- **Looking for the grace period or weekly offs in Attendance rules.** Both are set on the shift: **Grace period** and **Working days**.
+- **Looking for a break limit on the shift.** Shifts have no break setting. The limit is company-wide: **Settings → Breaks → Daily break allowance**. Only breaks taken in the app are subtracted from worked time.
 
 ## Frequently asked questions
 

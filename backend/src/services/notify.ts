@@ -19,11 +19,13 @@ export type RuleKey =
   | "locationUnavailable"
   | "locationStale"
   | "taskSubmitted"
-  | "taskOverdue";
+  | "taskOverdue"
+  | "longBreak";
 
 const RULE_DEFAULTS: Partial<Record<RuleKey, { inApp: boolean; email: boolean }>> = {
   taskSubmitted: { inApp: true, email: false },
   taskOverdue: { inApp: true, email: false },
+  longBreak: { inApp: true, email: false },
 };
 
 /* Staff notifications. Recipients: the owner, admins holding notifications.view,

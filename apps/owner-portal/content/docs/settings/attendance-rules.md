@@ -4,12 +4,12 @@ title: "Attendance rules"
 slug: settings/attendance-rules
 category: settings
 order: 50
-description: "Every field in Settings → Attendance rules: weekly off days, late and early departure, half and full day thresholds, overtime, earliest check-in, auto check-out, location and geofence rules, and attendance locking."
+description: "Every field in Settings → Attendance rules: early departure, half and full day thresholds, overtime, earliest check-in, auto check-out, location and geofence rules, and attendance locking."
 audience: [owner, admin]
 module: settings
 permissions: [settings.manage]
 status: available
-keywords: [attendance rules, late mark, late after, early departure, half day, full day, minimum working hours, overtime, auto checkout, earliest check-in, lock attendance, require location, geofence check-in, check-in radius, gps accuracy, weekly off]
+keywords: [attendance rules, late mark, early departure, half day, full day, minimum working hours, overtime, auto checkout, earliest check-in, lock attendance, require location, geofence check-in, gps accuracy, weekly off]
 related: [shifts/attendance-rules, attendance/working-hours-calculation, settings/shifts-and-holidays, settings/overview]
 reviewed: 2026-12-27
 ---
@@ -24,22 +24,21 @@ Everyone in the portal can read it. Saving needs *Change company settings* (`set
 
 **Sidebar → Company → Settings → Attendance rules**
 
-<!-- screenshot: /settings?tab=attendance | Attendance rules with weekly off day buttons, number rows and switches -->
+<!-- screenshot: /settings?tab=attendance | Attendance rules with the shift note, number rows and switches -->
 ![Screenshot of the Settings → Attendance rules page in the ChefoTrack Owner portal](/docs-assets/portal/settings-attendance.webp "Settings → Attendance rules — shown with an example company")
 
 ## Step by step
 
 1. Open **Settings → Attendance rules**.
-2. Click the **Weekly off days** you want highlighted.
-3. Change the numbers and switches.
-4. Click **Save changes**. You see *Attendance rules saved*.
+2. Change the numbers and switches.
+3. Click **Save changes**. You see *Attendance rules saved*.
 
 ## Fields explained
 
+A note at the top of the page says where three related settings live: when a check-in counts as late (the **Grace period**) and which days are working days are set on each shift under **Settings → Shifts**, and geofenced check-in uses each zone's own radius.
+
 | Field | What it means | Allowed | Default |
 |---|---|---|---|
-| Weekly off days | Days off, used when an employee's shift doesn't say otherwise | Any days | Sunday |
-| Late after | Minutes after shift start (beyond the shift's grace) before a check-in is late | 0–240 min | 10 |
 | Early departure | Leaving this many minutes before shift end is flagged | 0–240 min | 15 |
 | Minimum working time | Below this, the day does not count as present | 0–1440 min | 240 |
 | Half day from | Worked time that counts as a half day | 0–1440 min | 240 |
@@ -47,12 +46,11 @@ Everyone in the portal can read it. Saving needs *Change company settings* (`set
 | Overtime after | Worked time beyond which overtime is counted (if enabled) | 0–1440 min | 540 |
 | Earliest check-in | How long before shift start check-in opens | 0–720 min | 120 |
 | Auto check-out after | Open days are closed as incomplete after this long | 60–2880 min | 960 |
-| Check-in radius | Distance allowed from a zone when geofenced check-in is required | 20–50,000 m | 200 |
 | Accuracy limit | Fixes less accurate than this are flagged "poor accuracy" | 10–5000 m | 150 |
 | Lock attendance after | Manual edits and corrections are refused for older days; 0 = never lock | 0–365 days | 7 |
 | Count overtime | Track worked time beyond the overtime threshold | On/Off | Off |
 | Require location at check-in | The app must send a location fix to check in or out | On/Off | On |
-| Require being inside a zone | Refuse check-in outside the employee's assigned zones (within the check-in radius). Shown only when Work zones is on | On/Off | Off |
+| Require being inside a zone | Refuse check-in outside the employee's assigned zones (inside each zone's own radius). Shown only when Work zones is on | On/Off | Off |
 
 **Half day from** cannot be more than **Full day from**: *Half-day threshold cannot exceed the full-day threshold*.
 
@@ -66,7 +64,7 @@ When a day is closed (the employee checked out), ChefoTrack compares the **worke
 | At least **Half day from**, or at least **Minimum working time** | **Half day** |
 | Less than both | **Absent** |
 
-A check-in is **late** when it is later than the shift start plus that shift's **Grace period** (set on each shift under **Settings → Shifts**). In the current version the **Late after** number is used only as a fall-back when a day has no shift grace; to change when people become late, change the shift's **Grace period**.
+A check-in is **late** when it is later than the shift start plus that shift's **Grace period** (set on each shift under **Settings → Shifts**).
 
 ## Example
 
