@@ -280,7 +280,8 @@ export async function checkIn(employee: EmployeeDoc, fix: Fix, deviceId: string 
       { upsert: true },
     );
   }
-  if (stamp.zoneId && stamp.insideZone) {
+  // Zones switched off for the company: no enter/leave events, the same as for tracked points.
+  if (zonesOn && stamp.zoneId && stamp.insideZone) {
     await GeofenceEvent.create({
       companyId, employeeId: employee._id, zoneId: stamp.zoneId, type: "enter", at: now, source: "check_in",
       lat: fix.lat, lng: fix.lng, accuracy: fix.accuracy, distance: stamp.distance,

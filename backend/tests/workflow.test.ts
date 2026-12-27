@@ -109,6 +109,9 @@ describe("ChefoTrack end-to-end workflow", () => {
   });
 
   it("5. creates a department, a zone and reads settings", async () => {
+    // New companies choose their modules; this workflow uses zones, which start switched off.
+    const on = await api().patch("/api/v1/settings/features").set(auth(S.owner)).send({ zones: true });
+    expect(on.status).toBe(200);
     const d = await api().post("/api/v1/settings/departments").set(auth(S.owner)).send({ name: "Field" });
     expect(d.status).toBe(201);
     S.dept = d.body.item._id;
@@ -118,7 +121,7 @@ describe("ChefoTrack end-to-end workflow", () => {
     const s = await api().get("/api/v1/settings").set(auth(S.owner));
     expect(s.status).toBe(200);
     expect(s.body.shifts[0].start).toBe(shiftStart);
-    expect(s.body.subscription.planKey).toBe("starter");
+    expect(s.body.settings.features.zones).toBe(true);
   });
 
   it("6. creates an employee with an invitation (no password is ever shown)", async () => {
